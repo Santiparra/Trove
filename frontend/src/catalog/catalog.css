@@ -81,15 +81,58 @@
 .reading-book-profile .profile-heading-row {
   flex-wrap: nowrap;
 }
-.reading-book-profile .profile-rating-column:empty {
-  display: none;
+.reading-book-profile .book-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.reading-book-profile .book-title-line > div:first-child {
+  min-width: 0;
+}
+.reading-book-profile .book-title-line .external-rating.is-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  max-width: none;
+  padding: 4px 8px;
+  border-color: #42594f;
+  background: #1b2925;
+}
+.reading-book-profile .book-title-line .external-rating strong {
+  font-size: 1.15rem;
 }
 .reading-book-profile .profile-info .hero-author {
   margin-block: 8px 10px;
 }
 .reading-book-profile .profile-facts {
-  gap: 3px 12px;
-  margin-block: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block: 10px 12px;
+}
+.reading-book-profile .profile-fact {
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 2px solid #384941;
+}
+.reading-book-profile .profile-fact dt {
+  font-size: 0.68rem;
+}
+.reading-book-profile .classification-compact {
+  max-width: none;
+  margin-bottom: 12px;
+  container-type: inline-size;
+}
+.reading-book-profile .classification-display {
+  display: grid;
+  gap: 0 14px;
+}
+@container (min-width: 560px) {
+  .reading-book-profile .classification-display {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 1100px) {
   .reading-book-profile .book-profile-grid {
@@ -146,6 +189,12 @@
 }
 .profile-facts dt {
   color: #889c9d;
+}
+.profile-fact {
+  display: contents;
+}
+.reading-book-profile .profile-fact {
+  display: block;
 }
 .profile-facts dd {
   margin: 0;

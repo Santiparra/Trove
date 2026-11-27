@@ -198,7 +198,21 @@ export default function BookProfile({
                 )}
                 <div className="profile-heading-row">
                   <div className="profile-heading-copy">
-                    {!profileTabs && heading}
+                    {!compactManagement ? (
+                      <div className="book-title-line">
+                        <div>{heading}</div>
+                        {ratingBadge === undefined
+                          ? snapshot && (
+                              <ExternalRating
+                                rating={snapshot.work.rating}
+                                provider="Hardcover · obra"
+                              />
+                            )
+                          : ratingBadge}
+                      </div>
+                    ) : (
+                      !profileTabs && heading
+                    )}
                     {subtitleDetails}
                     <p className="hero-author">
                       {authors.length
@@ -216,43 +230,43 @@ export default function BookProfile({
                           ))
                         : "Autoría sin especificar"}
                     </p>
-                    {!compactManagement && classificationPanel}
                     <dl className="profile-facts">
                       {(book?.edition.language ||
                         snapshot?.edition.language) && (
-                        <>
+                        <div className="profile-fact">
                           <dt>Idioma</dt>
                           <dd>
                             {book?.edition.language ||
                               snapshot?.edition.language}
                           </dd>
-                        </>
+                        </div>
                       )}
                       {(book?.edition.format || snapshot?.edition.format) && (
-                        <>
+                        <div className="profile-fact">
                           <dt>Formato</dt>
                           <dd>{displayFormat}</dd>
-                        </>
+                        </div>
                       )}
                       {facts?.publisher && (
-                        <>
+                        <div className="profile-fact">
                           <dt>Editorial</dt>
                           <dd>{facts.publisher}</dd>
-                        </>
+                        </div>
                       )}
                       {facts?.pages != null && (
-                        <>
+                        <div className="profile-fact">
                           <dt>Páginas</dt>
                           <dd>{facts.pages}</dd>
-                        </>
+                        </div>
                       )}
                       {facts?.publishedOn && (
-                        <>
+                        <div className="profile-fact">
                           <dt>Publicación</dt>
                           <dd>{facts.publishedOn}</dd>
-                        </>
+                        </div>
                       )}
                     </dl>
+                    {!compactManagement && classificationPanel}
                     {loading && (
                       <div
                         className="profile-loading-skeleton"
@@ -269,16 +283,18 @@ export default function BookProfile({
                     )}
                     {synopsis && <DescriptionText text={synopsis} />}
                   </div>
-                  <div className="profile-rating-column">
-                    {ratingBadge === undefined
-                      ? snapshot && (
-                          <ExternalRating
-                            rating={snapshot.work.rating}
-                            provider="Hardcover · obra"
-                          />
-                        )
-                      : ratingBadge}
-                  </div>
+                  {compactManagement && (
+                    <div className="profile-rating-column">
+                      {ratingBadge === undefined
+                        ? snapshot && (
+                            <ExternalRating
+                              rating={snapshot.work.rating}
+                              provider="Hardcover · obra"
+                            />
+                          )
+                        : ratingBadge}
+                    </div>
+                  )}
                 </div>
                 {profileTabs && classificationPanel}
               </>
