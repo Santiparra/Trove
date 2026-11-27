@@ -73,6 +73,45 @@
 .profile-info {
   min-width: 0;
 }
+.reading-book-profile .book-profile-grid {
+  grid-template-columns: clamp(138px, 15vw, 210px) minmax(0, 1fr) 235px;
+  gap: 18px;
+  padding-block: 14px 18px;
+}
+.reading-book-profile .profile-heading-row {
+  flex-wrap: nowrap;
+}
+.reading-book-profile .profile-rating-column:empty {
+  display: none;
+}
+.reading-book-profile .profile-info .hero-author {
+  margin-block: 8px 10px;
+}
+.reading-book-profile .profile-facts {
+  gap: 3px 12px;
+  margin-block: 10px;
+}
+@media (max-width: 1100px) {
+  .reading-book-profile .book-profile-grid {
+    grid-template-columns: minmax(115px, 165px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 750px) {
+  .reading-book-profile .book-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reading-book-profile .profile-cover {
+    width: min(150px, 100%);
+  }
+}
+@media (max-width: 480px) {
+  .reading-book-profile .profile-heading-row {
+    flex-wrap: wrap;
+  }
+  .reading-book-profile .profile-heading-copy {
+    flex-basis: 100%;
+  }
+}
 .profile-info h1 {
   font-size: clamp(25px, 2.4vw, 38px);
   line-height: 1.2;

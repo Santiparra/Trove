@@ -73,6 +73,7 @@ export default function BookDetails({
     <BookProfile
       classification={
         <ClassificationEditor
+          compact
           key={book.id}
           title="Géneros y etiquetas"
           manual={book.classification}

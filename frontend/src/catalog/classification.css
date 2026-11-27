@@ -112,15 +112,29 @@
 .classification-dialog::backdrop {
   background: #080d12b8;
 }
-.profile-rating-column .classification-editor {
-  width: min(21rem, 30vw);
-  min-width: 0;
-}
 .profile-rating-column > .external-rating {
   margin-left: auto;
 }
-@media (max-width: 750px) {
-  .profile-rating-column .classification-editor {
-    width: min(21rem, 100%);
-  }
+.classification-compact {
+  max-width: 36rem;
+  padding: 0.65rem 0;
+  border-block: 1px solid #303d38;
+}
+.classification-compact .classification-display .classification-terms {
+  flex-wrap: nowrap;
+  flex: 1;
+}
+.classification-compact .classification-display .classification-chip {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.classification-compact .classification-view-all {
+  color: #b3d5c5;
+  font-size: 0.75rem;
+  padding: 0.15rem 0;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }

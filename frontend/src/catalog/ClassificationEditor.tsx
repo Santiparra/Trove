@@ -13,6 +13,7 @@ export default function ClassificationEditor({
   busy = false,
   onSave,
   onDirty,
+  compact = false,
 }: {
   title: string;
   manual?: Input | null;
@@ -20,12 +21,14 @@ export default function ClassificationEditor({
   busy?: boolean;
   onSave?: (input: Input) => Promise<boolean>;
   onDirty?: (dirty: boolean) => void;
+  compact?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [kind, setKind] = useState("genre");
   const [draft, setDraft] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const lastTrigger = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (editing && dialog && !dialog.open) {
@@ -59,7 +62,7 @@ export default function ClassificationEditor({
     }
     await onSave?.(next);
   }
-  function rows(editable: boolean) {
+  function rows(editable: boolean, full = false) {
     return [
       { key: "genre", label: "Géneros", terms: effective?.genres || [] },
       { key: "tag", label: "Etiquetas", terms: effective?.tags || [] },
@@ -68,32 +71,34 @@ export default function ClassificationEditor({
         <span className="classification-label">{group.label}</span>
         <div className="classification-terms">
           {group.terms.length ? (
-            group.terms.map((term, index) => (
-              <span
-                className="classification-chip"
-                key={`${index}-${term.name}`}
-                title={term.origins
-                  .map((o) =>
-                    o.provider === "manual"
-                      ? "Manual"
-                      : `${o.provider} · ${o.category} · ${o.id}`,
-                  )
-                  .join("\n")}
-              >
-                {term.name}
-                {editable && (
-                  <button
-                    type="button"
-                    className="quiet"
-                    disabled={busy}
-                    aria-label={`Quitar ${group.key === "genre" ? "género" : "etiqueta"} ${term.name} de ${title}`}
-                    onClick={() => void remove(term, group.key)}
-                  >
-                    ×
-                  </button>
-                )}
-              </span>
-            ))
+            (compact && !full ? group.terms.slice(0, 3) : group.terms).map(
+              (term, index) => (
+                <span
+                  className="classification-chip"
+                  key={`${index}-${term.name}`}
+                  title={term.origins
+                    .map((o) =>
+                      o.provider === "manual"
+                        ? "Manual"
+                        : `${o.provider} · ${o.category} · ${o.id}`,
+                    )
+                    .join("\n")}
+                >
+                  {term.name}
+                  {editable && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      disabled={busy}
+                      aria-label={`Quitar ${group.key === "genre" ? "género" : "etiqueta"} ${term.name} de ${title}`}
+                      onClick={() => void remove(term, group.key)}
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+              ),
+            )
           ) : (
             <span className="classification-empty">Sin especificar</span>
           )}
@@ -101,16 +106,22 @@ export default function ClassificationEditor({
       </div>
     ));
   }
+  const remaining =
+    Math.max(0, (effective?.genres.length ?? 0) - 3) +
+    Math.max(0, (effective?.tags.length ?? 0) - 3);
   function close() {
     if (busy) return;
     const dialog = dialogRef.current;
     if (typeof dialog?.close === "function") dialog.close();
     setDraft("");
     setEditing(false);
-    trigger.current?.focus();
+    (lastTrigger.current ?? trigger.current)?.focus();
   }
   return (
-    <section className="classification-editor" aria-label={title}>
+    <section
+      className={`classification-editor${compact ? " classification-compact" : ""}`}
+      aria-label={title}
+    >
       <div className="classification-heading">
         <h3>{title}</h3>
         {onSave && (
@@ -121,14 +132,31 @@ export default function ClassificationEditor({
             aria-label={`Editar clasificación: ${title}`}
             title="Agregar o editar géneros y etiquetas"
             disabled={busy}
-            onClick={() => setEditing(true)}
+            onClick={(event) => {
+              lastTrigger.current = event.currentTarget;
+              setEditing(true);
+            }}
           >
             +
           </button>
         )}
       </div>
       <div className="classification-display">{rows(false)}</div>
-      {onSave && editing && (
+      {compact && remaining > 0 && (
+        <button
+          className="quiet classification-view-all"
+          type="button"
+          disabled={busy}
+          onClick={(event) => {
+            lastTrigger.current = event.currentTarget;
+            setEditing(true);
+          }}
+        >
+          Ver todos (
+          {(effective?.genres.length ?? 0) + (effective?.tags.length ?? 0)})
+        </button>
+      )}
+      {editing && (
         <dialog
           ref={dialogRef}
           className="classification-dialog"
@@ -150,43 +178,45 @@ export default function ClassificationEditor({
               ×
             </button>
           </div>
-          <form
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const next = input();
-              next[kind === "genre" ? "genres" : "tags"].push(draft);
-              if (await onSave(next)) {
-                setDraft("");
-                onDirty?.(false);
-              }
-            }}
-          >
-            <select
-              aria-label={`Categoría para ${title}`}
-              disabled={busy}
-              value={kind}
-              onChange={(e) => setKind(e.target.value)}
+          {onSave && (
+            <form
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const next = input();
+                next[kind === "genre" ? "genres" : "tags"].push(draft);
+                if (await onSave(next)) {
+                  setDraft("");
+                  onDirty?.(false);
+                }
+              }}
             >
-              <option value="genre">Género</option>
-              <option value="tag">Etiqueta</option>
-            </select>
-            <input
-              aria-label={`Nuevo término para ${title}`}
-              disabled={busy}
-              maxLength={80}
-              required
-              value={draft}
-              placeholder={
-                kind === "genre" ? "Agregar género…" : "Agregar etiqueta…"
-              }
-              onChange={(e) => setDraft(e.target.value)}
-            />
-            <button className="secondary" disabled={busy || !draft.trim()}>
-              Agregar
-            </button>
-          </form>
-          {rows(true)}
-          {!!manual?.hidden.length && (
+              <select
+                aria-label={`Categoría para ${title}`}
+                disabled={busy}
+                value={kind}
+                onChange={(e) => setKind(e.target.value)}
+              >
+                <option value="genre">Género</option>
+                <option value="tag">Etiqueta</option>
+              </select>
+              <input
+                aria-label={`Nuevo término para ${title}`}
+                disabled={busy}
+                maxLength={80}
+                required
+                value={draft}
+                placeholder={
+                  kind === "genre" ? "Agregar género…" : "Agregar etiqueta…"
+                }
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <button className="secondary" disabled={busy || !draft.trim()}>
+                Agregar
+              </button>
+            </form>
+          )}
+          {rows(!!onSave, true)}
+          {onSave && !!manual?.hidden.length && (
             <button
               type="button"
               className="quiet"
@@ -196,10 +226,12 @@ export default function ClassificationEditor({
               Restaurar términos del proveedor ({manual.hidden.length})
             </button>
           )}
-          <small>
-            Los cambios manuales se conservan al refrescar el catálogo. Quitar
-            un término del proveedor lo oculta hasta restaurarlo.
-          </small>
+          {onSave && (
+            <small>
+              Los cambios manuales se conservan al refrescar el catálogo. Quitar
+              un término del proveedor lo oculta hasta restaurarlo.
+            </small>
+          )}
         </dialog>
       )}
     </section>

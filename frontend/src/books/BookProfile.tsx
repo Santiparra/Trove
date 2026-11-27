@@ -90,6 +90,7 @@ export default function BookProfile({
   const classificationPanel =
     classification === undefined && snapshot?.work.classification ? (
       <ClassificationEditor
+        compact={!compactManagement}
         title="Géneros y etiquetas"
         effective={snapshot.work.classification}
       />
@@ -135,7 +136,7 @@ export default function BookProfile({
   );
   return (
     <section
-      className={`book-page unified-book-page ${compactManagement ? "compact-management" : ""} ${profileTabs ? "tabbed-novel-profile" : ""}`}
+      className={`book-page unified-book-page ${compactManagement ? "compact-management" : "reading-book-profile"} ${profileTabs ? "tabbed-novel-profile" : ""}`}
       aria-label={
         ariaLabel ||
         (book?.medium === "light-novels"
@@ -215,6 +216,7 @@ export default function BookProfile({
                           ))
                         : "Autoría sin especificar"}
                     </p>
+                    {!compactManagement && classificationPanel}
                     <dl className="profile-facts">
                       {(book?.edition.language ||
                         snapshot?.edition.language) && (
@@ -276,7 +278,6 @@ export default function BookProfile({
                           />
                         )
                       : ratingBadge}
-                    {!compactManagement && classificationPanel}
                   </div>
                 </div>
                 {profileTabs && classificationPanel}
