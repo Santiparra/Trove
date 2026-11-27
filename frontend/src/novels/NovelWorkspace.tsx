@@ -638,6 +638,7 @@ export default function NovelWorkspace({
         classification={
           <div className="profile-classification-grid">
             <ClassificationEditor
+              compact
               key={`${selected.id}-classification-${historyRevision}`}
               title="Clasificación de novela"
               manual={selected.classification}
@@ -655,6 +656,7 @@ export default function NovelWorkspace({
             />
             {current && (
               <ClassificationEditor
+                compact
                 key={`${current.id}-classification-${historyRevision}`}
                 title={`Clasificación del volumen ${shownLabel}`}
                 manual={current.classification}
@@ -1108,6 +1110,7 @@ export default function NovelWorkspace({
         )}
         <VolumeGallery
           novel={selected}
+          selected={shown}
           busy={busy}
           next={
             run || selected.activeVolumeID

@@ -247,11 +247,13 @@ export default function CatalogNovel({
       classification={
         <div className="profile-classification-grid">
           <ClassificationEditor
+            compact
             title="Clasificación de novela"
             effective={series.classification}
           />
           {ready && (
             <ClassificationEditor
+              compact
               title={`Clasificación del volumen ${label}`}
               effective={p.classification}
             />
@@ -515,6 +517,7 @@ export default function CatalogNovel({
         ) : (
           <VolumeGallery
             novel={gallery}
+            selected={number}
             busy={busy || localOnly}
             next={local?.completed != null ? local.completed + 1 : number}
             onVolume={(selected) => {

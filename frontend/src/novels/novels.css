@@ -436,6 +436,34 @@
 }
 .novel-profile-heading {
   margin: 0.55rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.novel-profile-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.novel-profile-heading .profile-rating-stack {
+  flex: 0 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.novel-profile-heading .external-rating.is-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-color: #42594f;
+  background: #1b2925;
+}
+.novel-profile-heading .external-rating.is-badge strong {
+  font-size: 1.15rem;
+}
+.novel-profile-heading .external-rating.is-secondary strong {
+  font-size: 1rem;
 }
 .novel-profile-heading h1 {
   margin: 0;
@@ -490,8 +518,32 @@
 .novel-profile-tabs [role="tabpanel"][hidden] {
   display: none;
 }
+.novel-profile-tabs [role="tabpanel"]:nth-child(2) {
+  max-height: none;
+  overflow: visible;
+}
+.novel-profile-tabs .hero-author {
+  margin: 0 0 8px;
+}
 .novel-profile-tabs .profile-facts {
-  margin: 0.5rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 8px 0;
+}
+.novel-profile-tabs .profile-fact {
+  display: block;
+  padding-left: 8px;
+  border-left: 2px solid #384941;
+  min-width: 0;
+}
+.novel-profile-tabs .profile-classification-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+  gap: 8px 16px;
+  margin: 10px 0;
+}
+.novel-profile-tabs .description-collapsed {
+  -webkit-line-clamp: 4;
 }
 .novel-profile-tabs .portal-card {
   margin: 0;
@@ -518,6 +570,11 @@
 }
 .tabbed-novel-profile .volume-cover-label {
   overflow-wrap: anywhere;
+}
+.volume-following-label {
+  display: block;
+  color: #a9d6c0;
+  font-size: 9px;
 }
 @media (min-width: 1200px) {
   .novel-portal {

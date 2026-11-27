@@ -369,6 +369,16 @@ it("ofrece ambas relecturas desde sus historiales mientras la novela sigue en cu
     within(history).getByRole("button", { name: "Releer novela" }),
   ).toHaveProperty("disabled", false);
   fireEvent.click(screen.getByRole("button", { name: "Abrir volumen 1" }));
+  expect(
+    screen
+      .getByRole("button", { name: "Abrir volumen 1" })
+      .getAttribute("aria-current"),
+  ).toBe("true");
+  expect(
+    within(screen.getByRole("button", { name: "Abrir volumen 3" })).getByText(
+      "En seguimiento",
+    ),
+  ).toBeTruthy();
   fireEvent.click(screen.getByRole("tab", { name: "Lecturas del volumen" }));
   const volumeHistory = screen.getByRole("region", {
     name: "Lecturas del volumen 1",

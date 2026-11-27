@@ -148,7 +148,10 @@ export default function BookProfile({
         <Icon name="arrow" size={17} /> Volver
       </button>
       {profileTabs && (
-        <header className="novel-profile-heading">{heading}</header>
+        <header className="novel-profile-heading">
+          <div className="novel-profile-title">{heading}</div>
+          {ratingBadge}
+        </header>
       )}
       <div className="book-profile-grid">
         <div className="profile-cover">
@@ -266,7 +269,7 @@ export default function BookProfile({
                         </div>
                       )}
                     </dl>
-                    {!compactManagement && classificationPanel}
+                    {(!compactManagement || profileTabs) && classificationPanel}
                     {loading && (
                       <div
                         className="profile-loading-skeleton"
@@ -283,7 +286,7 @@ export default function BookProfile({
                     )}
                     {synopsis && <DescriptionText text={synopsis} />}
                   </div>
-                  {compactManagement && (
+                  {compactManagement && !profileTabs && (
                     <div className="profile-rating-column">
                       {ratingBadge === undefined
                         ? snapshot && (
@@ -296,7 +299,6 @@ export default function BookProfile({
                     </div>
                   )}
                 </div>
-                {profileTabs && classificationPanel}
               </>
             );
             return profileTabs ? (
