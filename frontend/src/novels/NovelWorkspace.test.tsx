@@ -476,8 +476,10 @@ it("abre en portal y Todas muestra realmente todos los estados desde el primer c
   );
   await screen.findByRole("button", { name: `Abrir novela ${n.title}` });
   expect(
-    screen.getByRole("button", { name: "Todas" }).classList.contains("active"),
-  ).toBe(true);
+    within(screen.getByRole("navigation", { name: "Estados de novelas" }))
+      .getByRole("button", { name: "Todas" })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
 });
 it("ajusta progreso con una flecha y usa confirmación propia al borrar", async () => {
   const n = novel();

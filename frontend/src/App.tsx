@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { BookOrder } from "./books/listOrder";
 import ClassificationFilters, {
   emptyTerms,
   hasTerms,
@@ -86,6 +87,7 @@ export default function App() {
   const [searchText, setSearchText] = useState("");
   const [selectedSeries, setSelectedSeries] = useState<Series | null>(null);
   const [status, setStatus] = useState("");
+  const [bookOrder, setBookOrder] = useState<BookOrder | null>(null);
   const [terms, setTerms] = useState<TermFilters>(emptyTerms);
   const filtering = hasTerms(terms);
   const [availableTerms, setAvailableTerms] = useState<TermFilters>(emptyTerms);
@@ -415,6 +417,7 @@ export default function App() {
   }
   function openSeries(value: Series) {
     if (busy || !canLeave()) return;
+    setBookOrder(null);
     setTerms(emptyTerms);
     setSelectedSeries(value);
     setSelected(null);
@@ -751,7 +754,7 @@ export default function App() {
                     </button>
                   </div>
                 </section>
-                <div className="library-toolbar">
+                <div className="library-toolbar reading-list-toolbar">
                   <BookSearch
                     medium={currentMedium}
                     value={searchText}
@@ -766,6 +769,22 @@ export default function App() {
                     onWork={(work) => void openCandidate(work)}
                     onAll={allSearchResults}
                   />
+                  {view === "list" && (
+                    <ClassificationFilters
+                      value={terms}
+                      available={filtering ? availableTerms : undefined}
+                      onChange={(next) => {
+                        setTerms(next);
+                        if (hasTerms(next)) setStatus("");
+                      }}
+                      classifications={
+                        filtering
+                          ? undefined
+                          : books.map((book) => book.effectiveClassification)
+                      }
+                      busy={busy || listLoading}
+                    />
+                  )}
                   <button
                     className="quiet refresh-button"
                     onClick={() => setRevision((value) => value + 1)}
@@ -803,22 +822,6 @@ export default function App() {
             )}
             {(view === "list" || view === "series") && (
               <>
-                {view === "list" && (
-                  <ClassificationFilters
-                    value={terms}
-                    available={filtering ? availableTerms : undefined}
-                    onChange={(next) => {
-                      setTerms(next);
-                      if (hasTerms(next)) setStatus("");
-                    }}
-                    classifications={
-                      filtering
-                        ? undefined
-                        : books.map((book) => book.effectiveClassification)
-                    }
-                    busy={busy || listLoading}
-                  />
-                )}
                 {listError && (
                   <div className="error-banner" role="alert">
                     {listError}
@@ -835,6 +838,8 @@ export default function App() {
                 {!listError &&
                   (!filtering || listLoading || !!books.length) && (
                     <BookList
+                      order={bookOrder}
+                      onOrder={setBookOrder}
                       compactEmpty={
                         !!query && currentMedium === "books" && !status
                       }

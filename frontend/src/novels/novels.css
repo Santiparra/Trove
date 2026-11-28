@@ -701,25 +701,6 @@
     grid-template-areas: "library" "reading" "next" "recent";
   }
 }
-.novel-workspace .status-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
-}
-.novel-workspace .status-tabs button {
-  background: #1b2723;
-  color: #b4c7bc;
-  border: 1px solid #34453c;
-  border-radius: 6px;
-  padding: 9px 13px;
-  font-size: 12px;
-}
-.novel-workspace .status-tabs button.active {
-  background: #344d36;
-  color: #dfecd9;
-  border-color: #6f8a62;
-}
 .novel-library-card {
   display: flex;
   align-items: center;

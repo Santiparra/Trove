@@ -1059,6 +1059,38 @@ it("guarda clasificación manual del libro desde su ficha con el medio explícit
   ).toBeTruthy();
 });
 
+it("ordena los libros por puntaje personal y muestra sus portadas en el listado", async () => {
+  const cover = "https://assets.hardcover.app/synthetic-book.jpg";
+  const rated = {
+    ...sample,
+    id: "synthetic-rated",
+    title: "Libro puntuado",
+    cycle: { ...sample.cycle, rating: 8.75 },
+    edition: { ...sample.edition, catalog: { coverURL: cover } },
+  };
+  api.ListBooks.mockResolvedValue([sample, rated]);
+  catalog.CoverDataURL.mockResolvedValue("data:image/png;base64,AA==");
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Ver todos los libros" }),
+  );
+  const table = await screen.findByRole("table", { name: "Listado de libros" });
+  await within(table).findByRole("button", { name: "Abrir Libro puntuado" });
+  fireEvent.click(
+    within(table).getByRole("button", { name: "Puntaje personal" }),
+  );
+  const [, first] = within(table).getAllByRole("row");
+  expect(
+    within(first).getByRole("button", { name: "Abrir Libro puntuado" }),
+  ).toBeTruthy();
+  expect(within(first).getByText("8,75/10")).toBeTruthy();
+  await waitFor(() =>
+    expect(first.querySelector("img.cover-photo")?.getAttribute("src")).toBe(
+      "data:image/png;base64,AA==",
+    ),
+  );
+});
+
 it("abre un filtro local desde la ficha y lo conserva al volver", async () => {
   const available = { genres: ["Fantasía"], tags: ["Cozy"] };
   api.Dashboard.mockResolvedValue(overview(true));

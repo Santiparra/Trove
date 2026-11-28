@@ -1479,9 +1479,9 @@ export default function NovelWorkspace({
   return (
     <section className="novel-workspace" aria-label="Biblioteca de novelas">
       {!portal && (
-        <div className="novel-list-navigation">
+        <div className="list-navigation">
           <button
-            className="back-link"
+            className="back-link list-back"
             disabled={busy}
             onClick={() => {
               setAll(false);
@@ -1496,6 +1496,33 @@ export default function NovelWorkspace({
             <Icon name="arrow" size={17} />
             Volver al portal
           </button>
+          {!filtering && (
+            <nav className="status-tabs" aria-label="Estados de novelas">
+              <button
+                aria-pressed={!status}
+                disabled={busy}
+                onClick={() => {
+                  setStatus("");
+                  setAll(true);
+                }}
+              >
+                Todas
+              </button>
+              {info.statuses.map((option) => (
+                <button
+                  key={option.value}
+                  aria-pressed={status === option.value}
+                  disabled={busy}
+                  onClick={() => {
+                    setStatus(option.value);
+                    setAll(true);
+                  }}
+                >
+                  {option.value === "read" ? "Leídas" : option.label}
+                </button>
+              ))}
+            </nav>
+          )}
         </div>
       )}
       <div className="page-heading">
@@ -1513,7 +1540,7 @@ export default function NovelWorkspace({
           <Icon name="plus" size={17} /> Añadir novela
         </button>
       </div>
-      <div className="library-toolbar">
+      <div className="library-toolbar reading-list-toolbar">
         <NovelSearch
           value={searchText}
           onChange={(value) => {
@@ -1527,6 +1554,22 @@ export default function NovelWorkspace({
           onCandidate={(item) => candidate(item)}
           onAll={allResults}
         />
+        {!portal && (
+          <ClassificationFilters
+            value={terms}
+            available={filtering ? availableTerms : undefined}
+            onChange={(next) => {
+              setTerms(next);
+              if (hasTerms(next)) setStatus("");
+            }}
+            classifications={
+              filtering
+                ? undefined
+                : items.map((novel) => novel.effectiveClassification)
+            }
+            busy={busy || loading}
+          />
+        )}
       </div>
       {portal ? (
         <>
@@ -1545,48 +1588,6 @@ export default function NovelWorkspace({
         </>
       ) : (
         <>
-          <ClassificationFilters
-            value={terms}
-            available={filtering ? availableTerms : undefined}
-            onChange={(next) => {
-              setTerms(next);
-              if (hasTerms(next)) setStatus("");
-            }}
-            classifications={
-              filtering
-                ? undefined
-                : items.map((novel) => novel.effectiveClassification)
-            }
-            busy={busy || loading}
-          />
-          {!filtering && (
-            <div className="status-tabs" aria-label="Estados de novelas">
-              <button
-                className={!status ? "active" : ""}
-                disabled={busy}
-                onClick={() => {
-                  setStatus("");
-                  setAll(true);
-                }}
-              >
-                Todas
-              </button>
-              {info.statuses.map((option) => (
-                <button
-                  className={status === option.value ? "active" : ""}
-                  disabled={busy}
-                  key={option.value}
-                  style={{ color: novelColors[option.value] }}
-                  onClick={() => {
-                    setStatus(option.value);
-                    setAll(true);
-                  }}
-                >
-                  {option.value === "read" ? "Leídas" : option.label}
-                </button>
-              ))}
-            </div>
-          )}
           {error && (
             <p className="error-banner" role="alert">
               {error}

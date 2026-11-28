@@ -6,8 +6,20 @@ import type { Choice } from "../../bindings/github.com/Santiparra/Trove/internal
 import Icon from "../components/Icon";
 import StatusSelect from "./StatusSelect";
 import { readingLabels } from "./readingMedia";
+import BookCover from "./BookCover";
+import { ratingLabel } from "./RatingEditor";
+import { orderBooks, type BookColumn, type BookOrder } from "./listOrder";
+
+const columns: [BookColumn, string][] = [
+  ["title", "Título"],
+  ["series", "Serie"],
+  ["authors", "Autoría"],
+  ["rating", "Puntaje personal"],
+];
 
 export default function BookList({
+  order,
+  onOrder,
   medium,
   books,
   statuses,
@@ -20,6 +32,8 @@ export default function BookList({
   onSeries,
   compactEmpty = false,
 }: {
+  order: BookOrder | null;
+  onOrder: (order: BookOrder) => void;
   medium: string;
   books: Book[];
   statuses: Choice[];
@@ -58,66 +72,116 @@ export default function BookList({
           </div>
         )
       ) : (
-        <>
-          <div className="list-heading">
-            <span>OBRA Y AUTORÍA</span>
-            <span>ESTADO DE LECTURA / ACCIONES</span>
-          </div>
-          {books.map((book) => (
-            <article className="book-row" key={book.id}>
-              <button
-                className="book-cover-link"
-                aria-label={`Ver ficha de ${book.title}`}
-                onClick={() => onBook(book)}
-                disabled={busy}
-              >
-                <span className="book-spine" aria-hidden="true">
-                  {book.title.slice(0, 1).toUpperCase()}
-                </span>
-              </button>
-              <div className="book-text">
-                {book.series && (
-                  <button
-                    className="series-title"
-                    onClick={() => onSeries(book.series!)}
-                    disabled={busy}
+        <div className="book-list-table-wrap">
+          <table
+            className="book-list-table"
+            aria-label={`Listado de ${labels.plural}`}
+          >
+            <thead>
+              <tr>
+                {columns.map(([column, label]) => (
+                  <th
+                    scope="col"
+                    key={column}
+                    aria-sort={
+                      order?.column === column ? order.direction : undefined
+                    }
                   >
-                    {book.series.name}
-                    {book.series.position !== null
-                      ? ` · #${book.series.position}`
-                      : ""}
-                  </button>
-                )}
-                <button
-                  className="book-title-button list-book-title"
-                  aria-label={`Abrir ${book.title}`}
-                  onClick={() => onBook(book)}
-                  disabled={busy}
-                >
-                  {book.title}
-                </button>
-                <span>
-                  {book.authors.join(" · ") || "Autoría sin especificar"}
-                </span>
-              </div>
-              <StatusSelect
-                book={book}
-                options={statuses}
-                disabled={busy}
-                onChange={onStatus}
-              />
-              <button
-                className="icon-button danger-icon"
-                title={`Eliminar ${labels.item}`}
-                aria-label={`Eliminar ${book.title}`}
-                onClick={() => onDelete(book)}
-                disabled={busy}
-              >
-                <Icon name="trash" size={18} />
-              </button>
-            </article>
-          ))}
-        </>
+                    <button
+                      type="button"
+                      className="quiet"
+                      onClick={() =>
+                        onOrder({
+                          column,
+                          direction:
+                            order?.column === column
+                              ? order.direction === "ascending"
+                                ? "descending"
+                                : "ascending"
+                              : column === "rating"
+                                ? "descending"
+                                : "ascending",
+                        })
+                      }
+                    >
+                      {label}
+                      {order?.column === column && (
+                        <span aria-hidden="true">
+                          {" "}
+                          {order.direction === "ascending" ? "↑" : "↓"}
+                        </span>
+                      )}
+                    </button>
+                  </th>
+                ))}
+                <th scope="col">Estado de lectura</th>
+                <th scope="col">
+                  <span className="sr-only">Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {(order ? orderBooks(books, order) : books).map((book) => (
+                <tr key={book.id}>
+                  <td>
+                    <button
+                      className="quiet book-table-title"
+                      aria-label={`Abrir ${book.title}`}
+                      onClick={() => onBook(book)}
+                      disabled={busy}
+                    >
+                      <span className="book-table-cover" aria-hidden="true">
+                        <BookCover book={book} compact lazy />
+                      </span>
+                      <strong>{book.title}</strong>
+                    </button>
+                  </td>
+                  <td>
+                    {book.series ? (
+                      <button
+                        className="series-title"
+                        onClick={() => onSeries(book.series!)}
+                        disabled={busy}
+                      >
+                        {book.series.name}
+                        {book.series.position != null
+                          ? ` · #${book.series.position}`
+                          : ""}
+                      </button>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td>{book.authors.join(" · ") || "—"}</td>
+                  <td>
+                    {book.cycle.rating == null
+                      ? "—"
+                      : ratingLabel(book.cycle.rating)}
+                  </td>
+                  <td>
+                    <StatusSelect
+                      book={book}
+                      options={statuses}
+                      disabled={busy}
+                      onChange={onStatus}
+                    />
+                  </td>
+                  <td>
+                    <button
+                      className="icon-button danger-icon"
+                      title={`Eliminar ${labels.item}`}
+                      aria-label={`Eliminar ${book.title}`}
+                      onClick={() => onDelete(book)}
+                      disabled={busy}
+                    >
+                      <Icon name="trash" size={18} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

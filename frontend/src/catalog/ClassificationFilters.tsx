@@ -33,7 +33,7 @@ export default function ClassificationFilters({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Géneros y etiquetas
+        Filtro
       </button>
       {kinds.flatMap((kind) =>
         value[kind].map((name) => (
