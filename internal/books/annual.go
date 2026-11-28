@@ -2,6 +2,7 @@ package books
 
 import (
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -28,13 +29,48 @@ type ReadingYear struct {
 	StartedBooks         int                `json:"startedBooks"`
 	FinishedStartedBooks int                `json:"finishedStartedBooks"`
 	Highlights           []ReadingHighlight `json:"highlights"`
+	TopAuthors           []ReadingCount     `json:"topAuthors"`
+	Languages            []ReadingCount     `json:"languages"`
+	Ratings              []RatingCount      `json:"ratings"`
+	AverageRating        *float64           `json:"averageRating"`
+}
+
+type ReadingCount struct {
+	Label string `json:"label"`
+	Count int    `json:"count"`
+}
+
+type RatingCount struct {
+	Rating float64 `json:"rating"`
+	Count  int     `json:"count"`
+}
+
+type annualBreakdown struct {
+	authors, languages map[string]int
+	ratings            map[float64]int
+}
+
+func rankedReadingCounts(counts map[string]int) []ReadingCount {
+	result := make([]ReadingCount, 0, len(counts))
+	for label, count := range counts {
+		result = append(result, ReadingCount{label, count})
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].Count != result[j].Count {
+			return result[i].Count > result[j].Count
+		}
+		return result[i].Label < result[j].Label
+	})
+	return result
 }
 
 func annualReading(items []Book, today string) []ReadingYear {
 	years := map[int]*ReadingYear{}
+	breakdowns := map[int]*annualBreakdown{}
 	year := func(y int) *ReadingYear {
 		if years[y] == nil {
 			years[y] = &ReadingYear{Year: y, Highlights: []ReadingHighlight{}}
+			breakdowns[y] = &annualBreakdown{map[string]int{}, map[string]int{}, map[float64]int{}}
 		}
 		return years[y]
 	}
@@ -44,6 +80,7 @@ func annualReading(items []Book, today string) []ReadingYear {
 	for _, book := range items {
 		started := map[int]bool{}
 		best := map[int]float64{}
+		finishedYears := map[int]bool{}
 		for _, cycle := range append(append([]Cycle{}, book.History...), book.Cycle) {
 			start, startErr := time.Parse(time.DateOnly, cycle.StartedOn)
 			finish, finishErr := time.Parse(time.DateOnly, cycle.FinishedOn)
@@ -55,6 +92,16 @@ func annualReading(items []Book, today string) []ReadingYear {
 				continue
 			}
 			y := year(finish.Year())
+			finishedYears[y.Year] = true
+			data := breakdowns[y.Year]
+			language := book.Edition.Language
+			if cycle.Edition != nil {
+				language = cycle.Edition.Language
+			}
+			data.languages[strings.ToLower(strings.TrimSpace(language))]++
+			if cycle.Rating != nil {
+				data.ratings[*cycle.Rating]++
+			}
 			m := &y.Months[finish.Month()-1]
 			pages, estimated := readingPages(book.Edition, cycle)
 			m.Finished++
@@ -67,6 +114,16 @@ func annualReading(items []Book, today string) []ReadingYear {
 			}
 			if cycle.Rating != nil && *cycle.Rating > best[y.Year] {
 				best[y.Year] = *cycle.Rating
+			}
+		}
+		for y := range finishedYears {
+			seen := map[string]bool{}
+			for _, author := range book.Authors {
+				author = strings.TrimSpace(author)
+				if author != "" && !seen[author] {
+					breakdowns[y].authors[author]++
+					seen[author] = true
+				}
 			}
 		}
 		for y, completed := range started {
@@ -83,6 +140,27 @@ func annualReading(items []Book, today string) []ReadingYear {
 	}
 	result := make([]ReadingYear, 0, len(years))
 	for _, y := range years {
+		data := breakdowns[y.Year]
+		y.TopAuthors = rankedReadingCounts(data.authors)
+		if len(y.TopAuthors) > 5 {
+			y.TopAuthors = y.TopAuthors[:5]
+		}
+		y.Languages = rankedReadingCounts(data.languages)
+		y.Ratings = make([]RatingCount, 0, len(data.ratings))
+		var sum float64
+		var rated int
+		for rating, count := range data.ratings {
+			y.Ratings = append(y.Ratings, RatingCount{rating, count})
+		}
+		sort.Slice(y.Ratings, func(i, j int) bool { return y.Ratings[i].Rating < y.Ratings[j].Rating })
+		for _, bucket := range y.Ratings {
+			sum += bucket.Rating * float64(bucket.Count)
+			rated += bucket.Count
+		}
+		if rated > 0 {
+			average := sum / float64(rated)
+			y.AverageRating = &average
+		}
 		sort.Slice(y.Highlights, func(i, j int) bool {
 			a, b := y.Highlights[i], y.Highlights[j]
 			if a.Rating != b.Rating {

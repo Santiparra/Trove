@@ -8,6 +8,8 @@ export {
     Dashboard,
     Edition,
     Input,
+    RatingCount,
+    ReadingCount,
     ReadingEdition,
     ReadingHighlight,
     ReadingInput,

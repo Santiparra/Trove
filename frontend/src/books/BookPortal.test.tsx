@@ -25,6 +25,13 @@ it("limita el estante a cinco portadas y permite explorar meses y destacados por
       estimated: i === 1 ? 1 : 0,
     })),
     highlights: [{ bookId: "0", title: "Libro 0", rating: 9.25 }],
+    topAuthors: [{ label: "Autora de ejemplo", count: 2 }],
+    languages: [
+      { label: "en", count: 2 },
+      { label: "", count: 1 },
+    ],
+    ratings: [{ rating: 9.25, count: 2 }],
+    averageRating: 9.25,
   });
   const prior = new ReadingYear({ year: 2025 });
   const onBook = vi.fn();
@@ -52,6 +59,10 @@ it("limita el estante a cinco portadas y permite explorar meses y destacados por
   fireEvent.click(shelf.getByRole("button", { name: "Ver listado" }));
   expect(onList).toHaveBeenCalledWith("reading");
   expect(screen.getByText("75%")).toBeTruthy();
+  expect(screen.getByText("Autora de ejemplo")).toBeTruthy();
+  expect(screen.getByText("inglés")).toBeTruthy();
+  expect(screen.getByText("Sin idioma registrado")).toBeTruthy();
+  expect(screen.getByText("2 con puntaje · 1 sin puntuar")).toBeTruthy();
   expect(screen.getByText(/Mayor actividad: Febrero/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Páginas" }));
   expect(screen.getByText(/Mayor actividad: Marzo/)).toBeTruthy();
@@ -67,4 +78,8 @@ it("limita el estante a cinco portadas y permite explorar meses y destacados por
     screen.getByText(/Sin finalizaciones con fecha registrada/),
   ).toBeTruthy();
   expect(highlights.queryByRole("button")).toBeNull();
+  expect(screen.queryByText("Autora de ejemplo")).toBeNull();
+  expect(
+    screen.getByText(/Todavía no hay calificaciones personales/),
+  ).toBeTruthy();
 });

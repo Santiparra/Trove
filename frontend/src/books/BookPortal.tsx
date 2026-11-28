@@ -27,6 +27,127 @@ const months = [
   "Diciembre",
 ];
 const format = new Intl.NumberFormat("es");
+const scoreFormat = new Intl.NumberFormat("es", { maximumFractionDigits: 2 });
+const languageNames = new Intl.DisplayNames(["es"], { type: "language" });
+
+function languageLabel(code: string) {
+  if (!code) return "Sin idioma registrado";
+  try {
+    return languageNames.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+function ReadingBars({
+  entries,
+  label,
+}: {
+  entries: { label: string; count: number }[];
+  label: string;
+}) {
+  const max = Math.max(1, ...entries.map((item) => item.count));
+  return (
+    <ol className="book-ranking" aria-label={label}>
+      {entries.map((item, index) => (
+        <li key={index}>
+          <div className="book-ranking-label">
+            <span>{item.label}</span>
+            <strong>{format.format(item.count)}</strong>
+          </div>
+          <div className="book-ranking-track" aria-hidden="true">
+            <span style={{ width: `${(100 * item.count) / max}%` }} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function AnnualBreakdown({ year }: { year: ReadingYear }) {
+  const ratings = year.ratings ?? [];
+  const rated = ratings.reduce((sum, rating) => sum + rating.count, 0);
+  const max = Math.max(1, ...ratings.map((rating) => rating.count));
+  const languages = year.languages ?? [];
+  const authors = year.topAuthors ?? [];
+  return (
+    <div
+      className="book-annual-breakdown"
+      aria-label={`Más estadísticas de ${year.year}`}
+    >
+      <section className="portal-card" aria-label="Autores más leídos">
+        <h3>Autores más leídos</h3>
+        {authors.length ? (
+          <ReadingBars entries={authors} label="Libros distintos por autor" />
+        ) : (
+          <p className="card-footnote">
+            Sin autoría registrada en libros terminados este año.
+          </p>
+        )}
+        {authors.length > 0 && (
+          <p className="card-footnote">Libros distintos por autor</p>
+        )}
+      </section>
+      <section
+        className="portal-card book-rating-breakdown"
+        aria-label="Distribución de calificaciones"
+      >
+        <div className="card-heading">
+          <h3>Distribución de calificaciones</h3>
+          {year.averageRating != null && (
+            <strong className="book-average-rating">
+              ★ {ratingLabel(year.averageRating)} <small>promedio</small>
+            </strong>
+          )}
+        </div>
+        {ratings.length ? (
+          <ol
+            className="book-rating-buckets"
+            aria-label="Cantidad de lecturas por puntaje personal"
+          >
+            {ratings.map(({ rating, count }) => (
+              <li
+                key={rating}
+                aria-label={`${scoreFormat.format(rating)} sobre 10: ${count} ${count === 1 ? "lectura" : "lecturas"}`}
+              >
+                <strong aria-hidden="true">{count}</strong>
+                <div className="book-month-track" aria-hidden="true">
+                  <span style={{ height: `${(100 * count) / max}%` }} />
+                </div>
+                <small aria-hidden="true">{scoreFormat.format(rating)}</small>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="card-footnote">
+            Todavía no hay calificaciones personales para este año.
+          </p>
+        )}
+        {year.finished > 0 && (
+          <p className="card-footnote">
+            {rated} con puntaje · {year.finished - rated} sin puntuar
+          </p>
+        )}
+      </section>
+      <section className="portal-card" aria-label="Idiomas de lectura">
+        <h3>Idiomas de lectura</h3>
+        {languages.length ? (
+          <ReadingBars
+            entries={languages.map(({ label, count }) => ({
+              label: languageLabel(label),
+              count,
+            }))}
+            label="Lecturas terminadas por idioma"
+          />
+        ) : (
+          <p className="card-footnote">
+            Sin lecturas terminadas para este año.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
 
 function AnnualReading({
   years,
@@ -48,137 +169,142 @@ function AnnualReading({
     : null;
   const peakMonths = peak ? months.filter((_, i) => values[i] === peak) : [];
   return (
-    <section className="book-annual portal-card" aria-label="Resumen anual">
-      <div className="card-heading">
-        <h2>Tu año de lectura</h2>
-        <select
-          aria-label="Año de lectura"
-          value={year.year}
-          onChange={(e) => setSelectedYear(Number(e.target.value))}
-        >
-          {years.map(({ year }) => (
-            <option key={year} value={year}>
-              {year}
-            </option>
-          ))}
-        </select>
-      </div>
-      <dl className="book-annual-totals">
-        <div>
-          <dt>Lecturas terminadas</dt>
-          <dd>{format.format(year.finished)}</dd>
-          <small>Incluye relecturas</small>
-        </div>
-        <div>
-          <dt>Páginas leídas</dt>
-          <dd>{format.format(year.pages)}</dd>
-          <small>
-            {year.estimated
-              ? `${format.format(year.estimated)} con páginas estimadas`
-              : "Según la edición"}
-          </small>
-        </div>
-        <div>
-          <dt>Libros empezados y terminados</dt>
-          <dd>{completion == null ? "—" : `${completion}%`}</dd>
-          <small>
-            {year.startedBooks
-              ? `${year.finishedStartedBooks} de ${year.startedBooks} en el mismo año`
-              : "Sin inicios registrados"}
-          </small>
-        </div>
-      </dl>
-      <div className="book-annual-detail">
-        <section aria-label="Actividad mensual" className="book-activity">
-          <div className="card-heading">
-            <h3>Actividad mensual</h3>
-            <div
-              className="book-metric-options"
-              role="group"
-              aria-label="Unidad de actividad"
-            >
-              <button
-                type="button"
-                className="quiet"
-                aria-pressed={metric === "finished"}
-                onClick={() => setMetric("finished")}
-              >
-                Libros
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                aria-pressed={metric === "pages"}
-                onClick={() => setMetric("pages")}
-              >
-                Páginas
-              </button>
-            </div>
-          </div>
-          <ol
-            className="book-months"
-            aria-label={
-              metric === "finished"
-                ? "Lecturas terminadas por mes"
-                : "Páginas leídas por mes"
-            }
+    <>
+      <section className="book-annual portal-card" aria-label="Resumen anual">
+        <div className="card-heading">
+          <h2>Tu año de lectura</h2>
+          <select
+            aria-label="Año de lectura"
+            value={year.year}
+            onChange={(e) => setSelectedYear(Number(e.target.value))}
           >
-            {months.map((month, i) => {
-              const value = values[i] ?? 0;
-              const label = `${month}: ${format.format(value)} ${metric === "finished" ? "lecturas" : "páginas"}`;
-              return (
-                <li key={month} title={label} aria-label={label}>
-                  <div className="book-month-track" aria-hidden="true">
-                    <span
-                      data-peak={value > 0 && value === peak}
-                      style={{ height: `${peak ? (value / peak) * 100 : 0}%` }}
-                    />
-                  </div>
-                  <span className="book-month-label" aria-hidden="true">
-                    {month.slice(0, 3)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="card-footnote">
-            {peakMonths.length
-              ? `Mayor actividad: ${peakMonths.join(", ")} · ${format.format(peak)} ${metric === "finished" ? "lecturas" : "páginas"}`
-              : "Sin finalizaciones con fecha registrada para este año."}
-          </p>
-          {metric === "pages" && year.estimated > 0 && (
-            <p className="card-footnote">
-              Se estiman 300 páginas por lectura sin un total de páginas
-              disponible.
-            </p>
-          )}
-        </section>
-        <section className="book-highlights" aria-label="Destacados del año">
-          <h3>Destacados del año</h3>
-          {year.highlights.length ? (
-            <ol>
-              {year.highlights.map((item) => (
-                <li key={item.bookId}>
-                  <button
-                    type="button"
-                    className="quiet"
-                    disabled={busy}
-                    onClick={() => onBook({ id: item.bookId })}
-                  >
-                    <span>{item.title}</span>
-                    <strong>{ratingLabel(item.rating)}</strong>
-                  </button>
-                </li>
-              ))}
+            {years.map(({ year }) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </div>
+        <dl className="book-annual-totals">
+          <div>
+            <dt>Lecturas terminadas</dt>
+            <dd>{format.format(year.finished)}</dd>
+            <small>Incluye relecturas</small>
+          </div>
+          <div>
+            <dt>Páginas leídas</dt>
+            <dd>{format.format(year.pages)}</dd>
+            <small>
+              {year.estimated
+                ? `${format.format(year.estimated)} con páginas estimadas`
+                : "Según la edición"}
+            </small>
+          </div>
+          <div>
+            <dt>Libros empezados y terminados</dt>
+            <dd>{completion == null ? "—" : `${completion}%`}</dd>
+            <small>
+              {year.startedBooks
+                ? `${year.finishedStartedBooks} de ${year.startedBooks} en el mismo año`
+                : "Sin inicios registrados"}
+            </small>
+          </div>
+        </dl>
+        <div className="book-annual-detail">
+          <section aria-label="Actividad mensual" className="book-activity">
+            <div className="card-heading">
+              <h3>Actividad mensual</h3>
+              <div
+                className="book-metric-options"
+                role="group"
+                aria-label="Unidad de actividad"
+              >
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-pressed={metric === "finished"}
+                  onClick={() => setMetric("finished")}
+                >
+                  Libros
+                </button>
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-pressed={metric === "pages"}
+                  onClick={() => setMetric("pages")}
+                >
+                  Páginas
+                </button>
+              </div>
+            </div>
+            <ol
+              className="book-months"
+              aria-label={
+                metric === "finished"
+                  ? "Lecturas terminadas por mes"
+                  : "Páginas leídas por mes"
+              }
+            >
+              {months.map((month, i) => {
+                const value = values[i] ?? 0;
+                const label = `${month}: ${format.format(value)} ${metric === "finished" ? "lecturas" : "páginas"}`;
+                return (
+                  <li key={month} title={label} aria-label={label}>
+                    <div className="book-month-track" aria-hidden="true">
+                      <span
+                        data-peak={value > 0 && value === peak}
+                        style={{
+                          height: `${peak ? (value / peak) * 100 : 0}%`,
+                        }}
+                      />
+                    </div>
+                    <span className="book-month-label" aria-hidden="true">
+                      {month.slice(0, 3)}
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
-          ) : (
             <p className="card-footnote">
-              Los libros terminados que puntúes aparecerán acá.
+              {peakMonths.length
+                ? `Mayor actividad: ${peakMonths.join(", ")} · ${format.format(peak)} ${metric === "finished" ? "lecturas" : "páginas"}`
+                : "Sin finalizaciones con fecha registrada para este año."}
             </p>
-          )}
-        </section>
-      </div>
-    </section>
+            {metric === "pages" && year.estimated > 0 && (
+              <p className="card-footnote">
+                Se estiman 300 páginas por lectura sin un total de páginas
+                disponible.
+              </p>
+            )}
+          </section>
+          <section className="book-highlights" aria-label="Destacados del año">
+            <h3>Destacados del año</h3>
+            {year.highlights.length ? (
+              <ol>
+                {year.highlights.map((item) => (
+                  <li key={item.bookId}>
+                    <button
+                      type="button"
+                      className="quiet"
+                      disabled={busy}
+                      onClick={() => onBook({ id: item.bookId })}
+                    >
+                      <span>{item.title}</span>
+                      <strong>{ratingLabel(item.rating)}</strong>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="card-footnote">
+                Los libros terminados que puntúes aparecerán acá.
+              </p>
+            )}
+          </section>
+        </div>
+      </section>
+      <AnnualBreakdown year={year} />
+    </>
   );
 }
 

@@ -387,6 +387,56 @@ export class Input {
     }
 }
 
+export class RatingCount {
+    "rating": number;
+    "count": number;
+
+    /** Creates a new RatingCount instance. */
+    constructor($$source: Partial<RatingCount> = {}) {
+        if (!("rating" in $$source)) {
+            this["rating"] = 0;
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RatingCount instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RatingCount {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RatingCount($$parsedSource as Partial<RatingCount>);
+    }
+}
+
+export class ReadingCount {
+    "label": string;
+    "count": number;
+
+    /** Creates a new ReadingCount instance. */
+    constructor($$source: Partial<ReadingCount> = {}) {
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReadingCount instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReadingCount {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReadingCount($$parsedSource as Partial<ReadingCount>);
+    }
+}
+
 /**
  * ReadingEdition is the edition used for this reading, independent of ownership.
  */
@@ -534,6 +584,10 @@ export class ReadingYear {
     "startedBooks": number;
     "finishedStartedBooks": number;
     "highlights": ReadingHighlight[];
+    "topAuthors": ReadingCount[];
+    "languages": ReadingCount[];
+    "ratings": RatingCount[];
+    "averageRating": number | null;
 
     /** Creates a new ReadingYear instance. */
     constructor($$source: Partial<ReadingYear> = {}) {
@@ -561,6 +615,18 @@ export class ReadingYear {
         if (!("highlights" in $$source)) {
             this["highlights"] = [];
         }
+        if (!("topAuthors" in $$source)) {
+            this["topAuthors"] = [];
+        }
+        if (!("languages" in $$source)) {
+            this["languages"] = [];
+        }
+        if (!("ratings" in $$source)) {
+            this["ratings"] = [];
+        }
+        if (!("averageRating" in $$source)) {
+            this["averageRating"] = null;
+        }
 
         Object.assign(this, $$source);
     }
@@ -571,12 +637,24 @@ export class ReadingYear {
     static createFrom($$source: any = {}): ReadingYear {
         const $$createField1_0 = $$createType23;
         const $$createField7_0 = $$createType25;
+        const $$createField8_0 = $$createType27;
+        const $$createField9_0 = $$createType27;
+        const $$createField10_0 = $$createType29;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("months" in $$parsedSource) {
             $$parsedSource["months"] = $$createField1_0($$parsedSource["months"]);
         }
         if ("highlights" in $$parsedSource) {
             $$parsedSource["highlights"] = $$createField7_0($$parsedSource["highlights"]);
+        }
+        if ("topAuthors" in $$parsedSource) {
+            $$parsedSource["topAuthors"] = $$createField8_0($$parsedSource["topAuthors"]);
+        }
+        if ("languages" in $$parsedSource) {
+            $$parsedSource["languages"] = $$createField9_0($$parsedSource["languages"]);
+        }
+        if ("ratings" in $$parsedSource) {
+            $$parsedSource["ratings"] = $$createField10_0($$parsedSource["ratings"]);
         }
         return new ReadingYear($$parsedSource as Partial<ReadingYear>);
     }
@@ -696,3 +774,7 @@ const $$createType22 = ReadingMonth.createFrom;
 const $$createType23 = $Create.Array($$createType22);
 const $$createType24 = ReadingHighlight.createFrom;
 const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = ReadingCount.createFrom;
+const $$createType27 = $Create.Array($$createType26);
+const $$createType28 = RatingCount.createFrom;
+const $$createType29 = $Create.Array($$createType28);
