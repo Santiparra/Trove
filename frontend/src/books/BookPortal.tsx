@@ -6,6 +6,7 @@ import type {
 } from "../../bindings/github.com/Santiparra/Trove/internal/books/models";
 import type { Choice } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
 import Icon from "../components/Icon";
+import CatalogImage from "../catalog/CatalogImage";
 import BookCover from "./BookCover";
 import { labelFor } from "./presentation";
 import { ratingLabel } from "./RatingEditor";
@@ -416,6 +417,48 @@ export default function BookPortal({
         ))}
       </div>
       <AnnualReading years={summary.annual ?? []} busy={busy} onBook={onBook} />
+      <section
+        className="portal-card book-favorites"
+        aria-label="Favoritos de todos los tiempos"
+      >
+        <div className="card-heading">
+          <h2>Favoritos de todos los tiempos</h2>
+          <span>{format.format(summary.favorites?.length ?? 0)}</span>
+        </div>
+        {summary.favorites?.length ? (
+          <div className="book-favorite-covers">
+            {summary.favorites.map((book) => (
+              <button
+                key={book.id}
+                type="button"
+                className="cover-button book-favorite-cover"
+                aria-label={`Abrir favorito ${book.title}`}
+                title={book.title}
+                disabled={busy}
+                onClick={() => onBook({ id: book.id })}
+              >
+                <CatalogImage
+                  url={book.coverURL}
+                  lazy
+                  fallback={
+                    <span
+                      className="book-favorite-placeholder"
+                      aria-hidden="true"
+                    >
+                      <Icon name="books" size={18} />
+                      <span>{book.title}</span>
+                    </span>
+                  }
+                />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="card-footnote">
+            Marcá un libro como favorito para verlo acá.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

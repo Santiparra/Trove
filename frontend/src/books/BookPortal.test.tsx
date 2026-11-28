@@ -1,11 +1,13 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import {
   Book,
   Dashboard,
   ReadingYear,
 } from "../../bindings/github.com/Santiparra/Trove/internal/books/models";
 import BookPortal from "./BookPortal";
+
+afterEach(cleanup);
 
 it("limita el estante a cinco portadas y permite explorar meses y destacados por año", () => {
   const books = Array.from(
@@ -82,4 +84,42 @@ it("limita el estante a cinco portadas y permite explorar meses y destacados por
   expect(
     screen.getByText(/Todavía no hay calificaciones personales/),
   ).toBeTruthy();
+});
+
+it("mantiene accesibles todos los favoritos al cambiar el año", () => {
+  const favorites = Array.from({ length: 158 }, (_, i) => ({
+    id: `favorite-${i}`,
+    title: `Título ${i}`,
+    coverURL: "",
+  }));
+  const onBook = vi.fn();
+  render(
+    <BookPortal
+      summary={
+        new Dashboard({
+          medium: "books",
+          favorites,
+          annual: [
+            new ReadingYear({ year: 2026 }),
+            new ReadingYear({ year: 2025 }),
+          ],
+        })
+      }
+      statuses={[]}
+      busy={false}
+      onBook={onBook}
+      onList={vi.fn()}
+    />,
+  );
+  const shelf = within(
+    screen.getByRole("region", { name: "Favoritos de todos los tiempos" }),
+  );
+  expect(shelf.getAllByRole("button")).toHaveLength(158);
+  fireEvent.change(screen.getByRole("combobox", { name: "Año de lectura" }), {
+    target: { value: "2025" },
+  });
+  fireEvent.click(
+    shelf.getByRole("button", { name: "Abrir favorito Título 157" }),
+  );
+  expect(onBook).toHaveBeenCalledWith({ id: "favorite-157" });
 });

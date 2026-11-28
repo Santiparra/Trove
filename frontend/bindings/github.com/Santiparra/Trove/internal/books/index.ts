@@ -7,6 +7,7 @@ export {
     Cycle,
     Dashboard,
     Edition,
+    FavoriteCover,
     Input,
     RatingCount,
     ReadingCount,

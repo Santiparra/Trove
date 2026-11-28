@@ -203,6 +203,52 @@
   margin: 0;
   font-size: 14px;
 }
+.book-favorites {
+  grid-column: 1 / -1;
+}
+.book-favorite-covers {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 4px 8px;
+}
+.book-favorite-covers .book-favorite-cover {
+  flex: 1 0 56px;
+  max-width: 116px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 5px;
+}
+.book-favorite-cover .cover-photo,
+.book-favorite-placeholder {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.book-favorite-placeholder {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  background: #233630;
+  color: #c2e4cf;
+  font-size: 10px;
+  overflow: hidden;
+}
+.book-favorite-placeholder span {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .book-annual-breakdown .card-footnote {
   margin-top: 9px;
 }
