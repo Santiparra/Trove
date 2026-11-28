@@ -8,7 +8,7 @@
 .compact-management .management-group {
   min-width: 0;
   gap: 6px;
-  text-align: center;
+  text-align: left;
 }
 .compact-management .management-group + .management-group {
   padding-top: 9px;
@@ -16,6 +16,7 @@
 }
 .compact-management .management-group > h3 {
   font-size: 9px;
+  text-align: left;
 }
 .compact-management .profile-management button,
 .compact-management .profile-management select {
@@ -29,8 +30,8 @@
   overflow-wrap: anywhere;
   word-break: normal;
   line-height: 1.35;
-  text-align: center;
-  justify-content: center;
+  text-align: left;
+  justify-content: flex-start;
 }
 .compact-management
   .management-group
@@ -38,10 +39,10 @@
 .compact-management .management-group > button.primary {
   padding: 7px 8px;
   font-size: 11px;
-  text-align: center;
+  text-align: left;
 }
 .compact-management .novel-progress-control {
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
 }
 .compact-management .novel-progress {
@@ -64,8 +65,7 @@
 }
 .compact-management .novel-personal-rating-row .rating-select {
   display: grid;
-  grid-template-columns: 12px 116px 44px;
-  justify-content: end;
+  grid-template-columns: 12px minmax(0, 1fr) 44px;
   align-items: center;
   column-gap: 3px;
   width: 100%;
@@ -82,7 +82,10 @@
   padding: 4px;
   font-size: 10px;
 }
-.novel-record-buttons,
+.novel-record-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
 .novel-volume-buttons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -95,14 +98,14 @@
   border-radius: 5px;
   background: #202824;
   color: #bdc9c3;
-  padding: 7px 5px;
+  padding: 7px 8px;
   font-size: 10px;
   min-height: 28px;
 }
 .compact-management .novel-record-buttons > .flag-button {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 .compact-management .novel-record-buttons > .flag-button.is-active {
   color: #c2e8c7;
@@ -541,9 +544,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
   gap: 8px 16px;
   margin: 10px 0;
-}
-.novel-profile-tabs .description-collapsed {
-  -webkit-line-clamp: 4;
 }
 .novel-profile-tabs .portal-card {
   margin: 0;

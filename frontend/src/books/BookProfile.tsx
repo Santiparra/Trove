@@ -284,7 +284,12 @@ export default function BookProfile({
                         <span />
                       </div>
                     )}
-                    {synopsis && <DescriptionText text={synopsis} />}
+                    {synopsis && (
+                      <DescriptionText
+                        text={synopsis}
+                        lines={profileTabs ? 4 : 7}
+                      />
+                    )}
                   </div>
                   {compactManagement && !profileTabs && (
                     <div className="profile-rating-column">
