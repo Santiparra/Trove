@@ -173,7 +173,6 @@
   flex-shrink: 0;
 }
 .novel-workspace .list-navigation .status-tabs {
-  justify-content: flex-start;
   min-width: 0;
 }
 .book-list-table-wrap {
