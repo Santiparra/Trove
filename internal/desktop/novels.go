@@ -39,6 +39,20 @@ func (n *Novels) List(query, status string) ([]novels.Novel, error) {
 	defer n.library.gate.RUnlock()
 	return n.service.List(context.Background(), query, status)
 }
+
+type NovelReadingChoices struct {
+	Items     []novels.Novel           `json:"items"`
+	Available classification.Selection `json:"available"`
+}
+
+func (n *Novels) FilterNovels(query string, selection classification.Selection) (NovelReadingChoices, error) {
+	items, err := n.List(query, "")
+	if err != nil {
+		return NovelReadingChoices{}, err
+	}
+	filtered, available := classification.ReadingChoices(items, selection, func(novel novels.Novel) string { return novel.Status }, func(novel novels.Novel) *classification.Set { return novel.EffectiveClassification })
+	return NovelReadingChoices{Items: filtered, Available: available}, nil
+}
 func (n *Novels) Get(id string) (novels.Novel, error) {
 	n.library.gate.RLock()
 	defer n.library.gate.RUnlock()

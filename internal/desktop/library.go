@@ -63,6 +63,20 @@ func (l *Library) ListBooks(query, status, medium string) ([]books.Book, error) 
 	}
 	return s.ListByStatus(context.Background(), query, status)
 }
+
+type BookReadingChoices struct {
+	Items     []books.Book             `json:"items"`
+	Available classification.Selection `json:"available"`
+}
+
+func (l *Library) FilterBooks(query, medium string, selection classification.Selection) (BookReadingChoices, error) {
+	items, err := l.ListBooks(query, "", medium)
+	if err != nil {
+		return BookReadingChoices{}, err
+	}
+	filtered, available := classification.ReadingChoices(items, selection, func(book books.Book) string { return book.Cycle.Status }, func(book books.Book) *classification.Set { return book.EffectiveClassification })
+	return BookReadingChoices{Items: filtered, Available: available}, nil
+}
 func (l *Library) Dashboard(medium string) (books.Dashboard, error) {
 	l.gate.RLock()
 	defer l.gate.RUnlock()

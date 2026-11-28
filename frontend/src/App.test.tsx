@@ -84,6 +84,7 @@ const api = vi.hoisted(() => ({
   Info: vi.fn(),
   Dashboard: vi.fn(),
   ListBooks: vi.fn(),
+  FilterBooks: vi.fn(),
   ListSeries: vi.fn(),
   SaveBook: vi.fn(),
   GetBook: vi.fn(),
@@ -1053,9 +1054,42 @@ it("guarda clasificación manual del libro desde su ficha con el medio explícit
   );
   expect(
     await within(editor).findByText("Fantasía", {
-      selector: ".classification-display .classification-chip",
+      selector: ".classification-display .classification-filter-link",
     }),
   ).toBeTruthy();
+});
+
+it("abre un filtro local desde la ficha y lo conserva al volver", async () => {
+  const available = { genres: ["Fantasía"], tags: ["Cozy"] };
+  api.Dashboard.mockResolvedValue(overview(true));
+  api.GetBook.mockResolvedValue({
+    ...sample,
+    effectiveClassification: {
+      genres: [{ name: "Fantasía", origins: [] }],
+      tags: [],
+    },
+  });
+  api.FilterBooks.mockResolvedValue({ items: [sample], available });
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Abrir Obra sintética" }),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Fantasía" }));
+  await waitFor(() =>
+    expect(api.FilterBooks).toHaveBeenCalledWith("", "books", {
+      genres: ["Fantasía"],
+      tags: [],
+    }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Abrir Obra sintética" }),
+  );
+  await screen.findByRole("region", { name: "Detalle del libro" });
+  fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+  expect(
+    await screen.findByRole("button", { name: /Quitar filtro Fantasía/ }),
+  ).toBeTruthy();
+  expect(catalog.Search).not.toHaveBeenCalled();
 });
 
 describe("eliminar libros", () => {

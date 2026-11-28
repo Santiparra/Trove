@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
   Dashboard: vi.fn(),
   SetCompleted: vi.fn(),
   List: vi.fn(),
+  FilterNovels: vi.fn(),
   Get: vi.fn(),
   Save: vi.fn(),
   ChangeStatus: vi.fn(),
@@ -142,6 +143,56 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+
+it("filtra novelas por su clasificación y conserva el filtro y el orden al volver", async () => {
+  const n = novel({
+    status: "reading",
+    effectiveClassification: {
+      genres: [{ name: "Fantasía", origins: [] }],
+      tags: [],
+    },
+  });
+  const read = novel({
+    id: "read-novel",
+    title: "Otra novela",
+    status: "read",
+    rating: 9.25,
+  });
+  api.FilterNovels.mockResolvedValue({
+    items: [read],
+    available: { genres: ["Fantasía"], tags: [] },
+  });
+  await open(n);
+  fireEvent.click(screen.getByRole("button", { name: "Fantasía" }));
+  const table = await screen.findByRole("table", {
+    name: "Listado de novelas",
+  });
+  await within(table).findByRole("button", {
+    name: "Abrir novela Otra novela",
+  });
+  expect(api.FilterNovels).toHaveBeenCalledWith("", {
+    genres: ["Fantasía"],
+    tags: [],
+  });
+  fireEvent.click(
+    within(table).getByRole("button", { name: "Puntaje personal" }),
+  );
+  api.Get.mockResolvedValue(read);
+  fireEvent.click(
+    within(table).getByRole("button", { name: "Abrir novela Otra novela" }),
+  );
+  await screen.findByRole("region", { name: "Detalle de novela" });
+  fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+  expect(
+    screen.getByRole("button", { name: /Quitar filtro Fantasía/ }),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("columnheader", { name: "Puntaje personal" })
+      .getAttribute("aria-sort"),
+  ).toBe("descending");
+  expect(api.SearchCatalog).not.toHaveBeenCalled();
+});
 
 it("edita etiquetas de volumen sin enviarlas a la clasificación de novela", async () => {
   const n = novel({

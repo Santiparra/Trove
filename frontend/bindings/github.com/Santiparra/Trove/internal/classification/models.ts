@@ -104,6 +104,42 @@ export class Origin {
     }
 }
 
+/**
+ * Selection matches any selected term within each category and requires both categories.
+ */
+export class Selection {
+    "genres": string[];
+    "tags": string[];
+
+    /** Creates a new Selection instance. */
+    constructor($$source: Partial<Selection> = {}) {
+        if (!("genres" in $$source)) {
+            this["genres"] = [];
+        }
+        if (!("tags" in $$source)) {
+            this["tags"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Selection instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Selection {
+        const $$createField0_0 = $$createType0;
+        const $$createField1_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("genres" in $$parsedSource) {
+            $$parsedSource["genres"] = $$createField0_0($$parsedSource["genres"]);
+        }
+        if ("tags" in $$parsedSource) {
+            $$parsedSource["tags"] = $$createField1_0($$parsedSource["tags"]);
+        }
+        return new Selection($$parsedSource as Partial<Selection>);
+    }
+}
+
 export class Set {
     "genres": Term[];
     "tags": Term[];

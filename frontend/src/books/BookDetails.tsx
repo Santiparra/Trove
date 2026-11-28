@@ -37,6 +37,7 @@ export default function BookDetails({
   onReading,
   onReread,
   onClassification,
+  onFilterTerm,
 }: {
   book: Book;
   info: Info;
@@ -53,6 +54,7 @@ export default function BookDetails({
   onReading: (input: ReadingInput) => Promise<boolean>;
   onReread: () => void;
   onClassification: (input: ClassificationInput) => Promise<boolean>;
+  onFilterTerm: (kind: "genres" | "tags", name: string) => void;
   onDirty: (value: boolean) => void;
   onCatalog: () => void;
   onRefresh: () => void;
@@ -80,6 +82,7 @@ export default function BookDetails({
           effective={book.effectiveClassification}
           busy={busy}
           onSave={onClassification}
+          onFilter={onFilterTerm}
           onDirty={setClassificationDirty}
         />
       }

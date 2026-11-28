@@ -64,6 +64,12 @@ export function Delete(id: string): $CancellablePromise<void> {
     return $Call.ByID(2523457715, id);
 }
 
+export function FilterNovels(query: string, selection: classification$0.Selection): $CancellablePromise<$models.NovelReadingChoices> {
+    return $Call.ByID(1204414141, query, selection).then(($result: any) => {
+        return $$createType6($result);
+    });
+}
+
 export function FinishVolume(id: string): $CancellablePromise<novels$0.Novel> {
     return $Call.ByID(555120161, id).then(($result: any) => {
         return $$createType4($result);
@@ -84,7 +90,7 @@ export function LinkCatalog(id: string, token: string): $CancellablePromise<nove
 
 export function List(query: string, status: string): $CancellablePromise<novels$0.Novel[]> {
     return $Call.ByID(2939315824, query, status).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType7($result);
     });
 }
 
@@ -150,7 +156,7 @@ export function SaveVolume(id: string, input: novels$0.VolumeInput): $Cancellabl
 
 export function SearchCatalog(query: string, authorID: string, page: number, scope: string): $CancellablePromise<novelcatalog$0.SearchResult> {
     return $Call.ByID(853198699, query, authorID, page, scope).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
@@ -191,5 +197,6 @@ const $$createType2 = novelcatalog$0.Release.createFrom;
 const $$createType3 = $Create.Array($$createType2);
 const $$createType4 = novels$0.Novel.createFrom;
 const $$createType5 = novels$0.Dashboard.createFrom;
-const $$createType6 = $Create.Array($$createType4);
-const $$createType7 = novelcatalog$0.SearchResult.createFrom;
+const $$createType6 = $models.NovelReadingChoices.createFrom;
+const $$createType7 = $Create.Array($$createType4);
+const $$createType8 = novelcatalog$0.SearchResult.createFrom;

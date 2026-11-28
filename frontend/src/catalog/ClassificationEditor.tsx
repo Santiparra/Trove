@@ -5,6 +5,7 @@ import type {
   Term,
 } from "../../bindings/github.com/Santiparra/Trove/internal/classification/models";
 import "./classification.css";
+import type { TermKind } from "./ClassificationFilters";
 
 export default function ClassificationEditor({
   title,
@@ -14,6 +15,7 @@ export default function ClassificationEditor({
   onSave,
   onDirty,
   compact = false,
+  onFilter,
 }: {
   title: string;
   manual?: Input | null;
@@ -22,6 +24,7 @@ export default function ClassificationEditor({
   onSave?: (input: Input) => Promise<boolean>;
   onDirty?: (dirty: boolean) => void;
   compact?: boolean;
+  onFilter?: (kind: TermKind, name: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [kind, setKind] = useState("genre");
@@ -84,7 +87,24 @@ export default function ClassificationEditor({
                     )
                     .join("\n")}
                 >
-                  {term.name}
+                  {onFilter ? (
+                    <button
+                      type="button"
+                      className="classification-filter-link"
+                      disabled={busy}
+                      title={`Filtrar ${group.label.toLowerCase()}: ${term.name}`}
+                      onClick={() =>
+                        onFilter(
+                          group.key === "genre" ? "genres" : "tags",
+                          term.name,
+                        )
+                      }
+                    >
+                      {term.name}
+                    </button>
+                  ) : (
+                    term.name
+                  )}
                   {editable && (
                     <button
                       type="button"

@@ -14,8 +14,17 @@ import type {
 import BookProfile from "../books/BookProfile";
 import ReadingHistory from "../books/ReadingHistory";
 import ClassificationEditor from "../catalog/ClassificationEditor";
+import ClassificationFilters, {
+  emptyTerms,
+  hasTerms,
+  type TermFilters,
+} from "../catalog/ClassificationFilters";
+import { orderNovels, type NovelOrder, type NovelColumn } from "./listOrder";
 import type { ProfileTab } from "../components/ProfileTabs";
-import RatingEditor, { ExternalRating } from "../books/RatingEditor";
+import RatingEditor, {
+  ExternalRating,
+  ratingLabel,
+} from "../books/RatingEditor";
 import { dateLabel, errorMessage } from "../books/presentation";
 import NovelEditor from "./NovelEditor";
 import VolumeEditor from "./VolumeEditor";
@@ -107,6 +116,13 @@ export default function NovelWorkspace({
   const [selected, setSelected] = useState<Novel | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const [terms, setTerms] = useState<TermFilters>(emptyTerms);
+  const [availableTerms, setAvailableTerms] = useState<TermFilters>(emptyTerms);
+  const [order, setOrder] = useState<NovelOrder>({
+    column: "title",
+    direction: "ascending",
+  });
+  const filtering = hasTerms(terms);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -184,6 +200,7 @@ export default function NovelWorkspace({
       editing ||
       volumeEdit ||
       localOnly ||
+      filtering ||
       query.trim().length < 2 ||
       status
     )
@@ -215,6 +232,7 @@ export default function NovelWorkspace({
     editing,
     volumeEdit,
     localOnly,
+    filtering,
     revision,
   ]);
   useEffect(() => {
@@ -260,7 +278,13 @@ export default function NovelWorkspace({
     setError("");
     const timer = setTimeout(
       () => {
-        Novels.List(query, status)
+        (filtering
+          ? Novels.FilterNovels(query, terms).then(({ items, available }) => {
+              if (active) setAvailableTerms(available);
+              return items;
+            })
+          : Novels.List(query, status)
+        )
           .then((value) => {
             if (active) setItems(value);
           })
@@ -277,7 +301,7 @@ export default function NovelWorkspace({
       active = false;
       clearTimeout(timer);
     };
-  }, [query, status, revision]);
+  }, [query, status, terms, revision]);
   useEffect(
     () => setNotes(selected?.notes || ""),
     [selected?.id, selected?.notes],
@@ -373,6 +397,7 @@ export default function NovelWorkspace({
   }
   function list(statusValue: string) {
     leave(() => {
+      setTerms(emptyTerms);
       setAll(true);
       setStatus(statusValue);
       setQuery("");
@@ -401,6 +426,7 @@ export default function NovelWorkspace({
   }
   function search(value: string) {
     leave(() => {
+      setTerms(emptyTerms);
       setAuthorID(
         selected?.catalog?.authors.find((author) => author.name === value)
           ?.id || "",
@@ -415,6 +441,27 @@ export default function NovelWorkspace({
       setSearchText(value);
       setPage(1);
       setStatus("");
+      setAll(true);
+    });
+  }
+  function filterNovelTerm(kind: keyof TermFilters, name: string) {
+    leave(() => {
+      if (!filtering) {
+        setQuery("");
+        setSearchText("");
+      }
+      setTerms((current) => ({
+        ...current,
+        [kind]: current[kind].includes(name)
+          ? current[kind]
+          : [...current[kind], name],
+      }));
+      setSelected(null);
+      setViewedNumber(null);
+      setLinking(false);
+      setAuthorID("");
+      setStatus("");
+      setPage(1);
       setAll(true);
     });
   }
@@ -641,6 +688,7 @@ export default function NovelWorkspace({
               compact
               key={`${selected.id}-classification-${historyRevision}`}
               title="Clasificación de novela"
+              onFilter={filterNovelTerm}
               manual={selected.classification}
               effective={selected.effectiveClassification}
               busy={busy}
@@ -1425,7 +1473,9 @@ export default function NovelWorkspace({
     );
   }
   const portal = !all && !query && !status;
-  const visible = items;
+  const statusLabel = (value: string) =>
+    info.statuses.find((option) => option.value === value)?.label ?? value;
+  const visible = orderNovels(items, order, statusLabel);
   return (
     <section className="novel-workspace" aria-label="Biblioteca de novelas">
       {!portal && (
@@ -1435,6 +1485,7 @@ export default function NovelWorkspace({
             disabled={busy}
             onClick={() => {
               setAll(false);
+              setTerms(emptyTerms);
               setStatus("");
               setQuery("");
               setSearchText("");
@@ -1471,7 +1522,7 @@ export default function NovelWorkspace({
           }}
           authorID={authorID}
           disabled={busy}
-          localOnly={localOnly}
+          localOnly={localOnly || filtering}
           onNovel={open}
           onCandidate={(item) => candidate(item)}
           onAll={allResults}
@@ -1494,32 +1545,48 @@ export default function NovelWorkspace({
         </>
       ) : (
         <>
-          <div className="status-tabs" aria-label="Estados de novelas">
-            <button
-              className={!status ? "active" : ""}
-              disabled={busy}
-              onClick={() => {
-                setStatus("");
-                setAll(true);
-              }}
-            >
-              Todas
-            </button>
-            {info.statuses.map((option) => (
+          <ClassificationFilters
+            value={terms}
+            available={filtering ? availableTerms : undefined}
+            onChange={(next) => {
+              setTerms(next);
+              if (hasTerms(next)) setStatus("");
+            }}
+            classifications={
+              filtering
+                ? undefined
+                : items.map((novel) => novel.effectiveClassification)
+            }
+            busy={busy || loading}
+          />
+          {!filtering && (
+            <div className="status-tabs" aria-label="Estados de novelas">
               <button
-                className={status === option.value ? "active" : ""}
+                className={!status ? "active" : ""}
                 disabled={busy}
-                key={option.value}
-                style={{ color: novelColors[option.value] }}
                 onClick={() => {
-                  setStatus(option.value);
+                  setStatus("");
                   setAll(true);
                 }}
               >
-                {option.value === "read" ? "Leídas" : option.label}
+                Todas
               </button>
-            ))}
-          </div>
+              {info.statuses.map((option) => (
+                <button
+                  className={status === option.value ? "active" : ""}
+                  disabled={busy}
+                  key={option.value}
+                  style={{ color: novelColors[option.value] }}
+                  onClick={() => {
+                    setStatus(option.value);
+                    setAll(true);
+                  }}
+                >
+                  {option.value === "read" ? "Leídas" : option.label}
+                </button>
+              ))}
+            </div>
+          )}
           {error && (
             <p className="error-banner" role="alert">
               {error}
@@ -1529,66 +1596,114 @@ export default function NovelWorkspace({
             </p>
           )}
           {loading && <p role="status">Cargando novelas…</p>}
-          {!loading && !items.length && !error && (
+          {!loading && !visible.length && !error && (
             <div className="empty-state">
               <h2>
-                {query || status
+                {query || status || filtering
                   ? "No hay coincidencias locales"
                   : "Tu biblioteca de novelas está vacía"}
               </h2>
-              {!query && !status && (
+              {!query && !status && !filtering && (
                 <p>Agregá una novela y registrá sus volúmenes y progreso.</p>
               )}
             </div>
           )}
-          {!loading && !!items.length && !visible.length && (
-            <p className="management-hint">
-              No hay novelas en curso. Podés consultar todas o elegir un estado.
-            </p>
-          )}
-          <div className="novel-library-grid">
-            {visible.map((novel) => (
-              <button
-                className="novel-library-card"
-                disabled={busy}
-                key={novel.id}
-                aria-label={`Abrir novela ${novel.title}`}
-                onClick={() => open(novel)}
+          {!!visible.length && (
+            <div className="novel-list-table-wrap">
+              <table
+                className="novel-list-table"
+                aria-label="Listado de novelas"
               >
-                <span className="novel-list-cover">
-                  <NovelCover
-                    url={novelCoverURL(novel)}
-                    label={novel.title}
-                    lazy
-                  />
-                </span>
-                <div>
-                  <strong>{novel.title}</strong>
-                  <span>
-                    {novel.authors.join(" · ") || "Autoría sin especificar"}
-                  </span>
-                  <span>
-                    {
-                      info.statuses.find(
-                        (option) => option.value === novel.status,
-                      )?.label
-                    }
-                  </span>
-                </div>
-                <div className="novel-card-progress">
-                  <strong>{progress(novel)}</strong>
-                  <small>
-                    {nextNumber(novel)
-                      ? `Volumen ${volumeLabel(novel, nextNumber(novel))}`
-                      : novel.status === "read"
-                        ? "Lectura completada"
-                        : "Progreso por indicar"}
-                  </small>
-                </div>
-              </button>
-            ))}
-          </div>
-          {query && !status && !localOnly && (
+                <thead>
+                  <tr>
+                    {(
+                      [
+                        ["title", "Título"],
+                        ["authors", "Autoría"],
+                        ["status", "Estado"],
+                        ["completed", "Progreso"],
+                        ["rating", "Puntaje personal"],
+                      ] as [NovelColumn, string][]
+                    ).map(([column, label]) => (
+                      <th
+                        scope="col"
+                        key={column}
+                        aria-sort={
+                          order.column === column ? order.direction : undefined
+                        }
+                      >
+                        <button
+                          type="button"
+                          className="quiet"
+                          onClick={() =>
+                            setOrder({
+                              column,
+                              direction:
+                                order.column === column
+                                  ? order.direction === "ascending"
+                                    ? "descending"
+                                    : "ascending"
+                                  : column === "rating" ||
+                                      column === "completed"
+                                    ? "descending"
+                                    : "ascending",
+                            })
+                          }
+                        >
+                          {label}
+                          {order.column === column && (
+                            <span aria-hidden="true">
+                              {" "}
+                              {order.direction === "ascending" ? "↑" : "↓"}
+                            </span>
+                          )}
+                        </button>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((novel) => (
+                    <tr key={novel.id}>
+                      <td>
+                        <button
+                          className="quiet novel-list-title"
+                          disabled={busy}
+                          aria-label={`Abrir novela ${novel.title}`}
+                          onClick={() => open(novel)}
+                        >
+                          <span className="novel-list-cover">
+                            <NovelCover
+                              url={novelCoverURL(novel)}
+                              label={novel.title}
+                              lazy
+                            />
+                          </span>
+                          <strong>{novel.title}</strong>
+                        </button>
+                      </td>
+                      <td>{novel.authors.join(" · ") || "—"}</td>
+                      <td>{statusLabel(novel.status)}</td>
+                      <td>
+                        <strong>{progress(novel)}</strong>
+                        {!!nextNumber(novel) && (
+                          <small>
+                            Volumen {volumeLabel(novel, nextNumber(novel))}
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        {novel.rating == null ? "—" : ratingLabel(novel.rating)}
+                        {novel.rating != null &&
+                          novel.ratingMode === "auto" && <small>Auto</small>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {query && !status && !localOnly && !filtering && (
             <section
               className="catalog-results"
               aria-label="Resultados RanobeDB"

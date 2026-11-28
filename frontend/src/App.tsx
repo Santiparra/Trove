@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import ClassificationFilters, {
+  emptyTerms,
+  hasTerms,
+  type TermFilters,
+} from "./catalog/ClassificationFilters";
 import * as Library from "../bindings/github.com/Santiparra/Trove/internal/desktop/library";
 import type {
   Info,
@@ -81,6 +86,9 @@ export default function App() {
   const [searchText, setSearchText] = useState("");
   const [selectedSeries, setSelectedSeries] = useState<Series | null>(null);
   const [status, setStatus] = useState("");
+  const [terms, setTerms] = useState<TermFilters>(emptyTerms);
+  const filtering = hasTerms(terms);
+  const [availableTerms, setAvailableTerms] = useState<TermFilters>(emptyTerms);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [listLoading, setListLoading] = useState(false);
@@ -115,6 +123,7 @@ export default function App() {
       currentMedium !== "books" ||
       query.trim().length < 2 ||
       status ||
+      filtering ||
       !catalogState?.configured ||
       localOnly
     ) {
@@ -139,7 +148,15 @@ export default function App() {
       active = false;
       clearTimeout(timer);
     };
-  }, [view, query, currentMedium, status, catalogState?.configured, localOnly]);
+  }, [
+    view,
+    query,
+    currentMedium,
+    status,
+    filtering,
+    catalogState?.configured,
+    localOnly,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -185,7 +202,14 @@ export default function App() {
     const timer = setTimeout(() => {
       (view === "series" && selectedSeries
         ? Library.ListSeriesBooks(selectedSeries.id, currentMedium)
-        : Library.ListBooks(query, status, currentMedium)
+        : filtering
+          ? Library.FilterBooks(query, currentMedium, terms).then(
+              ({ items, available }) => {
+                if (active) setAvailableTerms(available);
+                return items;
+              },
+            )
+          : Library.ListBooks(query, status, currentMedium)
       )
         .then((items) => {
           if (active) {
@@ -207,7 +231,7 @@ export default function App() {
       active = false;
       clearTimeout(timer);
     };
-  }, [view, query, status, revision, selectedSeries, reader?.medium]);
+  }, [view, query, status, revision, terms, selectedSeries, reader?.medium]);
 
   const canLeave = () =>
     !dirty ||
@@ -219,6 +243,7 @@ export default function App() {
   function navigate(key: string) {
     if (busy || deleteTarget || !canLeave()) return;
     setSection(key);
+    setTerms(emptyTerms);
     setSummary(null);
     setBooks([]);
     setSeries([]);
@@ -238,6 +263,7 @@ export default function App() {
   }
   function openList(value: string) {
     if (busy || !canLeave()) return;
+    setTerms(emptyTerms);
     setStatus(value);
     setQuery("");
     setSearchText("");
@@ -389,6 +415,7 @@ export default function App() {
   }
   function openSeries(value: Series) {
     if (busy || !canLeave()) return;
+    setTerms(emptyTerms);
     setSelectedSeries(value);
     setSelected(null);
     setView("series");
@@ -401,6 +428,7 @@ export default function App() {
   }
   function allSearchResults(value: string) {
     if (busy || !canLeave()) return;
+    if (view !== "list") setTerms(emptyTerms);
     setQuery(value);
     setSearchText(value);
     setStatus("");
@@ -408,6 +436,26 @@ export default function App() {
     setView("list");
     setReturnTo("list");
     setDirty(false);
+    clearMessages();
+  }
+  function filterBookTerm(kind: keyof TermFilters, name: string) {
+    if (busy || !canLeave()) return;
+    if (returnTo !== "list" || !filtering) {
+      setQuery("");
+      setSearchText("");
+    }
+    setTerms((current) => ({
+      ...current,
+      [kind]: current[kind].includes(name)
+        ? current[kind]
+        : [...current[kind], name],
+    }));
+    setStatus("");
+    setSelectedSeries(null);
+    setSelected(null);
+    setDirty(false);
+    setView("list");
+    setReturnTo("list");
     clearMessages();
   }
   async function updatePersonal(
@@ -660,7 +708,7 @@ export default function App() {
                     >
                       <Icon name="arrow" size={17} /> Volver al portal
                     </button>
-                    {view === "list" && (
+                    {view === "list" && !filtering && (
                       <nav
                         className="status-tabs"
                         aria-label="Estados de lectura"
@@ -714,7 +762,7 @@ export default function App() {
                     }}
                     onBook={openBook}
                     configured={!!catalogState?.configured}
-                    localOnly={localOnly}
+                    localOnly={localOnly || filtering}
                     onWork={(work) => void openCandidate(work)}
                     onAll={allSearchResults}
                   />
@@ -755,6 +803,22 @@ export default function App() {
             )}
             {(view === "list" || view === "series") && (
               <>
+                {view === "list" && (
+                  <ClassificationFilters
+                    value={terms}
+                    available={filtering ? availableTerms : undefined}
+                    onChange={(next) => {
+                      setTerms(next);
+                      if (hasTerms(next)) setStatus("");
+                    }}
+                    classifications={
+                      filtering
+                        ? undefined
+                        : books.map((book) => book.effectiveClassification)
+                    }
+                    busy={busy || listLoading}
+                  />
+                )}
                 {listError && (
                   <div className="error-banner" role="alert">
                     {listError}
@@ -763,50 +827,59 @@ export default function App() {
                     </button>
                   </div>
                 )}
-                {!listError && (
-                  <BookList
-                    compactEmpty={
-                      !!query && currentMedium === "books" && !status
-                    }
-                    medium={currentMedium}
-                    books={books}
-                    statuses={info?.statuses ?? []}
-                    busy={busy || listLoading}
-                    loading={listLoading}
-                    onBook={openBook}
-                    onStatus={changeStatus}
-                    onDelete={requestDelete}
-                    onCreate={() => openEditor(null)}
-                    onSeries={openSeries}
-                  />
+                {!listError && filtering && !listLoading && !books.length && (
+                  <p className="empty-state">
+                    No hay libros que coincidan con estos filtros.
+                  </p>
                 )}
-                {query && currentMedium === "books" && !status && (
-                  <section
-                    className="catalog-results"
-                    aria-label="Resultados de catálogo"
-                  >
-                    {remoteLoading && (
-                      <p role="status">Buscando en Hardcover…</p>
-                    )}
-                    {remoteError && <p role="alert">{remoteError}</p>}
-                    {remoteWorks
-                      .filter((work) => !representedInLibrary(work, books))
-                      .map((work) => (
-                        <button
-                          key={work.id}
-                          className="catalog-work"
-                          disabled={busy}
-                          onClick={() => void openCandidate(work)}
-                        >
-                          <span>
-                            <strong>{work.title}</strong>
-                            <small>{work.authors?.join(" · ")}</small>
-                          </span>
-                          <Icon name="chevron" size={17} />
-                        </button>
-                      ))}
-                  </section>
-                )}
+                {!listError &&
+                  (!filtering || listLoading || !!books.length) && (
+                    <BookList
+                      compactEmpty={
+                        !!query && currentMedium === "books" && !status
+                      }
+                      medium={currentMedium}
+                      books={books}
+                      statuses={info?.statuses ?? []}
+                      busy={busy || listLoading}
+                      loading={listLoading}
+                      onBook={openBook}
+                      onStatus={changeStatus}
+                      onDelete={requestDelete}
+                      onCreate={() => openEditor(null)}
+                      onSeries={openSeries}
+                    />
+                  )}
+                {query &&
+                  currentMedium === "books" &&
+                  !status &&
+                  !filtering && (
+                    <section
+                      className="catalog-results"
+                      aria-label="Resultados de catálogo"
+                    >
+                      {remoteLoading && (
+                        <p role="status">Buscando en Hardcover…</p>
+                      )}
+                      {remoteError && <p role="alert">{remoteError}</p>}
+                      {remoteWorks
+                        .filter((work) => !representedInLibrary(work, books))
+                        .map((work) => (
+                          <button
+                            key={work.id}
+                            className="catalog-work"
+                            disabled={busy}
+                            onClick={() => void openCandidate(work)}
+                          >
+                            <span>
+                              <strong>{work.title}</strong>
+                              <small>{work.authors?.join(" · ")}</small>
+                            </span>
+                            <Icon name="chevron" size={17} />
+                          </button>
+                        ))}
+                    </section>
+                  )}
               </>
             )}
             {view === "catalog" &&
@@ -838,6 +911,7 @@ export default function App() {
               )}
             {view === "detail" && selected && info && (
               <BookDetails
+                onFilterTerm={filterBookTerm}
                 localOnly={localOnly}
                 book={selected}
                 info={info}
