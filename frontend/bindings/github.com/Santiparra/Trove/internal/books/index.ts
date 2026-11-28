@@ -9,7 +9,10 @@ export {
     Edition,
     Input,
     ReadingEdition,
+    ReadingHighlight,
     ReadingInput,
+    ReadingMonth,
+    ReadingYear,
     SearchResults,
     Series,
     StatusCount

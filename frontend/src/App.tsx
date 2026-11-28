@@ -276,7 +276,7 @@ export default function App() {
     setSelected(null);
     clearMessages();
   }
-  async function openBook(book: Book) {
+  async function openBook(book: Pick<Book, "id">) {
     if (busy || !canLeave()) return;
     setBusy(true);
     clearMessages();
@@ -811,8 +811,6 @@ export default function App() {
                 busy={busy || loading}
                 onList={openList}
                 onBook={openBook}
-                onStatus={changeStatus}
-                onSeries={openSeries}
               />
             )}
             {view === "portal" && !summary && !loadError && (

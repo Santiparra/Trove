@@ -723,10 +723,12 @@ describe("portal y navegación de libros", () => {
 
   it("mantiene el estado confirmado si el cambio rápido falla y no utiliza guardado completo", async () => {
     api.Dashboard.mockResolvedValue(overview(true));
+    api.ListBooks.mockResolvedValue([sample]);
     api.ChangeBookStatus.mockRejectedValue(
       new Error("No se pudo cambiar el estado."),
     );
     render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Leyendo: 1" }));
     const select = await screen.findByLabelText("Estado de Obra sintética");
     fireEvent.change(select, { target: { value: "read" } });
     expect(await screen.findByRole("alert")).toHaveProperty(
@@ -744,6 +746,7 @@ describe("portal y navegación de libros", () => {
 
   it("refresca las cantidades y lecturas del portal después de cambiar un estado", async () => {
     const updated = overview();
+    api.ListBooks.mockResolvedValue([sample]);
     updated.total = 1;
     updated.readWithoutDate = 1;
     updated.counts = updated.counts.map((item) => ({
@@ -758,9 +761,12 @@ describe("portal y navegación de libros", () => {
       cycle: { ...sample.cycle, status: "read" },
     });
     render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Leyendo: 1" }));
     fireEvent.change(await screen.findByLabelText("Estado de Obra sintética"), {
       target: { value: "read" },
     });
+    await waitFor(() => expect(api.Dashboard).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Volver al portal" }));
     expect(
       await screen.findByRole("button", { name: "Leído: 1" }),
     ).toBeTruthy();
@@ -852,6 +858,7 @@ describe("navegación y datos personales", () => {
       currentlyReading: [book],
     });
     api.ListSeriesBooks.mockResolvedValue([book]);
+    api.ListBooks.mockResolvedValue([book]);
     catalog.Search.mockResolvedValue({
       works: [
         { id: "11", title: "Libro aún no agregado", authors: ["Autor A"] },
@@ -859,6 +866,7 @@ describe("navegación y datos personales", () => {
       warnings: [],
     });
     render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Leyendo: 1" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Serie sintética · #1" }),
     );

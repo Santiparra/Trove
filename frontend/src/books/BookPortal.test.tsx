@@ -1,0 +1,70 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import {
+  Book,
+  Dashboard,
+  ReadingYear,
+} from "../../bindings/github.com/Santiparra/Trove/internal/books/models";
+import BookPortal from "./BookPortal";
+
+it("limita el estante a cinco portadas y permite explorar meses y destacados por año", () => {
+  const books = Array.from(
+    { length: 6 },
+    (_, i) => new Book({ id: String(i), title: `Libro ${i}` }),
+  );
+  const year = new ReadingYear({
+    year: 2026,
+    finished: 3,
+    pages: 960,
+    estimated: 1,
+    startedBooks: 4,
+    finishedStartedBooks: 3,
+    months: Array.from({ length: 12 }, (_, i) => ({
+      finished: i === 1 ? 2 : i === 2 ? 1 : 0,
+      pages: i === 1 ? 360 : i === 2 ? 600 : 0,
+      estimated: i === 1 ? 1 : 0,
+    })),
+    highlights: [{ bookId: "0", title: "Libro 0", rating: 9.25 }],
+  });
+  const prior = new ReadingYear({ year: 2025 });
+  const onBook = vi.fn();
+  const onList = vi.fn();
+  render(
+    <BookPortal
+      summary={
+        new Dashboard({
+          medium: "books",
+          currentlyReading: books,
+          annual: [year, prior],
+        })
+      }
+      statuses={[]}
+      busy={false}
+      onBook={onBook}
+      onList={onList}
+    />,
+  );
+  const shelf = within(screen.getByRole("region", { name: "Leyendo ahora" }));
+  expect(shelf.getAllByRole("button", { name: /^Abrir Libro/ })).toHaveLength(
+    5,
+  );
+  expect(shelf.queryByRole("combobox")).toBeNull();
+  fireEvent.click(shelf.getByRole("button", { name: "Ver listado" }));
+  expect(onList).toHaveBeenCalledWith("reading");
+  expect(screen.getByText("75%")).toBeTruthy();
+  expect(screen.getByText(/Mayor actividad: Febrero/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Páginas" }));
+  expect(screen.getByText(/Mayor actividad: Marzo/)).toBeTruthy();
+  const highlights = within(
+    screen.getByRole("region", { name: "Destacados del año" }),
+  );
+  fireEvent.click(highlights.getByRole("button", { name: /Libro 0/ }));
+  expect(onBook).toHaveBeenCalledWith({ id: "0" });
+  fireEvent.change(screen.getByRole("combobox", { name: "Año de lectura" }), {
+    target: { value: "2025" },
+  });
+  expect(
+    screen.getByText(/Sin finalizaciones con fecha registrada/),
+  ).toBeTruthy();
+  expect(highlights.queryByRole("button")).toBeNull();
+});
