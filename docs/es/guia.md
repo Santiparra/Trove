@@ -51,6 +51,11 @@ El trabajo cotidiano se integra en `dev`. Los PR a `main` ejecutan verificacione
 
 ### Progreso y gestión
 
+- En **Historial de lecturas**, agregá o corregí lecturas pasadas. **Releer** empieza un ciclo nuevo. En Novelas, **Recorridos** permite releer varios volúmenes y **Lecturas del volumen** permite releer uno solo.
+- Calificá de 1 a 10 en pasos de 0,25. La nota de novela puede ser manual, quedar vacía o usar **Auto** para promediar los volúmenes puntuados. Las notas externas se muestran aparte.
+- Agregá géneros y etiquetas con **+**. Pulsá un término de la obra o usá **Filtro** en el listado para combinar categorías dentro de tu biblioteca local. Abrir una ficha y volver conserva los filtros y el orden.
+- Los portales muestran actividad por año y favoritos de todos los tiempos. El gráfico usa las fechas de finalización y estima 300 páginas por libro o 250 por volumen cuando falta el dato.
+
 - El progreso cuenta volúmenes terminados, no la numeración impresa. Si leíste 1–6 y 6.5, son **7 completados** y el siguiente puede llamarse **7**. Las partes y etiquetas se muestran por separado.
 - En **Editar novela y progreso**, **Voy por el volumen** identifica un libro del catálogo; no calcula X−1 desde una etiqueta decimal. Podés informar un total o dejarlo desconocido.
 - **Empezar volumen** pasa a Leyendo y completa el inicio si falta. **Volumen terminado** avanza a A continuación sin iniciar el siguiente. Al llegar a un total conocido se ofrece completar la novela sin crear N+1.
@@ -83,4 +88,4 @@ Los éxitos aparecen como avisos flotantes; los errores quedan junto a la operac
 
 ### Alcance actual
 
-Las importaciones, los puntajes, los filtros por clasificación y la gestión avanzada de copias/relecturas todavía no están disponibles. Esta guía se amplía al preparar cada PR de publicación, sin duplicar la documentación técnica ni mantener un segundo changelog.
+La importación desde otros servicios y la gestión avanzada de ejemplares aún no están disponibles. La documentación de [metadata de catálogo](../metadata.md) explica las fuentes y cómo se guardan sus datos.

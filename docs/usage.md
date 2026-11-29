@@ -81,6 +81,17 @@ Diagnostics do not change the library or its snapshots. Health state is temporar
 
 ## Reading states and dates
 
+### History, ratings, and filters
+
+- Open the reading history to add or correct a past reading. **Releer** creates a new cycle while keeping earlier dates and scores. In a novel, use **Recorridos** for a multi-volume reread or **Lecturas del volumen** to reread one volume.
+- Set a personal score on the 1–10 scale in quarter-point steps. A novel can be unrated, rated manually, or set to **Auto** to average its rated volumes. Provider scores are displayed separately.
+- Use **+** in the classification section to add or remove genres and tags. Select a work or novel term, or use **Filtro** next to list search, to browse local matches. Terms in the same category match with OR; genres and tags combine with AND. Classification filters include **Por leer**, **A continuación**, **Pausado**, and **Leído**, and leave out **Leyendo** and **Sin terminar**. A volume's terms do not classify the whole novel.
+- Select a column heading to change the sort order. Returning from a profile retains the current search, filters, and sort order.
+
+### Annual portals
+
+Select a year for monthly activity, completions, pages, and personal rating statistics. Pages are counted in the month a reading was finished; missing page counts are estimated at 300 per book or 250 per light novel volume. Completed rereads count toward activity; readings without a known finish date are not assigned to a month. The completion rate compares books or volumes started and finished in the same year. Favorite covers are independent of the year selector.
+
 The available states are **Por leer** (to read), **A continuación** (up next), **Leyendo** (reading), **Leído** (read), **Pausado** (paused), and **Sin terminar** (did not finish). Up next is assigned manually.
 
 Entering Reading records a start date if missing. Entering Read from another state records completion only when a start exists and completion is missing. Pausing and resuming preserve existing dates. Marking an older book as read without a start does not create an artificial completion date.
@@ -162,4 +173,4 @@ If a damaged database prevents startup, open a new data root and restore there w
 
 Supported formats, limits, and relationships are documented in the [backup format](backup-format.md).
 
-The current local schema is 6, including separate novel/volume storage and unique linked provider identities. Existing standalone-volume records are not converted; the schema initializer retains its usual pre-change safety copy. New backups use format 6 and preserve Books, grouped novels, visible labels, volumes, and bibliographic snapshots for both. Supported earlier backups retain their original contents without conversion. Restoration replaces the entire profile library; a novel metadata request started before restoration cannot write over the recovered snapshot afterwards.
+The current SQLite schema and logical backup format are both version 8. Backups preserve earlier reading cycles, novel reread journeys, ratings, personal classification, and catalog snapshots. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; a novel metadata request started before restoration cannot write over the recovered snapshot afterwards.
