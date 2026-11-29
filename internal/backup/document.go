@@ -21,11 +21,12 @@ import (
 	"github.com/Santiparra/Trove/internal/books"
 	"github.com/Santiparra/Trove/internal/catalog"
 	"github.com/Santiparra/Trove/internal/classification"
+	"github.com/Santiparra/Trove/internal/manhwa"
 	"github.com/Santiparra/Trove/internal/novels"
 )
 
 const Format = "trove-library"
-const Version = 8
+const Version = 9
 
 func SupportedVersion(version int) bool { return version >= 1 && version <= Version }
 
@@ -72,6 +73,7 @@ type Cycle struct {
 }
 type Catalog struct {
 	Novels   []novels.Novel `json:"novels,omitempty"`
+	Manhwa   []manhwa.Entry `json:"manhwa,omitempty"`
 	Series   []Series       `json:"series"`
 	Works    []Work         `json:"works"`
 	Editions []Edition      `json:"editions"`
@@ -264,11 +266,24 @@ func (d *Document) Validate() error {
 			}
 		}
 	}
+	if d.Version < 9 && len(d.Catalog.Manhwa) > 0 {
+		return errors.New("el formato de respaldo no admite manhwa")
+	}
+	manhwaIDs := map[string]bool{}
+	for _, entry := range d.Catalog.Manhwa {
+		if err := add(manhwaIDs, entry.ID); err != nil {
+			return err
+		}
+		if err := entry.Validate(); err != nil {
+			return err
+		}
+	}
 	d.Canonicalize()
 	return nil
 }
 
 func (d *Document) Canonicalize() {
+	sort.Slice(d.Catalog.Manhwa, func(i, j int) bool { return d.Catalog.Manhwa[i].ID < d.Catalog.Manhwa[j].ID })
 	for i := range d.Catalog.Novels {
 		d.Catalog.Novels[i].Canonicalize()
 	}

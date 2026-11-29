@@ -38,6 +38,7 @@ import CatalogControl from "./catalog/CatalogControl";
 import ProviderHealth from "./catalog/ProviderHealth";
 import SuccessToast from "./components/SuccessToast";
 import NovelWorkspace from "./novels/NovelWorkspace";
+import ManhwaWorkspace from "./manhwa/ManhwaWorkspace";
 import EditionPicker from "./catalog/EditionPicker";
 
 const media: { key: string; label: string; icon: IconName }[] = [
@@ -664,7 +665,14 @@ export default function App() {
             {actionError}
           </div>
         )}
-        {!reader ? (
+        {section === "manhwa" ? (
+          <ManhwaWorkspace
+            key={revision}
+            canLeave={canLeave}
+            onBusy={setBusy}
+            onDirty={setDirty}
+          />
+        ) : !reader ? (
           <section className="construction">
             <span className="construction-icon">
               <Icon

@@ -93,7 +93,7 @@ func exportCatalog(ctx context.Context, db *sql.DB, doc backup.Document) (backup
 	if err := db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return doc, err
 	}
-	if version < 1 || version > 8 {
+	if version < 1 || version > backup.Version {
 		return doc, errors.New("esquema SQLite no compatible con esta versión de Trove")
 	}
 	medium := "'books'"
@@ -251,6 +251,12 @@ func exportCatalog(ctx context.Context, db *sql.DB, doc backup.Document) (backup
 			return doc, err
 		}
 	}
+	if version >= 9 {
+		doc.Catalog.Manhwa, err = readManhwa(ctx, db)
+		if err != nil {
+			return doc, err
+		}
+	}
 	return doc, doc.Validate()
 }
 
@@ -354,6 +360,11 @@ func (s *Store) Prepare(ctx context.Context, doc backup.Document, path string) e
 	}
 	for _, n := range doc.Catalog.Novels {
 		if err = writeNovel(ctx, tx, n); err != nil {
+			return err
+		}
+	}
+	for _, entry := range doc.Catalog.Manhwa {
+		if err = writeManhwa(ctx, tx, entry, true); err != nil {
 			return err
 		}
 	}

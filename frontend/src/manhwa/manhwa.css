@@ -1,0 +1,146 @@
+.manhwa-workspace fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.manhwa-editor {
+  max-width: 950px;
+}
+.manhwa-editor .catalog-actions {
+  margin-top: 12px;
+}
+.manhwa-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
+}
+.manhwa-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+.manhwa-field > span {
+  font-size: 12px;
+  color: #b9c9bf;
+}
+.manhwa-field :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+.manhwa-check,
+.manhwa-cover-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+.manhwa-check input {
+  width: auto;
+}
+.manhwa-profile {
+  display: grid;
+  grid-template-columns: minmax(120px, 185px) minmax(0, 1fr) minmax(
+      205px,
+      235px
+    );
+  gap: 14px;
+  align-items: start;
+  margin-block: 12px;
+}
+.manhwa-profile .portal-card {
+  margin: 0;
+  min-width: 0;
+}
+.manhwa-summary h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.manhwa-profile h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.manhwa-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  background: #24332d;
+  border-radius: 6px;
+}
+.manhwa-cover-placeholder {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.manhwa-cover-edit .manhwa-cover {
+  width: 62px;
+}
+.manhwa-tracking {
+  display: grid;
+  gap: 10px;
+}
+.manhwa-chapter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  margin-top: 5px;
+}
+.manhwa-chapter input {
+  min-width: 0;
+  text-align: center;
+}
+.manhwa-notes {
+  grid-column: 2 / -1;
+}
+.manhwa-notes p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.manhwa-list {
+  list-style: none;
+  padding: 0;
+}
+.manhwa-list li {
+  border-bottom: 1px solid #34423b;
+}
+.manhwa-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.manhwa-list .manhwa-cover {
+  flex: 0 0 38px;
+  width: 38px;
+  font-size: 8px;
+}
+.manhwa-list small {
+  display: block;
+  margin-top: 4px;
+}
+@media (max-width: 900px) {
+  .manhwa-profile {
+    grid-template-columns: 105px minmax(0, 1fr);
+  }
+  .manhwa-tracking {
+    grid-column: 2;
+  }
+}
+@media (max-width: 580px) {
+  .manhwa-profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .manhwa-profile > .manhwa-cover {
+    width: min(140px, 100%);
+  }
+  .manhwa-tracking,
+  .manhwa-notes {
+    grid-column: 1;
+  }
+}
