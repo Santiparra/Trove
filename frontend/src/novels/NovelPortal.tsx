@@ -3,6 +3,8 @@ import type { Info } from "../../bindings/github.com/Santiparra/Trove/internal/d
 import CatalogImage from "../catalog/CatalogImage";
 import Icon from "../components/Icon";
 import { novelColors } from "./presentation";
+import NovelAnnual from "./NovelAnnual";
+import "../books/book-portal.css";
 
 export function NovelCover({
   url,
@@ -40,7 +42,11 @@ export default function NovelPortal({
   onNovel: (id: string, number?: number) => void;
 }) {
   return (
-    <div className="novel-portal" role="region" aria-label="Portal de novelas">
+    <div
+      className="novel-portal novel-portal-annual-layout"
+      role="region"
+      aria-label="Portal de novelas"
+    >
       <section className="portal-card novel-library-summary">
         <div className="card-heading">
           <h2>Tu biblioteca</h2>
@@ -106,99 +112,125 @@ export default function NovelPortal({
           <Icon name="chevron" size={15} />
         </button>
       </section>
-      <section className="portal-card novel-reading-card">
-        <div className="card-heading">
-          <h2>Leyendo ahora</h2>
-          <button
-            className="text-action"
-            disabled={busy}
-            onClick={() => onList("reading")}
-          >
-            Ver leyendo <Icon name="chevron" size={13} />
-          </button>
-        </div>
-        {!d.reading.length && (
-          <p className="management-hint">No hay novelas en lectura.</p>
-        )}
-        <div className="novel-reading-list">
-          {d.reading.map((n) => (
+      <NovelAnnual years={d.annual ?? []} busy={busy} onNovel={onNovel} />
+      <div className="novel-portal-shelves">
+        <section
+          className="portal-card novel-cover-shelf"
+          aria-label="Leyendo ahora"
+        >
+          <div className="card-heading">
+            <h2>Leyendo ahora</h2>
             <button
-              key={n.id}
-              className="novel-reading-entry"
+              className="text-action"
               disabled={busy}
-              aria-label={`Abrir novela ${n.title}`}
-              onClick={() => onNovel(n.id)}
+              onClick={() => onList("reading")}
             >
-              <span className="novel-reading-cover">
+              Ver leyendo <Icon name="chevron" size={13} />
+            </button>
+          </div>
+          {!d.reading.length && (
+            <p className="management-hint">No hay novelas en lectura.</p>
+          )}
+          <div className="novel-cover-row">
+            {d.reading.slice(0, 5).map((n) => (
+              <button
+                key={n.id}
+                disabled={busy}
+                aria-label={`Abrir novela ${n.title}`}
+                title={n.number ? `${n.title} · Volumen ${n.label}` : n.title}
+                onClick={() => onNovel(n.id, n.number || undefined)}
+              >
                 <NovelCover url={n.coverURL} label={n.title} />
-              </span>
-              <span>
-                <strong>{n.title}</strong>
-                <small>{n.authors.join(" · ")}</small>
-                <small>
-                  {n.completed ?? "?"}/{n.total ?? "?"} completados · Volumen{" "}
-                  {n.label}
-                </small>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="portal-card novel-up-next-card">
-        <div className="card-heading">
-          <h2>A continuación</h2>
-          <button
-            className="text-action"
-            disabled={busy}
-            onClick={() => onList("up-next")}
-          >
-            Ver A continuación <Icon name="chevron" size={13} />
-          </button>
-        </div>
-        <div className="novel-cover-row">
-          {d.upNext.map((n) => (
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="portal-card novel-cover-shelf">
+          <div className="card-heading">
+            <h2>A continuación</h2>
             <button
-              key={n.id}
+              className="text-action"
               disabled={busy}
-              title={`${n.title} · ${n.number ? `Volumen ${n.label}` : "Progreso desconocido"}`}
-              aria-label={`Abrir siguiente ${n.title}`}
-              onClick={() => onNovel(n.id)}
+              onClick={() => onList("up-next")}
             >
-              <NovelCover url={n.coverURL} label={n.title} />
+              Ver A continuación <Icon name="chevron" size={13} />
             </button>
-          ))}
-        </div>
-        {!d.upNext.length && (
-          <p className="management-hint">Tu próxima lectura aparecerá acá.</p>
-        )}
-      </section>
-      <section className="portal-card novel-recent-card">
-        <div className="card-heading">
-          <h2>Últimos volúmenes leídos</h2>
-          <button
-            className="text-action"
-            disabled={busy}
-            onClick={() => onList("read")}
-          >
-            Ver leídas <Icon name="chevron" size={13} />
-          </button>
-        </div>
-        <div className="novel-cover-row">
-          {d.recent.map((v) => (
+          </div>
+          <div className="novel-cover-row">
+            {d.upNext.map((n) => (
+              <button
+                key={n.id}
+                disabled={busy}
+                title={`${n.title} · ${n.number ? `Volumen ${n.label}` : "Progreso desconocido"}`}
+                aria-label={`Abrir siguiente ${n.title}`}
+                onClick={() => onNovel(n.id, n.number || undefined)}
+              >
+                <NovelCover url={n.coverURL} label={n.title} />
+              </button>
+            ))}
+          </div>
+          {!d.upNext.length && (
+            <p className="management-hint">Tu próxima lectura aparecerá acá.</p>
+          )}
+        </section>
+        <section className="portal-card novel-cover-shelf">
+          <div className="card-heading">
+            <h2>Últimos volúmenes leídos</h2>
             <button
-              key={`${v.novelID}:${v.number}`}
+              className="text-action"
               disabled={busy}
-              title={`${v.novelTitle} · Volumen ${v.label} · ${v.finishedOn}`}
-              aria-label={`Abrir ${v.novelTitle}, volumen ${v.label}`}
-              onClick={() => onNovel(v.novelID, v.number)}
+              onClick={() => onList("read")}
             >
-              <NovelCover url={v.coverURL} label={v.label} />
+              Ver leídas <Icon name="chevron" size={13} />
             </button>
-          ))}
+          </div>
+          <div className="novel-cover-row">
+            {d.recent.map((v) => (
+              <button
+                key={`${v.novelID}:${v.number}`}
+                disabled={busy}
+                title={`${v.novelTitle} · Volumen ${v.label} · ${v.finishedOn}`}
+                aria-label={`Abrir ${v.novelTitle}, volumen ${v.label}`}
+                onClick={() => onNovel(v.novelID, v.number)}
+              >
+                <NovelCover url={v.coverURL} label={v.label} />
+              </button>
+            ))}
+          </div>
+          {!d.recent.length && (
+            <p className="management-hint">
+              Las finalizaciones con fecha conocida aparecerán acá.
+            </p>
+          )}
+        </section>
+      </div>
+      <section
+        className="portal-card book-favorites"
+        aria-label="Favoritas de todos los tiempos"
+      >
+        <div className="card-heading">
+          <h2>Favoritas de todos los tiempos</h2>
+          <span>{d.favorites?.length ?? 0}</span>
         </div>
-        {!d.recent.length && (
-          <p className="management-hint">
-            Las finalizaciones con fecha conocida aparecerán acá.
+        {d.favorites?.length ? (
+          <div className="book-favorite-covers">
+            {d.favorites.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                className="cover-button book-favorite-cover"
+                aria-label={`Abrir favorita ${n.title}`}
+                title={n.title}
+                disabled={busy}
+                onClick={() => onNovel(n.id)}
+              >
+                <NovelCover url={n.coverURL} label={n.title} lazy />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="card-footnote">
+            Marcá una novela como favorita para verla acá.
           </p>
         )}
       </section>

@@ -452,6 +452,9 @@ it("lista una novela y su progreso, no una entrada por volumen", async () => {
   });
   api.List.mockResolvedValue([n]);
   mount();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Ver todas las novelas" }),
+  );
   expect(
     await screen.findByRole("button", {
       name: "Abrir novela Novela sintética",
