@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type {
   Book,
   Series,
+  ReadingInput,
 } from "../../bindings/github.com/Santiparra/Trove/internal/books/models";
 import type { Info } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
 import Icon from "../components/Icon";
@@ -9,6 +10,10 @@ import StatusSelect from "./StatusSelect";
 import { dateLabel } from "./presentation";
 import { readingLabels } from "./readingMedia";
 import BookProfile from "./BookProfile";
+import ReadingHistory from "./ReadingHistory";
+import RatingEditor from "./RatingEditor";
+import ClassificationEditor from "../catalog/ClassificationEditor";
+import type { Input as ClassificationInput } from "../../bindings/github.com/Santiparra/Trove/internal/classification/models";
 
 export default function BookDetails({
   book,
@@ -29,6 +34,10 @@ export default function BookDetails({
   onUnlink,
   editions,
   localOnly,
+  onReading,
+  onReread,
+  onClassification,
+  onFilterTerm,
 }: {
   book: Book;
   info: Info;
@@ -41,7 +50,11 @@ export default function BookDetails({
   onSearch: (query: string) => void;
   onFavorite: (book: Book, value: boolean) => void;
   onOwned: (book: Book, value: boolean) => void;
-  onNotes: (book: Book, notes: string) => Promise<void>;
+  onNotes: (book: Book, notes: string) => Promise<unknown>;
+  onReading: (input: ReadingInput) => Promise<boolean>;
+  onReread: () => void;
+  onClassification: (input: ClassificationInput) => Promise<boolean>;
+  onFilterTerm: (kind: "genres" | "tags", name: string) => void;
   onDirty: (value: boolean) => void;
   onCatalog: () => void;
   onRefresh: () => void;
@@ -50,11 +63,39 @@ export default function BookDetails({
   localOnly: boolean;
 }) {
   const [notes, setNotes] = useState(book.notes);
+  const [readingDirty, setReadingDirty] = useState(false);
+  const [classificationDirty, setClassificationDirty] = useState(false);
   const labels = readingLabels(book.medium);
   useEffect(() => setNotes(book.notes), [book.id, book.notes]);
-  useEffect(() => onDirty(notes !== book.notes), [notes, book.notes, onDirty]);
+  useEffect(
+    () => onDirty(notes !== book.notes || readingDirty || classificationDirty),
+    [notes, book, readingDirty, classificationDirty, onDirty],
+  );
   return (
     <BookProfile
+      classification={
+        <ClassificationEditor
+          compact
+          key={book.id}
+          title="Géneros y etiquetas"
+          manual={book.classification}
+          effective={book.effectiveClassification}
+          busy={busy}
+          onSave={onClassification}
+          onFilter={onFilterTerm}
+          onDirty={setClassificationDirty}
+        />
+      }
+      metadataLast
+      beforeBody={
+        !!book.edition.catalog?.warnings?.length && (
+          <ul className="catalog-warnings">
+            {book.edition.catalog.warnings.map((warning, index) => (
+              <li key={index}>{warning}</li>
+            ))}
+          </ul>
+        )
+      }
       book={book}
       busy={busy}
       onBack={onBack}
@@ -67,6 +108,21 @@ export default function BookDetails({
             options={info.statuses}
             disabled={busy}
             onChange={onStatus}
+          />
+          <RatingEditor
+            key={`${book.id}-${book.cycle.id}`}
+            value={book.cycle.rating}
+            busy={busy}
+            onSave={(_, rating) =>
+              onReading({
+                id: book.cycle.id,
+                status: book.cycle.status,
+                startedOn: book.cycle.startedOn,
+                finishedOn: book.cycle.finishedOn,
+                rating,
+                edition: book.cycle.edition || null,
+              })
+            }
           />
           <div className="personal-flags">
             <button
@@ -135,35 +191,40 @@ export default function BookDetails({
       }
     >
       {editions}
-      {!!book.edition.catalog?.warnings?.length && (
-        <ul className="catalog-warnings">
-          {book.edition.catalog.warnings.map((warning, index) => (
-            <li key={index}>{warning}</li>
-          ))}
-        </ul>
-      )}
-      <section className="portal-card profile-notes">
-        <div className="card-heading">
-          <h2>Notas personales</h2>
-          <button
-            className="small-save"
-            disabled={busy || notes === book.notes}
-            onClick={() => void onNotes(book, notes)}
-          >
-            Guardar notas
-          </button>
-        </div>
-        <label className="inline-notes">
-          <span className="sr-only">Notas personales del {labels.item}</span>
-          <textarea
-            value={notes}
-            disabled={busy}
-            rows={4}
-            placeholder="Tus impresiones, ideas o recordatorios…"
-            onChange={(event) => setNotes(event.target.value)}
-          />
-        </label>
-      </section>
+      <div className="reading-panels reading-panels-two">
+        <section className="portal-card profile-notes">
+          <div className="card-heading">
+            <h2>Notas personales</h2>
+            <button
+              className="small-save"
+              disabled={busy || notes === book.notes}
+              onClick={() => void onNotes(book, notes)}
+            >
+              Guardar notas
+            </button>
+          </div>
+          <label className="inline-notes">
+            <span className="sr-only">Notas personales del {labels.item}</span>
+            <textarea
+              value={notes}
+              disabled={busy}
+              rows={4}
+              placeholder="Tus impresiones, ideas o recordatorios…"
+              onChange={(event) => setNotes(event.target.value)}
+            />
+          </label>
+        </section>
+        <ReadingHistory
+          key={book.id}
+          current={book.cycle}
+          history={book.history}
+          info={info}
+          busy={busy}
+          onSave={onReading}
+          onReread={onReread}
+          onDirty={setReadingDirty}
+        />
+      </div>
     </BookProfile>
   );
 }

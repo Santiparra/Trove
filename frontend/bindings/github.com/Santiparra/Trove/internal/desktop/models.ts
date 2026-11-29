@@ -13,10 +13,46 @@ import * as books$0 from "../books/models.js";
 import * as catalog$0 from "../catalog/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as classification$0 from "../classification/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as novelcatalog$0 from "../novelcatalog/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as novels$0 from "../novels/models.js";
+
+export class BookReadingChoices {
+    "items": books$0.Book[];
+    "available": classification$0.Selection;
+
+    /** Creates a new BookReadingChoices instance. */
+    constructor($$source: Partial<BookReadingChoices> = {}) {
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+        if (!("available" in $$source)) {
+            this["available"] = (new classification$0.Selection());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BookReadingChoices instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BookReadingChoices {
+        const $$createField0_0 = $$createType1;
+        const $$createField1_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        if ("available" in $$parsedSource) {
+            $$parsedSource["available"] = $$createField1_0($$parsedSource["available"]);
+        }
+        return new BookReadingChoices($$parsedSource as Partial<BookReadingChoices>);
+    }
+}
 
 export class CatalogPreview {
     "token": string;
@@ -42,8 +78,8 @@ export class CatalogPreview {
      * Creates a new CatalogPreview instance from a string or object.
      */
     static createFrom($$source: any = {}): CatalogPreview {
-        const $$createField1_0 = $$createType0;
-        const $$createField2_0 = $$createType2;
+        const $$createField1_0 = $$createType3;
+        const $$createField2_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("snapshot" in $$parsedSource) {
             $$parsedSource["snapshot"] = $$createField1_0($$parsedSource["snapshot"]);
@@ -145,8 +181,8 @@ export class Info {
      * Creates a new Info instance from a string or object.
      */
     static createFrom($$source: any = {}): Info {
-        const $$createField5_0 = $$createType4;
-        const $$createField6_0 = $$createType4;
+        const $$createField5_0 = $$createType7;
+        const $$createField6_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("statuses" in $$parsedSource) {
             $$parsedSource["statuses"] = $$createField5_0($$parsedSource["statuses"]);
@@ -186,9 +222,9 @@ export class NovelPreview {
      * Creates a new NovelPreview instance from a string or object.
      */
     static createFrom($$source: any = {}): NovelPreview {
-        const $$createField1_0 = $$createType5;
-        const $$createField2_0 = $$createType6;
-        const $$createField3_0 = $$createType7;
+        const $$createField1_0 = $$createType8;
+        const $$createField2_0 = $$createType9;
+        const $$createField3_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("series" in $$parsedSource) {
             $$parsedSource["series"] = $$createField1_0($$parsedSource["series"]);
@@ -203,12 +239,50 @@ export class NovelPreview {
     }
 }
 
+export class NovelReadingChoices {
+    "items": novels$0.Novel[];
+    "available": classification$0.Selection;
+
+    /** Creates a new NovelReadingChoices instance. */
+    constructor($$source: Partial<NovelReadingChoices> = {}) {
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+        if (!("available" in $$source)) {
+            this["available"] = (new classification$0.Selection());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new NovelReadingChoices instance from a string or object.
+     */
+    static createFrom($$source: any = {}): NovelReadingChoices {
+        const $$createField0_0 = $$createType12;
+        const $$createField1_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        if ("available" in $$parsedSource) {
+            $$parsedSource["available"] = $$createField1_0($$parsedSource["available"]);
+        }
+        return new NovelReadingChoices($$parsedSource as Partial<NovelReadingChoices>);
+    }
+}
+
 // Private type creation functions
-const $$createType0 = catalog$0.Snapshot.createFrom;
-const $$createType1 = books$0.CatalogResult.createFrom;
-const $$createType2 = $Create.Nullable($$createType1);
-const $$createType3 = Choice.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = novelcatalog$0.Series.createFrom;
-const $$createType6 = novelcatalog$0.Publication.createFrom;
-const $$createType7 = novels$0.CatalogMatch.createFrom;
+const $$createType0 = books$0.Book.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = classification$0.Selection.createFrom;
+const $$createType3 = catalog$0.Snapshot.createFrom;
+const $$createType4 = books$0.CatalogResult.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);
+const $$createType6 = Choice.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = novelcatalog$0.Series.createFrom;
+const $$createType9 = novelcatalog$0.Publication.createFrom;
+const $$createType10 = novels$0.CatalogMatch.createFrom;
+const $$createType11 = novels$0.Novel.createFrom;
+const $$createType12 = $Create.Array($$createType11);

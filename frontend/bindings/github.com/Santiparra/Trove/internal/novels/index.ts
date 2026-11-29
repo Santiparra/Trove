@@ -8,7 +8,11 @@ export {
     Input,
     Novel,
     PortalEntry,
+    ReadingProgress,
+    ReadingRun,
+    ReadingYear,
     StatusCount,
     Volume,
+    VolumeHighlight,
     VolumeInput
 } from "./models.js";

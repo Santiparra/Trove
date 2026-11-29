@@ -1,0 +1,330 @@
+.book-portal-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2.5fr) minmax(
+      220px,
+      1fr
+    );
+  gap: 12px;
+  align-items: start;
+  margin: 12px 0;
+}
+.portal-main .book-portal-layout .portal-card {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+}
+.book-portal-shelves {
+  grid-column: 3;
+  grid-row: 1;
+  display: grid;
+  gap: 12px;
+}
+.book-annual {
+  grid-column: 2;
+  grid-row: 1;
+}
+.book-portal-layout .card-heading {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+}
+.book-portal-layout .card-heading select {
+  width: auto;
+  padding: 4px 8px;
+}
+.book-cover-shelf .book-shelf-covers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.book-cover-shelf .cover-button {
+  display: block;
+  padding: 0;
+  min-width: 0;
+}
+.book-cover-shelf .cover-photo,
+.book-cover-shelf .cover-placeholder {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.book-cover-shelf .cover-placeholder {
+  padding: 4px;
+  gap: 2px;
+  overflow: hidden;
+}
+.book-cover-shelf .cover-placeholder .cover-title {
+  font-size: 9px;
+}
+.book-cover-shelf :is(.cover-rule, .cover-caption) {
+  display: none;
+}
+.book-annual-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.book-annual-totals > div,
+.book-annual-detail > section {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #303e43;
+  border-radius: 6px;
+  background: #1b252a;
+}
+.book-annual-totals dt {
+  font-size: 11px;
+  color: #bfd1c9;
+}
+.book-annual-totals dd {
+  margin: 4px 0;
+  font-size: 1.4rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.book-annual-totals small {
+  font-size: 10px;
+  color: #a5b8b0;
+}
+.book-annual-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(130px, 1fr);
+  gap: 8px;
+}
+.book-annual-detail h3 {
+  margin: 0;
+  font-size: 12px;
+}
+.book-metric-options {
+  display: flex;
+  gap: 3px;
+}
+.book-metric-options button {
+  padding: 3px 5px;
+  font-size: 10px;
+}
+.book-metric-options button[aria-pressed="true"] {
+  background: #2d4b40;
+  color: #e4f4eb;
+}
+.book-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  text-align: center;
+}
+.book-month-track {
+  height: 66px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid #465a53;
+}
+.book-month-track span {
+  width: min(100%, 18px);
+  background: #618e7d;
+  border-radius: 3px 3px 0 0;
+}
+.book-month-track span[data-peak="true"] {
+  background: #acd9c2;
+}
+.book-month-label {
+  font-size: clamp(8px, 0.68vw, 10px);
+}
+.book-highlights ol {
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.book-highlights li + li {
+  border-top: 1px solid #303e43;
+}
+.book-highlights button {
+  width: 100%;
+  padding: 5px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  text-align: left;
+}
+.book-highlights button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.book-highlights button strong {
+  flex-shrink: 0;
+  color: #c2e4cf;
+}
+@media (max-width: 1200px) {
+  .book-portal-layout {
+    grid-template-columns: minmax(185px, 1fr) minmax(0, 2.8fr);
+  }
+  .book-portal-shelves {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .book-portal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .book-annual,
+  .book-portal-shelves {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+@media (max-width: 540px) {
+  .book-annual-detail,
+  .book-portal-shelves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.book-annual-breakdown {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 1.65fr) minmax(
+      155px,
+      0.9fr
+    );
+  gap: 12px;
+}
+.book-annual-breakdown h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.book-favorites {
+  grid-column: 1 / -1;
+}
+.book-favorite-covers {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 4px 8px;
+}
+.book-favorite-covers .book-favorite-cover {
+  flex: 1 0 56px;
+  max-width: 116px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 5px;
+}
+.book-favorite-cover .cover-photo,
+.book-favorite-placeholder {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.book-favorite-placeholder {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  background: #233630;
+  color: #c2e4cf;
+  font-size: 10px;
+  overflow: hidden;
+}
+.book-favorite-placeholder span {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.book-annual-breakdown .card-footnote {
+  margin-top: 9px;
+}
+.book-ranking,
+.book-rating-buckets {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+.book-ranking {
+  display: grid;
+  gap: 8px;
+}
+.book-ranking-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.book-ranking-label span {
+  overflow-wrap: anywhere;
+}
+.book-ranking-track {
+  height: 4px;
+  margin-top: 4px;
+  background: #25363a;
+  border-radius: 3px;
+}
+.book-ranking-track span {
+  display: block;
+  height: 100%;
+  background: #8fbda9;
+  border-radius: inherit;
+}
+.book-average-rating {
+  color: #f4d48b;
+  font-size: 12px;
+}
+.book-average-rating small {
+  color: #acbcb5;
+  font-weight: 400;
+}
+.book-rating-buckets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(33px, 1fr);
+  gap: 6px;
+  overflow-x: auto;
+  text-align: center;
+}
+.book-rating-buckets li {
+  min-width: 0;
+  font-size: 11px;
+}
+.book-rating-buckets .book-month-track {
+  height: 70px;
+  margin: 3px 0;
+}
+.book-rating-buckets .book-month-track span {
+  background: #90a9dc;
+}
+@media (max-width: 800px) {
+  .book-annual-breakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .book-rating-breakdown {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 540px) {
+  .book-annual-breakdown {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .book-rating-breakdown {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}

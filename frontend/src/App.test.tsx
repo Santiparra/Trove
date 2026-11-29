@@ -22,7 +22,7 @@ const novelAPI = vi.hoisted(() => ({
   Delete: vi.fn(),
   SearchCatalog: vi.fn(),
   OpenCatalog: vi.fn(),
-  BrowseCatalog:vi.fn(),
+  BrowseCatalog: vi.fn(),
   PrepareCatalog: vi.fn(),
   CatalogReleases: vi.fn(),
   PreviewPublication: vi.fn(),
@@ -84,9 +84,11 @@ const api = vi.hoisted(() => ({
   Info: vi.fn(),
   Dashboard: vi.fn(),
   ListBooks: vi.fn(),
+  FilterBooks: vi.fn(),
   ListSeries: vi.fn(),
   SaveBook: vi.fn(),
   GetBook: vi.fn(),
+  SetBookClassification: vi.fn(),
   ChangeBookStatus: vi.fn(),
   DeleteBook: vi.fn(),
   SaveBookNotes: vi.fn(),
@@ -285,6 +287,15 @@ describe("Catálogo de Libros", () => {
     );
     expect(screen.getByText("Descripción guardada")).toBeTruthy();
     expect(screen.getByRole("heading", { name: sample.title })).toBeTruthy();
+    const panels = screen
+      .getByLabelText("Notas personales del libro")
+      .closest(".reading-panels-two");
+    expect(panels).not.toBeNull();
+    expect(
+      screen
+        .getByRole("region", { name: "Historial de lecturas" })
+        .closest(".reading-panels-two"),
+    ).toBe(panels);
   });
   it("pide revisar una coincidencia local antes de vincular, sin guardar un duplicado manual", async () => {
     catalog.Preview.mockResolvedValue({
@@ -627,6 +638,7 @@ describe("Novelas ligeras locales", () => {
     expect(
       await screen.findByRole("region", { name: "Detalle de novela" }),
     ).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Gestionar" }));
     expect(
       screen.getByRole("button", { name: "Editar novela y progreso" }),
     ).toBeTruthy();
@@ -711,10 +723,12 @@ describe("portal y navegación de libros", () => {
 
   it("mantiene el estado confirmado si el cambio rápido falla y no utiliza guardado completo", async () => {
     api.Dashboard.mockResolvedValue(overview(true));
+    api.ListBooks.mockResolvedValue([sample]);
     api.ChangeBookStatus.mockRejectedValue(
       new Error("No se pudo cambiar el estado."),
     );
     render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Leyendo: 1" }));
     const select = await screen.findByLabelText("Estado de Obra sintética");
     fireEvent.change(select, { target: { value: "read" } });
     expect(await screen.findByRole("alert")).toHaveProperty(
@@ -732,6 +746,7 @@ describe("portal y navegación de libros", () => {
 
   it("refresca las cantidades y lecturas del portal después de cambiar un estado", async () => {
     const updated = overview();
+    api.ListBooks.mockResolvedValue([sample]);
     updated.total = 1;
     updated.readWithoutDate = 1;
     updated.counts = updated.counts.map((item) => ({
@@ -746,9 +761,12 @@ describe("portal y navegación de libros", () => {
       cycle: { ...sample.cycle, status: "read" },
     });
     render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Leyendo: 1" }));
     fireEvent.change(await screen.findByLabelText("Estado de Obra sintética"), {
       target: { value: "read" },
     });
+    await waitFor(() => expect(api.Dashboard).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Volver al portal" }));
     expect(
       await screen.findByRole("button", { name: "Leído: 1" }),
     ).toBeTruthy();
@@ -840,6 +858,7 @@ describe("navegación y datos personales", () => {
       currentlyReading: [book],
     });
     api.ListSeriesBooks.mockResolvedValue([book]);
+    api.ListBooks.mockResolvedValue([book]);
     catalog.Search.mockResolvedValue({
       works: [
         { id: "11", title: "Libro aún no agregado", authors: ["Autor A"] },
@@ -847,6 +866,7 @@ describe("navegación y datos personales", () => {
       warnings: [],
     });
     render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Leyendo: 1" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Serie sintética · #1" }),
     );
@@ -1001,6 +1021,115 @@ describe("guardar un libro manual", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Guardar libro" })).toBeNull();
   });
+});
+
+it("guarda clasificación manual del libro desde su ficha con el medio explícito", async () => {
+  api.Dashboard.mockResolvedValue(overview(true));
+  api.SetBookClassification.mockResolvedValue({
+    ...sample,
+    classification: { genres: ["Fantasía"], tags: [], hidden: [] },
+    effectiveClassification: {
+      genres: [
+        {
+          name: "Fantasía",
+          origins: [{ provider: "manual", id: "fantasía", category: "genre" }],
+        },
+      ],
+      tags: [],
+    },
+  });
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Abrir Obra sintética" }),
+  );
+  const editor = await screen.findByRole("region", {
+    name: "Géneros y etiquetas",
+  });
+  fireEvent.click(
+    within(editor).getByRole("button", { name: /Editar clasificación/ }),
+  );
+  fireEvent.change(
+    within(editor).getByLabelText("Nuevo término para Géneros y etiquetas"),
+    { target: { value: "Fantasía" } },
+  );
+  fireEvent.click(within(editor).getByRole("button", { name: "Agregar" }));
+  await waitFor(() =>
+    expect(api.SetBookClassification).toHaveBeenCalledExactlyOnceWith(
+      sample.id,
+      "books",
+      { genres: ["Fantasía"], tags: [], hidden: [] },
+    ),
+  );
+  expect(
+    await within(editor).findByText("Fantasía", {
+      selector: ".classification-display .classification-filter-link",
+    }),
+  ).toBeTruthy();
+});
+
+it("ordena los libros por puntaje personal y muestra sus portadas en el listado", async () => {
+  const cover = "https://assets.hardcover.app/synthetic-book.jpg";
+  const rated = {
+    ...sample,
+    id: "synthetic-rated",
+    title: "Libro puntuado",
+    cycle: { ...sample.cycle, rating: 8.75 },
+    edition: { ...sample.edition, catalog: { coverURL: cover } },
+  };
+  api.ListBooks.mockResolvedValue([sample, rated]);
+  catalog.CoverDataURL.mockResolvedValue("data:image/png;base64,AA==");
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Ver todos los libros" }),
+  );
+  const table = await screen.findByRole("table", { name: "Listado de libros" });
+  await within(table).findByRole("button", { name: "Abrir Libro puntuado" });
+  fireEvent.click(
+    within(table).getByRole("button", { name: "Puntaje personal" }),
+  );
+  const [, first] = within(table).getAllByRole("row");
+  expect(
+    within(first).getByRole("button", { name: "Abrir Libro puntuado" }),
+  ).toBeTruthy();
+  expect(within(first).getByText("8,75/10")).toBeTruthy();
+  await waitFor(() =>
+    expect(first.querySelector("img.cover-photo")?.getAttribute("src")).toBe(
+      "data:image/png;base64,AA==",
+    ),
+  );
+});
+
+it("abre un filtro local desde la ficha y lo conserva al volver", async () => {
+  const available = { genres: ["Fantasía"], tags: ["Cozy"] };
+  api.Dashboard.mockResolvedValue(overview(true));
+  api.GetBook.mockResolvedValue({
+    ...sample,
+    effectiveClassification: {
+      genres: [{ name: "Fantasía", origins: [] }],
+      tags: [],
+    },
+  });
+  api.FilterBooks.mockResolvedValue({ items: [sample], available });
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Abrir Obra sintética" }),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Fantasía" }));
+  await waitFor(() =>
+    expect(api.FilterBooks).toHaveBeenCalledWith("", "books", {
+      genres: ["Fantasía"],
+      tags: [],
+    }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Abrir Obra sintética" }),
+  );
+  await screen.findByRole("region", { name: "Detalle del libro" });
+  fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+  expect(
+    await screen.findByRole("button", { name: /Quitar filtro Fantasía/ }),
+  ).toBeTruthy();
+  expect(catalog.Search).not.toHaveBeenCalled();
 });
 
 describe("eliminar libros", () => {

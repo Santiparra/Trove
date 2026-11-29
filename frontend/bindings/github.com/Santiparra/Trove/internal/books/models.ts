@@ -8,8 +8,13 @@ import { Create as $Create } from "@wailsio/runtime";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as catalog$0 from "../catalog/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as classification$0 from "../classification/models.js";
 
 export class Book {
+    "classification"?: classification$0.Input | null;
+    "effectiveClassification"?: classification$0.Set | null;
     "medium": string;
     "id": string;
     "title": string;
@@ -17,6 +22,7 @@ export class Book {
     "series": Series | null;
     "edition": Edition;
     "cycle": Cycle;
+    "history"?: Cycle[];
     "notes": string;
     "addedOn": string;
     "favorite": boolean;
@@ -61,22 +67,34 @@ export class Book {
      * Creates a new Book instance from a string or object.
      */
     static createFrom($$source: any = {}): Book {
-        const $$createField3_0 = $$createType0;
-        const $$createField4_0 = $$createType2;
-        const $$createField5_0 = $$createType3;
-        const $$createField6_0 = $$createType4;
+        const $$createField0_0 = $$createType1;
+        const $$createField1_0 = $$createType3;
+        const $$createField5_0 = $$createType4;
+        const $$createField6_0 = $$createType6;
+        const $$createField7_0 = $$createType7;
+        const $$createField8_0 = $$createType8;
+        const $$createField9_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("classification" in $$parsedSource) {
+            $$parsedSource["classification"] = $$createField0_0($$parsedSource["classification"]);
+        }
+        if ("effectiveClassification" in $$parsedSource) {
+            $$parsedSource["effectiveClassification"] = $$createField1_0($$parsedSource["effectiveClassification"]);
+        }
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField3_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField5_0($$parsedSource["authors"]);
         }
         if ("series" in $$parsedSource) {
-            $$parsedSource["series"] = $$createField4_0($$parsedSource["series"]);
+            $$parsedSource["series"] = $$createField6_0($$parsedSource["series"]);
         }
         if ("edition" in $$parsedSource) {
-            $$parsedSource["edition"] = $$createField5_0($$parsedSource["edition"]);
+            $$parsedSource["edition"] = $$createField7_0($$parsedSource["edition"]);
         }
         if ("cycle" in $$parsedSource) {
-            $$parsedSource["cycle"] = $$createField6_0($$parsedSource["cycle"]);
+            $$parsedSource["cycle"] = $$createField8_0($$parsedSource["cycle"]);
+        }
+        if ("history" in $$parsedSource) {
+            $$parsedSource["history"] = $$createField9_0($$parsedSource["history"]);
         }
         return new Book($$parsedSource as Partial<Book>);
     }
@@ -106,7 +124,7 @@ export class CatalogResult {
      * Creates a new CatalogResult instance from a string or object.
      */
     static createFrom($$source: any = {}): CatalogResult {
-        const $$createField0_0 = $$createType5;
+        const $$createField0_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("book" in $$parsedSource) {
             $$parsedSource["book"] = $$createField0_0($$parsedSource["book"]);
@@ -116,13 +134,17 @@ export class CatalogResult {
 }
 
 /**
- * Cycle is a single reading. A future rereading will create a new cycle, not reset this one.
+ * Cycle is a single reading. Rereading creates a new cycle rather than resetting it.
  */
 export class Cycle {
     "id": string;
     "status": string;
     "startedOn": string;
     "finishedOn": string;
+    "rating"?: number | null;
+    "ratingAutomatic"?: boolean;
+    "edition"?: ReadingEdition | null;
+    "runID"?: string;
 
     /** Creates a new Cycle instance. */
     constructor($$source: Partial<Cycle> = {}) {
@@ -146,7 +168,11 @@ export class Cycle {
      * Creates a new Cycle instance from a string or object.
      */
     static createFrom($$source: any = {}): Cycle {
+        const $$createField6_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("edition" in $$parsedSource) {
+            $$parsedSource["edition"] = $$createField6_0($$parsedSource["edition"]);
+        }
         return new Cycle($$parsedSource as Partial<Cycle>);
     }
 }
@@ -158,6 +184,8 @@ export class Dashboard {
     "currentlyReading": Book[];
     "recentlyFinished": Book[];
     "readWithoutDate": number;
+    "annual": ReadingYear[];
+    "favorites": FavoriteCover[];
 
     /** Creates a new Dashboard instance. */
     constructor($$source: Partial<Dashboard> = {}) {
@@ -179,6 +207,12 @@ export class Dashboard {
         if (!("readWithoutDate" in $$source)) {
             this["readWithoutDate"] = 0;
         }
+        if (!("annual" in $$source)) {
+            this["annual"] = [];
+        }
+        if (!("favorites" in $$source)) {
+            this["favorites"] = [];
+        }
 
         Object.assign(this, $$source);
     }
@@ -187,9 +221,11 @@ export class Dashboard {
      * Creates a new Dashboard instance from a string or object.
      */
     static createFrom($$source: any = {}): Dashboard {
-        const $$createField2_0 = $$createType7;
-        const $$createField3_0 = $$createType8;
-        const $$createField4_0 = $$createType8;
+        const $$createField2_0 = $$createType14;
+        const $$createField3_0 = $$createType15;
+        const $$createField4_0 = $$createType15;
+        const $$createField6_0 = $$createType17;
+        const $$createField7_0 = $$createType19;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("counts" in $$parsedSource) {
             $$parsedSource["counts"] = $$createField2_0($$parsedSource["counts"]);
@@ -199,6 +235,12 @@ export class Dashboard {
         }
         if ("recentlyFinished" in $$parsedSource) {
             $$parsedSource["recentlyFinished"] = $$createField4_0($$parsedSource["recentlyFinished"]);
+        }
+        if ("annual" in $$parsedSource) {
+            $$parsedSource["annual"] = $$createField6_0($$parsedSource["annual"]);
+        }
+        if ("favorites" in $$parsedSource) {
+            $$parsedSource["favorites"] = $$createField7_0($$parsedSource["favorites"]);
         }
         return new Dashboard($$parsedSource as Partial<Dashboard>);
     }
@@ -244,8 +286,8 @@ export class Edition {
      * Creates a new Edition instance from a string or object.
      */
     static createFrom($$source: any = {}): Edition {
-        const $$createField0_0 = $$createType10;
-        const $$createField1_0 = $$createType12;
+        const $$createField0_0 = $$createType21;
+        const $$createField1_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("identifiers" in $$parsedSource) {
             $$parsedSource["identifiers"] = $$createField0_0($$parsedSource["identifiers"]);
@@ -254,6 +296,35 @@ export class Edition {
             $$parsedSource["catalog"] = $$createField1_0($$parsedSource["catalog"]);
         }
         return new Edition($$parsedSource as Partial<Edition>);
+    }
+}
+
+export class FavoriteCover {
+    "id": string;
+    "title": string;
+    "coverURL": string;
+
+    /** Creates a new FavoriteCover instance. */
+    constructor($$source: Partial<FavoriteCover> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("coverURL" in $$source)) {
+            this["coverURL"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FavoriteCover instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FavoriteCover {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FavoriteCover($$parsedSource as Partial<FavoriteCover>);
     }
 }
 
@@ -344,12 +415,285 @@ export class Input {
      * Creates a new Input instance from a string or object.
      */
     static createFrom($$source: any = {}): Input {
-        const $$createField3_0 = $$createType0;
+        const $$createField3_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("authors" in $$parsedSource) {
             $$parsedSource["authors"] = $$createField3_0($$parsedSource["authors"]);
         }
         return new Input($$parsedSource as Partial<Input>);
+    }
+}
+
+export class RatingCount {
+    "rating": number;
+    "count": number;
+
+    /** Creates a new RatingCount instance. */
+    constructor($$source: Partial<RatingCount> = {}) {
+        if (!("rating" in $$source)) {
+            this["rating"] = 0;
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RatingCount instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RatingCount {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RatingCount($$parsedSource as Partial<RatingCount>);
+    }
+}
+
+export class ReadingCount {
+    "label": string;
+    "count": number;
+
+    /** Creates a new ReadingCount instance. */
+    constructor($$source: Partial<ReadingCount> = {}) {
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReadingCount instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReadingCount {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReadingCount($$parsedSource as Partial<ReadingCount>);
+    }
+}
+
+/**
+ * ReadingEdition is the edition used for this reading, independent of ownership.
+ */
+export class ReadingEdition {
+    "language": string;
+    "format": string;
+    "identifier": string;
+
+    /** Creates a new ReadingEdition instance. */
+    constructor($$source: Partial<ReadingEdition> = {}) {
+        if (!("language" in $$source)) {
+            this["language"] = "";
+        }
+        if (!("format" in $$source)) {
+            this["format"] = "";
+        }
+        if (!("identifier" in $$source)) {
+            this["identifier"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReadingEdition instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReadingEdition {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReadingEdition($$parsedSource as Partial<ReadingEdition>);
+    }
+}
+
+export class ReadingHighlight {
+    "bookId": string;
+    "title": string;
+    "rating": number;
+
+    /** Creates a new ReadingHighlight instance. */
+    constructor($$source: Partial<ReadingHighlight> = {}) {
+        if (!("bookId" in $$source)) {
+            this["bookId"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("rating" in $$source)) {
+            this["rating"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReadingHighlight instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReadingHighlight {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReadingHighlight($$parsedSource as Partial<ReadingHighlight>);
+    }
+}
+
+/**
+ * ReadingInput edits a particular cycle. An empty ID adds history, never replaces current.
+ */
+export class ReadingInput {
+    "id": string;
+    "status": string;
+    "startedOn": string;
+    "finishedOn": string;
+    "rating": number | null;
+    "edition": ReadingEdition | null;
+
+    /** Creates a new ReadingInput instance. */
+    constructor($$source: Partial<ReadingInput> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("startedOn" in $$source)) {
+            this["startedOn"] = "";
+        }
+        if (!("finishedOn" in $$source)) {
+            this["finishedOn"] = "";
+        }
+        if (!("rating" in $$source)) {
+            this["rating"] = null;
+        }
+        if (!("edition" in $$source)) {
+            this["edition"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReadingInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReadingInput {
+        const $$createField5_0 = $$createType12;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("edition" in $$parsedSource) {
+            $$parsedSource["edition"] = $$createField5_0($$parsedSource["edition"]);
+        }
+        return new ReadingInput($$parsedSource as Partial<ReadingInput>);
+    }
+}
+
+export class ReadingMonth {
+    "finished": number;
+    "pages": number;
+    "estimated": number;
+
+    /** Creates a new ReadingMonth instance. */
+    constructor($$source: Partial<ReadingMonth> = {}) {
+        if (!("finished" in $$source)) {
+            this["finished"] = 0;
+        }
+        if (!("pages" in $$source)) {
+            this["pages"] = 0;
+        }
+        if (!("estimated" in $$source)) {
+            this["estimated"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReadingMonth instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReadingMonth {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReadingMonth($$parsedSource as Partial<ReadingMonth>);
+    }
+}
+
+export class ReadingYear {
+    "year": number;
+    "months": ReadingMonth[];
+    "finished": number;
+    "pages": number;
+    "estimated": number;
+    "startedBooks": number;
+    "finishedStartedBooks": number;
+    "highlights": ReadingHighlight[];
+    "topAuthors": ReadingCount[];
+    "languages": ReadingCount[];
+    "ratings": RatingCount[];
+    "averageRating": number | null;
+
+    /** Creates a new ReadingYear instance. */
+    constructor($$source: Partial<ReadingYear> = {}) {
+        if (!("year" in $$source)) {
+            this["year"] = 0;
+        }
+        if (!("months" in $$source)) {
+            this["months"] = Array.from({ length: 12 }, () => (new ReadingMonth()));
+        }
+        if (!("finished" in $$source)) {
+            this["finished"] = 0;
+        }
+        if (!("pages" in $$source)) {
+            this["pages"] = 0;
+        }
+        if (!("estimated" in $$source)) {
+            this["estimated"] = 0;
+        }
+        if (!("startedBooks" in $$source)) {
+            this["startedBooks"] = 0;
+        }
+        if (!("finishedStartedBooks" in $$source)) {
+            this["finishedStartedBooks"] = 0;
+        }
+        if (!("highlights" in $$source)) {
+            this["highlights"] = [];
+        }
+        if (!("topAuthors" in $$source)) {
+            this["topAuthors"] = [];
+        }
+        if (!("languages" in $$source)) {
+            this["languages"] = [];
+        }
+        if (!("ratings" in $$source)) {
+            this["ratings"] = [];
+        }
+        if (!("averageRating" in $$source)) {
+            this["averageRating"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReadingYear instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReadingYear {
+        const $$createField1_0 = $$createType25;
+        const $$createField7_0 = $$createType27;
+        const $$createField8_0 = $$createType29;
+        const $$createField9_0 = $$createType29;
+        const $$createField10_0 = $$createType31;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("months" in $$parsedSource) {
+            $$parsedSource["months"] = $$createField1_0($$parsedSource["months"]);
+        }
+        if ("highlights" in $$parsedSource) {
+            $$parsedSource["highlights"] = $$createField7_0($$parsedSource["highlights"]);
+        }
+        if ("topAuthors" in $$parsedSource) {
+            $$parsedSource["topAuthors"] = $$createField8_0($$parsedSource["topAuthors"]);
+        }
+        if ("languages" in $$parsedSource) {
+            $$parsedSource["languages"] = $$createField9_0($$parsedSource["languages"]);
+        }
+        if ("ratings" in $$parsedSource) {
+            $$parsedSource["ratings"] = $$createField10_0($$parsedSource["ratings"]);
+        }
+        return new ReadingYear($$parsedSource as Partial<ReadingYear>);
     }
 }
 
@@ -373,7 +717,7 @@ export class SearchResults {
      * Creates a new SearchResults instance from a string or object.
      */
     static createFrom($$source: any = {}): SearchResults {
-        const $$createField0_0 = $$createType8;
+        const $$createField0_0 = $$createType15;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("matches" in $$parsedSource) {
             $$parsedSource["matches"] = $$createField0_0($$parsedSource["matches"]);
@@ -441,16 +785,35 @@ export class StatusCount {
 }
 
 // Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = Series.createFrom;
-const $$createType2 = $Create.Nullable($$createType1);
-const $$createType3 = Edition.createFrom;
-const $$createType4 = Cycle.createFrom;
-const $$createType5 = Book.createFrom;
-const $$createType6 = StatusCount.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = $Create.Array($$createType5);
-const $$createType9 = catalog$0.Identifier.createFrom;
-const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = catalog$0.Snapshot.createFrom;
+const $$createType0 = classification$0.Input.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = classification$0.Set.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = Series.createFrom;
+const $$createType6 = $Create.Nullable($$createType5);
+const $$createType7 = Edition.createFrom;
+const $$createType8 = Cycle.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = Book.createFrom;
+const $$createType11 = ReadingEdition.createFrom;
 const $$createType12 = $Create.Nullable($$createType11);
+const $$createType13 = StatusCount.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = $Create.Array($$createType10);
+const $$createType16 = ReadingYear.createFrom;
+const $$createType17 = $Create.Array($$createType16);
+const $$createType18 = FavoriteCover.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = catalog$0.Identifier.createFrom;
+const $$createType21 = $Create.Array($$createType20);
+const $$createType22 = catalog$0.Snapshot.createFrom;
+const $$createType23 = $Create.Nullable($$createType22);
+const $$createType24 = ReadingMonth.createFrom;
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = ReadingHighlight.createFrom;
+const $$createType27 = $Create.Array($$createType26);
+const $$createType28 = ReadingCount.createFrom;
+const $$createType29 = $Create.Array($$createType28);
+const $$createType30 = RatingCount.createFrom;
+const $$createType31 = $Create.Array($$createType30);

@@ -5,6 +5,10 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as classification$0 from "../classification/models.js";
+
 export class Edition {
     "id": string;
     "workId": string;
@@ -96,6 +100,54 @@ export class Identifier {
     static createFrom($$source: any = {}): Identifier {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new Identifier($$parsedSource as Partial<Identifier>);
+    }
+}
+
+/**
+ * Rating preserves the provider's aggregate, never a personal or blended score.
+ */
+export class Rating {
+    "provider": string;
+    "entity": string;
+    "id": string;
+    "value": number;
+    "scale": number;
+    "votes": number | null;
+    "fetchedAt": string;
+
+    /** Creates a new Rating instance. */
+    constructor($$source: Partial<Rating> = {}) {
+        if (!("provider" in $$source)) {
+            this["provider"] = "";
+        }
+        if (!("entity" in $$source)) {
+            this["entity"] = "";
+        }
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("value" in $$source)) {
+            this["value"] = 0;
+        }
+        if (!("scale" in $$source)) {
+            this["scale"] = 0;
+        }
+        if (!("votes" in $$source)) {
+            this["votes"] = null;
+        }
+        if (!("fetchedAt" in $$source)) {
+            this["fetchedAt"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Rating instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Rating {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Rating($$parsedSource as Partial<Rating>);
     }
 }
 
@@ -268,6 +320,8 @@ export class Source {
 }
 
 export class Work {
+    "classification"?: classification$0.Set | null;
+    "rating"?: Rating | null;
     "matchedEditionId"?: string;
     "id": string;
     "title": string;
@@ -304,14 +358,22 @@ export class Work {
      * Creates a new Work instance from a string or object.
      */
     static createFrom($$source: any = {}): Work {
-        const $$createField3_0 = $$createType4;
-        const $$createField6_0 = $$createType9;
+        const $$createField0_0 = $$createType9;
+        const $$createField1_0 = $$createType11;
+        const $$createField5_0 = $$createType4;
+        const $$createField8_0 = $$createType13;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("classification" in $$parsedSource) {
+            $$parsedSource["classification"] = $$createField0_0($$parsedSource["classification"]);
+        }
+        if ("rating" in $$parsedSource) {
+            $$parsedSource["rating"] = $$createField1_0($$parsedSource["rating"]);
+        }
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField3_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField5_0($$parsedSource["authors"]);
         }
         if ("series" in $$parsedSource) {
-            $$parsedSource["series"] = $$createField6_0($$parsedSource["series"]);
+            $$parsedSource["series"] = $$createField8_0($$parsedSource["series"]);
         }
         return new Work($$parsedSource as Partial<Work>);
     }
@@ -326,5 +388,9 @@ const $$createType4 = $Create.Array($Create.Any);
 const $$createType5 = Edition.createFrom;
 const $$createType6 = Source.createFrom;
 const $$createType7 = $Create.Map($Create.Any, $$createType6);
-const $$createType8 = Series.createFrom;
-const $$createType9 = $Create.Array($$createType8);
+const $$createType8 = classification$0.Set.createFrom;
+const $$createType9 = $Create.Nullable($$createType8);
+const $$createType10 = Rating.createFrom;
+const $$createType11 = $Create.Nullable($$createType10);
+const $$createType12 = Series.createFrom;
+const $$createType13 = $Create.Array($$createType12);

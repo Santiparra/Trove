@@ -1,4 +1,10 @@
-import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Browser, Clipboard } from "@wailsio/runtime";
 
 function webLinks(text: string) {
@@ -22,7 +28,13 @@ function webLinks(text: string) {
   }
   return links;
 }
-export default function DescriptionText({ text }: { text: string }) {
+export default function DescriptionText({
+  text,
+  lines = 7,
+}: {
+  text: string;
+  lines?: number;
+}) {
   const [expanded, setExpanded] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const [copied, setCopied] = useState("");
@@ -35,7 +47,7 @@ export default function DescriptionText({ text }: { text: string }) {
     const measure = () => {
       if (!body.current) return;
       const line = parseFloat(getComputedStyle(body.current).lineHeight) || 24;
-      setOverflow(body.current.scrollHeight > Math.ceil(line * 7) + 1);
+      setOverflow(body.current.scrollHeight > Math.ceil(line * lines) + 1);
     };
     measure();
     void document.fonts?.ready.then(measure);
@@ -49,7 +61,7 @@ export default function DescriptionText({ text }: { text: string }) {
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [text]);
+  }, [text, lines]);
   const links = webLinks(text);
   let offset = 0;
   const content = links.map((link) => {
@@ -79,7 +91,11 @@ export default function DescriptionText({ text }: { text: string }) {
   const unique = [...new Set(links.map((link) => link.url))];
   return (
     <div className="profile-description">
-      <p ref={body} className={!expanded ? "description-collapsed" : ""}>
+      <p
+        ref={body}
+        className={!expanded ? "description-collapsed" : ""}
+        style={{ "--description-lines": lines } as CSSProperties}
+      >
         {content}
         {text.slice(offset)}
       </p>

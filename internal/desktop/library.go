@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/Santiparra/Trove/internal/books"
+	"github.com/Santiparra/Trove/internal/classification"
 )
 
 type Choice struct {
@@ -62,6 +63,20 @@ func (l *Library) ListBooks(query, status, medium string) ([]books.Book, error) 
 	}
 	return s.ListByStatus(context.Background(), query, status)
 }
+
+type BookReadingChoices struct {
+	Items     []books.Book             `json:"items"`
+	Available classification.Selection `json:"available"`
+}
+
+func (l *Library) FilterBooks(query, medium string, selection classification.Selection) (BookReadingChoices, error) {
+	items, err := l.ListBooks(query, "", medium)
+	if err != nil {
+		return BookReadingChoices{}, err
+	}
+	filtered, available := classification.ReadingChoices(items, selection, func(book books.Book) string { return book.Cycle.Status }, func(book books.Book) *classification.Set { return book.EffectiveClassification })
+	return BookReadingChoices{Items: filtered, Available: available}, nil
+}
 func (l *Library) Dashboard(medium string) (books.Dashboard, error) {
 	l.gate.RLock()
 	defer l.gate.RUnlock()
@@ -90,8 +105,8 @@ func (l *Library) ListSeries(medium string) ([]books.Series, error) {
 	return s.ListSeries(context.Background())
 }
 func (l *Library) SaveBook(input books.Input) (books.Book, error) {
-	l.gate.RLock()
-	defer l.gate.RUnlock()
+	l.gate.Lock()
+	defer l.gate.Unlock()
 	medium := input.Medium
 	if medium == "" {
 		medium = books.MediumBooks
@@ -103,13 +118,41 @@ func (l *Library) SaveBook(input books.Input) (books.Book, error) {
 	return s.Save(context.Background(), input)
 }
 func (l *Library) ChangeBookStatus(id, status, medium string) (books.Book, error) {
-	l.gate.RLock()
-	defer l.gate.RUnlock()
+	l.gate.Lock()
+	defer l.gate.Unlock()
 	s, err := l.scoped(medium, true)
 	if err != nil {
 		return books.Book{}, err
 	}
 	return s.ChangeStatus(context.Background(), id, status)
+}
+
+func (l *Library) RereadBook(id, medium string) (books.Book, error) {
+	l.gate.Lock()
+	defer l.gate.Unlock()
+	s, err := l.scoped(medium, true)
+	if err != nil {
+		return books.Book{}, err
+	}
+	return s.Reread(context.Background(), id)
+}
+func (l *Library) SetBookClassification(id, medium string, input classification.Input) (books.Book, error) {
+	l.gate.Lock()
+	defer l.gate.Unlock()
+	s, err := l.scoped(medium, true)
+	if err != nil {
+		return books.Book{}, err
+	}
+	return s.SetClassification(context.Background(), id, input)
+}
+func (l *Library) SaveBookReading(id, medium string, input books.ReadingInput) (books.Book, error) {
+	l.gate.Lock()
+	defer l.gate.Unlock()
+	s, err := l.scoped(medium, true)
+	if err != nil {
+		return books.Book{}, err
+	}
+	return s.SaveReading(context.Background(), id, input)
 }
 func (l *Library) DeleteBook(id, medium string) error {
 	l.gate.RLock()

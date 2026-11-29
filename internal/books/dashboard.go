@@ -10,13 +10,21 @@ type StatusCount struct {
 	Count  int    `json:"count"`
 }
 
+type FavoriteCover struct {
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	CoverURL string `json:"coverURL"`
+}
+
 type Dashboard struct {
-	Medium           string        `json:"medium"`
-	Total            int           `json:"total"`
-	Counts           []StatusCount `json:"counts"`
-	CurrentlyReading []Book        `json:"currentlyReading"`
-	RecentlyFinished []Book        `json:"recentlyFinished"`
-	ReadWithoutDate  int           `json:"readWithoutDate"`
+	Medium           string          `json:"medium"`
+	Total            int             `json:"total"`
+	Counts           []StatusCount   `json:"counts"`
+	CurrentlyReading []Book          `json:"currentlyReading"`
+	RecentlyFinished []Book          `json:"recentlyFinished"`
+	ReadWithoutDate  int             `json:"readWithoutDate"`
+	Annual           []ReadingYear   `json:"annual"`
+	Favorites        []FavoriteCover `json:"favorites"`
 }
 
 func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
@@ -26,7 +34,15 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 	}
 	d := Dashboard{Medium: s.medium, Total: len(items), Counts: make([]StatusCount, 0), CurrentlyReading: make([]Book, 0), RecentlyFinished: make([]Book, 0)}
 	counts := map[string]int{}
+	d.Favorites = []FavoriteCover{}
 	for _, b := range items {
+		if b.Favorite {
+			item := FavoriteCover{ID: b.ID, Title: b.Title}
+			if b.Edition.Catalog != nil {
+				item.CoverURL = b.Edition.Catalog.CoverURL
+			}
+			d.Favorites = append(d.Favorites, item)
+		}
 		counts[b.Cycle.Status]++
 		if b.Cycle.Status == "reading" {
 			d.CurrentlyReading = append(d.CurrentlyReading, b)
@@ -52,8 +68,16 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 	if len(d.RecentlyFinished) > 5 {
 		d.RecentlyFinished = d.RecentlyFinished[:5]
 	}
-	if len(d.CurrentlyReading) > 6 {
-		d.CurrentlyReading = d.CurrentlyReading[:6]
+	sort.Slice(d.CurrentlyReading, func(i, j int) bool {
+		a, b := d.CurrentlyReading[i], d.CurrentlyReading[j]
+		if readingOrderDate(a) == readingOrderDate(b) {
+			return a.ID < b.ID
+		}
+		return readingOrderDate(a) > readingOrderDate(b)
+	})
+	if len(d.CurrentlyReading) > 5 {
+		d.CurrentlyReading = d.CurrentlyReading[:5]
 	}
+	d.Annual = annualReading(items, s.today())
 	return d, nil
 }

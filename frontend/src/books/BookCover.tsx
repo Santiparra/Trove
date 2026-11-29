@@ -5,9 +5,11 @@ import CatalogImage from "../catalog/CatalogImage";
 export default function BookCover({
   book,
   compact = false,
+  lazy = false,
 }: {
   book: Book;
   compact?: boolean;
+  lazy?: boolean;
 }) {
   const fallback = (
     <div
@@ -24,6 +26,7 @@ export default function BookCover({
     <CatalogImage
       url={book.edition.catalog?.coverURL || ""}
       fallback={fallback}
+      lazy={lazy}
     />
   );
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/Santiparra/Trove/internal/books"
 	"github.com/Santiparra/Trove/internal/catalog"
+	"github.com/Santiparra/Trove/internal/classification"
 	"github.com/Santiparra/Trove/internal/novelcatalog"
 )
 
@@ -17,30 +18,41 @@ const MaxVolumes = 10000
 var ErrNotFound = errors.New("la novela no existe; actualizá la biblioteca")
 
 type Volume struct {
-	Label       string                    `json:"label,omitempty"`
-	Catalog     *novelcatalog.Publication `json:"catalog,omitempty"`
-	ID          string                    `json:"id"`
-	Number      int                       `json:"number"`
-	Title       string                    `json:"title"`
-	Description string                    `json:"description"`
-	Edition     books.Edition             `json:"edition"`
-	Cycle       books.Cycle               `json:"cycle"`
-	Notes       string                    `json:"notes"`
-	Favorite    bool                      `json:"favorite"`
+	Classification          *classification.Input     `json:"classification,omitempty"`
+	EffectiveClassification *classification.Set       `json:"effectiveClassification,omitempty"`
+	Label                   string                    `json:"label,omitempty"`
+	Catalog                 *novelcatalog.Publication `json:"catalog,omitempty"`
+	ID                      string                    `json:"id"`
+	Number                  int                       `json:"number"`
+	Title                   string                    `json:"title"`
+	Description             string                    `json:"description"`
+	Edition                 books.Edition             `json:"edition"`
+	Cycle                   books.Cycle               `json:"cycle"`
+	History                 []books.Cycle             `json:"history,omitempty"`
+	Notes                   string                    `json:"notes"`
+	Favorite                bool                      `json:"favorite"`
 }
 type Novel struct {
-	StatusChangedAt string               `json:"statusChangedAt,omitempty"`
-	Catalog         *novelcatalog.Series `json:"catalog,omitempty"`
-	ID              string               `json:"id"`
-	Title           string               `json:"title"`
-	Authors         []string             `json:"authors"`
-	Status          string               `json:"status"`
-	Total           *int                 `json:"total"`
-	Completed       *int                 `json:"completed"`
-	Notes           string               `json:"notes"`
-	Favorite        bool                 `json:"favorite"`
-	AddedOn         string               `json:"addedOn"`
-	Volumes         []Volume             `json:"volumes"`
+	Classification          *classification.Input `json:"classification,omitempty"`
+	EffectiveClassification *classification.Set   `json:"effectiveClassification,omitempty"`
+	RatingMode              string                `json:"ratingMode,omitempty"`
+	Rating                  *float64              `json:"rating,omitempty"`
+	Readings                []ReadingRun          `json:"readings,omitempty"`
+	ActiveRunID             string                `json:"activeRunID,omitempty"`
+	ActiveVolumeID          string                `json:"activeVolumeID,omitempty"`
+	PreviousStatus          string                `json:"previousStatus,omitempty"`
+	StatusChangedAt         string                `json:"statusChangedAt,omitempty"`
+	Catalog                 *novelcatalog.Series  `json:"catalog,omitempty"`
+	ID                      string                `json:"id"`
+	Title                   string                `json:"title"`
+	Authors                 []string              `json:"authors"`
+	Status                  string                `json:"status"`
+	Total                   *int                  `json:"total"`
+	Completed               *int                  `json:"completed"`
+	Notes                   string                `json:"notes"`
+	Favorite                bool                  `json:"favorite"`
+	AddedOn                 string                `json:"addedOn"`
+	Volumes                 []Volume              `json:"volumes"`
 }
 type Input struct {
 	ProgressVolumeID string   `json:"progressVolumeID,omitempty"`
@@ -104,6 +116,21 @@ func (n *Novel) Canonicalize() {
 	sort.Slice(n.Volumes, func(i, j int) bool { return n.Volumes[i].Number < n.Volumes[j].Number })
 }
 func (n Novel) Validate() error {
+	if n.Classification != nil {
+		if _, err := classification.Normalize(*n.Classification); err != nil {
+			return err
+		}
+	}
+	for _, v := range n.Volumes {
+		if v.Classification != nil {
+			if _, err := classification.Normalize(*v.Classification); err != nil {
+				return err
+			}
+		}
+	}
+	if err := validateRating(n.RatingMode, n.Rating); err != nil {
+		return err
+	}
 	if n.StatusChangedAt != "" {
 		if _, err := time.Parse(time.RFC3339Nano, n.StatusChangedAt); err != nil {
 			return errors.New("fecha de cambio de estado inválida")
@@ -126,7 +153,7 @@ func (n Novel) Validate() error {
 	if n.Completed != nil && (*n.Completed < 0 || *n.Completed > MaxVolumes || (n.Total != nil && *n.Completed > *n.Total)) {
 		return errors.New("el progreso no puede superar el total ni ser negativo")
 	}
-	if n.Status == "read" && n.Total != nil && (n.Completed == nil || *n.Completed != *n.Total) {
+	if n.Run() == nil && n.Status == "read" && n.Total != nil && (n.Completed == nil || *n.Completed != *n.Total) {
 		return errors.New("una novela leída con total conocido debe tener progreso completo")
 	}
 	if n.Status == "reading" && n.NextNumber() == 0 {
@@ -157,6 +184,24 @@ func (n Novel) Validate() error {
 		if v.Edition.ID == "" || v.Cycle.ID == "" || !books.ValidFormat(v.Edition.Format) || !books.ValidStatus(v.Cycle.Status) || !validDate(v.Cycle.StartedOn) || !validDate(v.Cycle.FinishedOn) || (v.Cycle.StartedOn != "" && v.Cycle.FinishedOn != "" && v.Cycle.FinishedOn < v.Cycle.StartedOn) {
 			return errors.New("edición o fechas del volumen inválidas")
 		}
+		if err := v.Cycle.Validate(); err != nil {
+			return err
+		}
+		if v.Cycle.RatingAutomatic {
+			return errors.New("el puntaje de volumen debe ser personal")
+		}
+		for _, c := range v.History {
+			if c.RatingAutomatic {
+				return errors.New("el puntaje histórico de volumen debe ser personal")
+			}
+			if cycleIDs[c.ID] {
+				return errors.New("identidad de lectura duplicada")
+			}
+			cycleIDs[c.ID] = true
+			if err := c.Validate(); err != nil {
+				return err
+			}
+		}
 		if v.Edition.Catalog != nil {
 			return errors.New("las publicaciones de novelas deben usar su propio vínculo de catálogo")
 		}
@@ -165,20 +210,45 @@ func (n Novel) Validate() error {
 				return errors.New("identificador de volumen inválido")
 			}
 		}
-		if n.Completed != nil && ((v.Number <= *n.Completed) != (v.Cycle.Status == "read")) {
-			return errors.New("el historial contradice el progreso completado")
+		if n.Run() == nil && n.Completed != nil {
+			primary := v.Cycle.RunID == "" || len(n.Readings) == 0 || v.Cycle.RunID == n.Readings[0].ID
+			if (v.Number <= *n.Completed && !v.HasCompleted()) || (v.Number > *n.Completed && v.Cycle.Status == "read" && primary) {
+				return errors.New("el historial contradice el progreso completado")
+			}
 		}
 	}
-	if n.Completed != nil {
+	if n.Run() == nil && n.Completed != nil {
 		for number := 1; number <= *n.Completed; number++ {
 			if !numbers[number] {
 				return errors.New("faltan los registros del progreso histórico conocido")
 			}
 		}
 	}
+	if err := n.validateReadings(); err != nil {
+		return err
+	}
 	return nil
 }
 func (n Novel) NextNumber() int {
+	if n.ActiveVolumeID != "" {
+		for _, v := range n.Volumes {
+			if v.ID == n.ActiveVolumeID {
+				return v.Number
+			}
+		}
+	}
+	if run := n.Run(); run != nil {
+		if n.Status == "read" || n.Completed == nil || *n.Completed >= len(run.VolumeIDs) {
+			return 0
+		}
+		id := run.VolumeIDs[*n.Completed]
+		for _, v := range n.Volumes {
+			if v.ID == id {
+				return v.Number
+			}
+		}
+		return 0
+	}
 	if n.Completed == nil || n.Status == "read" || (n.Total != nil && *n.Completed >= *n.Total) {
 		return 0
 	}

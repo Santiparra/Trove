@@ -8,6 +8,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as books$0 from "../books/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as classification$0 from "../classification/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -29,6 +32,12 @@ export function DeleteBook(id: string, medium: string): $CancellablePromise<void
     return $Call.ByID(1878318572, id, medium);
 }
 
+export function FilterBooks(query: string, medium: string, selection: classification$0.Selection): $CancellablePromise<$models.BookReadingChoices> {
+    return $Call.ByID(2439654106, query, medium, selection).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
 export function GetBook(id: string, medium: string): $CancellablePromise<books$0.Book> {
     return $Call.ByID(306599199, id, medium).then(($result: any) => {
         return $$createType0($result);
@@ -37,25 +46,31 @@ export function GetBook(id: string, medium: string): $CancellablePromise<books$0
 
 export function Info(): $CancellablePromise<$models.Info> {
     return $Call.ByID(3064873470).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
 export function ListBooks(query: string, status: string, medium: string): $CancellablePromise<books$0.Book[]> {
     return $Call.ByID(2449189540, query, status, medium).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
     });
 }
 
 export function ListSeries(medium: string): $CancellablePromise<books$0.Series[]> {
     return $Call.ByID(693241907, medium).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
 export function ListSeriesBooks(id: string, medium: string): $CancellablePromise<books$0.Book[]> {
     return $Call.ByID(152299271, id, medium).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
+    });
+}
+
+export function RereadBook(id: string, medium: string): $CancellablePromise<books$0.Book> {
+    return $Call.ByID(57592594, id, medium).then(($result: any) => {
+        return $$createType0($result);
     });
 }
 
@@ -71,9 +86,21 @@ export function SaveBookNotes(id: string, notes: string, medium: string): $Cance
     });
 }
 
+export function SaveBookReading(id: string, medium: string, input: books$0.ReadingInput): $CancellablePromise<books$0.Book> {
+    return $Call.ByID(876148018, id, medium, input).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
 export function SearchBooks(query: string, medium: string): $CancellablePromise<books$0.SearchResults> {
     return $Call.ByID(4091989264, query, medium).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType7($result);
+    });
+}
+
+export function SetBookClassification(id: string, medium: string, input: classification$0.Input): $CancellablePromise<books$0.Book> {
+    return $Call.ByID(3148428259, id, medium, input).then(($result: any) => {
+        return $$createType0($result);
     });
 }
 
@@ -92,8 +119,9 @@ export function SetBookOwned(id: string, value: boolean, medium: string): $Cance
 // Private type creation functions
 const $$createType0 = books$0.Book.createFrom;
 const $$createType1 = books$0.Dashboard.createFrom;
-const $$createType2 = $models.Info.createFrom;
-const $$createType3 = $Create.Array($$createType0);
-const $$createType4 = books$0.Series.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = books$0.SearchResults.createFrom;
+const $$createType2 = $models.BookReadingChoices.createFrom;
+const $$createType3 = $models.Info.createFrom;
+const $$createType4 = $Create.Array($$createType0);
+const $$createType5 = books$0.Series.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = books$0.SearchResults.createFrom;

@@ -4,7 +4,7 @@ A local multimedia library and personal activity journal for **Windows x64**. Yo
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release:** novel-level tracking, RanobeDB catalog integration with safe Hardcover supplementation, compact reading dashboards, and English public documentation. See the [release notes](docs/releases/novel-tracking-and-ranobedb.md) for changes since v0.1.7.
+**This release: Layouts v2**, with redesigned reading portals, profiles, and lists, plus rereading history, ratings, and local classification filters. See the [release notes](docs/releases/layouts-v2.md) for changes since v0.1.10.
 
 Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. The application currently uses a Spanish interface. Public documentation is maintained in English, with a short Spanish guide reviewed when preparing PRs to `main`.
 
@@ -15,7 +15,10 @@ Trove is a personal project, publicly available for anyone who finds it useful o
 - Manual or catalog-based entry creation, linking to existing records, and saved bibliographic metadata that does not replace personal notes or reading history.
 - **Light novels:** one library entry per novel, independent volumes, editable progress, and unified local/RanobeDB search. A shared detail page supports catalog linking, persistent volume galleries, publication selection, author navigation, and saved metadata. Hardcover supplements verified publications by ISBN; Open Library is not used for novels.
 - Completed-volume counts are separate from printed labels such as `6.5` or parts. Quick progress controls preserve reading dates, and starting/finishing volumes remains explicit.
-- A compact novel dashboard provides library/status access, current reads, up-next covers, and the latest five volume completions with known dates. List rows include cover thumbnails.
+- **Layouts v2:** annual reading activity, completion rates, personal rating breakdowns, highlights, and all-time favorite covers for both libraries. The Books portal also shows most-read authors and reading languages.
+- Book and volume reading histories, with individual rereads and multi-volume novel reread journeys that preserve earlier progress.
+- Personal ratings from 1 to 10 in quarter-point steps. Novels can use a manual rating or average their rated volumes; catalog ratings are displayed separately.
+- Editable genres and tags, local classification filters, sortable list columns, and cover thumbnails in both libraries. Novel profiles keep the cover, quick controls, and volume gallery outside the tabbed detail panels.
 - Reading dashboards, notes, favorites, ownership, and quick status changes. Selecting a status when adding a book creates the entry directly.
 - Provider health information, manual diagnostics, and automatic pauses after failures or rate limits.
 - Catalog pages load progressively, with skeletons and short-lived request reuse instead of downloading every volume's details. The key panel highlights missing setup and links to Hardcover's official key page.
@@ -78,6 +81,11 @@ English documentation is the day-to-day source of truth. Update the short [Spani
 | Verifiable behavior | [Contracts and testing](docs/testing.md) |
 | Publication and artifacts | [Releases](docs/releases/README.md) |
 | Privacy boundaries | [Security](docs/security.md) |
+| Where metadata comes from | [Catalog metadata](docs/metadata.md) |
+
+## Acknowledgments
+
+Thank you to the teams and communities behind [Hardcover](https://hardcover.app/), [RanobeDB](https://ranobedb.org/), and [Open Library](https://openlibrary.org/) for building and maintaining the catalogs Trove can draw from. If you find their work useful and can support it, visit their sites to learn how to contribute or help sustain their projects.
 
 ## License
 

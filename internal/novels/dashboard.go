@@ -2,6 +2,8 @@ package novels
 
 import (
 	"context"
+	"errors"
+	"github.com/Santiparra/Trove/internal/books"
 	"github.com/Santiparra/Trove/internal/novelcatalog"
 	"sort"
 	"strconv"
@@ -32,11 +34,13 @@ type FinishedVolume struct {
 	FinishedOn string `json:"finishedOn"`
 }
 type Dashboard struct {
-	Total   int              `json:"total"`
-	Counts  []StatusCount    `json:"counts"`
-	Reading []PortalEntry    `json:"reading"`
-	UpNext  []PortalEntry    `json:"upNext"`
-	Recent  []FinishedVolume `json:"recent"`
+	Total     int                   `json:"total"`
+	Counts    []StatusCount         `json:"counts"`
+	Reading   []PortalEntry         `json:"reading"`
+	UpNext    []PortalEntry         `json:"upNext"`
+	Recent    []FinishedVolume      `json:"recent"`
+	Annual    []ReadingYear         `json:"annual"`
+	Favorites []books.FavoriteCover `json:"favorites"`
 }
 
 func (n Novel) Label(number int) string {
@@ -86,7 +90,8 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 	if err != nil {
 		return Dashboard{}, err
 	}
-	d := Dashboard{Total: len(items), Counts: []StatusCount{}, Reading: []PortalEntry{}, UpNext: []PortalEntry{}, Recent: []FinishedVolume{}}
+	today := s.today()
+	d := Dashboard{Total: len(items), Counts: []StatusCount{}, Reading: []PortalEntry{}, UpNext: []PortalEntry{}, Recent: []FinishedVolume{}, Annual: annualReading(items, today), Favorites: []books.FavoriteCover{}}
 	counts := map[string]int{}
 	sort.SliceStable(items, func(i, j int) bool {
 		a, b := items[i], items[j]
@@ -103,17 +108,38 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 		number := n.NextNumber()
 		if number == 0 && n.Completed != nil {
 			number = *n.Completed
+			if r := n.Run(); r != nil && r.Completed > 0 {
+				for _, v := range n.Volumes {
+					if v.ID == r.VolumeIDs[r.Completed-1] {
+						number = v.Number
+						break
+					}
+				}
+			}
 		}
-		entry := PortalEntry{ID: n.ID, Title: n.Title, Authors: n.Authors, Status: n.Status, Completed: n.Completed, Total: n.Total, Number: number, Label: n.Label(number), CoverURL: n.Cover(number)}
-		if n.Status == "reading" && len(d.Reading) < 4 {
+		entry := PortalEntry{ID: n.ID, Title: n.Title, Authors: n.Authors, Status: n.Status, Completed: n.Completed, Total: n.ProgressTotal(), Number: number, Label: n.Label(number), CoverURL: n.Cover(number)}
+		if n.Favorite {
+			cover := n.Cover(1)
+			if n.Catalog != nil && n.Catalog.CoverURL != "" {
+				cover = n.Catalog.CoverURL
+			}
+			d.Favorites = append(d.Favorites, books.FavoriteCover{ID: n.ID, Title: n.Title, CoverURL: cover})
+		}
+		if n.Status == "reading" && len(d.Reading) < 5 {
 			d.Reading = append(d.Reading, entry)
 		}
 		if n.Status == "up-next" && len(d.UpNext) < 5 {
 			d.UpNext = append(d.UpNext, entry)
 		}
 		for _, v := range n.Volumes {
-			if v.Cycle.Status == "read" && v.Cycle.FinishedOn != "" {
-				d.Recent = append(d.Recent, FinishedVolume{NovelID: n.ID, NovelTitle: n.Title, Number: v.Number, Label: n.Label(v.Number), Title: v.Title, CoverURL: n.Cover(v.Number), FinishedOn: v.Cycle.FinishedOn})
+			latest := ""
+			volumeReadings(v, func(c books.Cycle) {
+				if c.Status == "read" && c.FinishedOn <= today && c.FinishedOn > latest {
+					latest = c.FinishedOn
+				}
+			})
+			if latest != "" {
+				d.Recent = append(d.Recent, FinishedVolume{NovelID: n.ID, NovelTitle: n.Title, Number: v.Number, Label: n.Label(v.Number), Title: v.Title, CoverURL: n.Cover(v.Number), FinishedOn: latest})
 			}
 		}
 	}
@@ -142,11 +168,14 @@ func (s *Service) SetCompleted(ctx context.Context, id string, completed int, ma
 	if err != nil {
 		return Novel{}, err
 	}
+	if n.ActiveVolumeID != "" {
+		return Novel{}, errors.New("terminá la relectura individual antes de ajustar el progreso general")
+	}
 	n.Completed = &completed
-	if n.Status == "read" && n.Total != nil && completed < *n.Total {
+	if n.Status == "read" && n.ProgressTotal() != nil && completed < *n.ProgressTotal() {
 		n.Status = "up-next"
 	}
-	if markRead && n.Total != nil && completed == *n.Total {
+	if markRead && n.ProgressTotal() != nil && completed == *n.ProgressTotal() {
 		n.Status = "read"
 	}
 	if err = reconcile(&n); err != nil {

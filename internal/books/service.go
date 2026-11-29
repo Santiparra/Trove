@@ -45,7 +45,14 @@ func (s *Service) ForMedium(medium string) (*Service, error) {
 }
 
 func (s *Service) List(ctx context.Context, query string) ([]Book, error) {
-	return s.repository.List(ctx, query, s.medium)
+	items, err := s.repository.List(ctx, query, s.medium)
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		items[i] = withClassification(items[i])
+	}
+	return items, nil
 }
 func (s *Service) Get(ctx context.Context, id string) (Book, error) {
 	b, err := s.repository.Get(ctx, id)
@@ -55,7 +62,7 @@ func (s *Service) Get(ctx context.Context, id string) (Book, error) {
 	if b.Medium != s.medium {
 		return Book{}, ErrNotFound
 	}
-	return b, nil
+	return withClassification(b), nil
 }
 func (s *Service) ListSeries(ctx context.Context) ([]Series, error) {
 	return s.repository.ListSeries(ctx, s.medium)
@@ -88,6 +95,9 @@ func (s *Service) ChangeStatus(ctx context.Context, id, status string) (Book, er
 	b, err := s.Get(ctx, id)
 	if err != nil {
 		return Book{}, err
+	}
+	if b.Cycle.Status == "read" && status == "reading" {
+		return s.Reread(ctx, id)
 	}
 	cycle, err := b.Cycle.Transition(status, s.today(), false, false)
 	if err != nil {
@@ -193,6 +203,9 @@ func (s *Service) save(ctx context.Context, input Input, snapshot *catalog.Snaps
 		}
 	}
 	book.Title, book.Authors, book.AddedOn, book.Notes = in.Title, in.Authors, in.AddedOn, in.Notes
+	if in.ID != "" && book.Cycle.Edition == nil {
+		book.Cycle.Edition = book.Edition.ReadingEdition()
+	}
 	book.Favorite, book.Edition.Owned = in.Favorite, in.Owned
 	book.Edition.Language, book.Edition.Format, book.Edition.Identifier = in.Language, in.Format, in.Identifier
 	retained := []catalog.Identifier{}
@@ -206,14 +219,32 @@ func (s *Service) save(ctx context.Context, input Input, snapshot *catalog.Snaps
 		book.Edition.Catalog = snapshot
 		book.Edition.Identifiers = catalog.MergeIdentifiers(book.Edition.Identifiers, snapshot.Identifiers)
 	}
+	if book.Cycle.Status == "read" && in.Status == "reading" {
+		if book.Cycle.Edition == nil {
+			book.Cycle.Edition = book.Edition.ReadingEdition()
+		}
+		book.History = append(book.History, book.Cycle)
+		book.Cycle = Cycle{ID: s.newID(), Edition: book.Edition.ReadingEdition()}
+		// Dates shown by the general editor belong to the previous reading.
+		if !in.StartedOnEdited {
+			in.StartedOn = ""
+		}
+		if !in.FinishedOnEdited {
+			in.FinishedOn = ""
+		}
+	}
 	book.Cycle.StartedOn, book.Cycle.FinishedOn = in.StartedOn, in.FinishedOn
 	book.Cycle, err = book.Cycle.Transition(in.Status, s.today(), in.StartedOnEdited, in.FinishedOnEdited)
 	if err != nil {
 		return Book{}, err
 	}
+	if book.Cycle.Edition == nil {
+		book.Cycle.Edition = book.Edition.ReadingEdition()
+	}
 	book.Series = nil
 	if in.SeriesName != "" {
 		book.Series = &Series{Name: in.SeriesName, Position: in.SeriesPosition, Medium: s.medium}
 	}
-	return s.repository.Save(ctx, book)
+	book, err = s.repository.Save(ctx, book)
+	return withClassification(book), err
 }

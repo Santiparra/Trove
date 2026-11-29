@@ -29,6 +29,27 @@ it("mide desbordamiento real y actualiza Leer más al cambiar el espacio", () =>
       .getAttribute("aria-expanded"),
   ).toBe("true");
 });
+it("permite ampliar una sinopsis de cinco líneas en el resumen de novela", () => {
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(120);
+  const { rerender } = render(
+    <DescriptionText text="Sinopsis de cinco líneas" />,
+  );
+  expect(screen.queryByRole("button", { name: "Leer más" })).toBeNull();
+
+  rerender(<DescriptionText text="Sinopsis de cinco líneas" lines={4} />);
+  fireEvent.click(screen.getByRole("button", { name: "Leer más" }));
+  expect(
+    screen
+      .getByRole("button", { name: "Leer menos" })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Leer menos" }));
+  expect(
+    screen
+      .getByRole("button", { name: "Leer más" })
+      .getAttribute("aria-expanded"),
+  ).toBe("false");
+});
 it("resalta URLs web y permite abrir o copiar sin seleccionar texto", async () => {
   render(
     <DescriptionText text="Source: https://example.com/book. javascript:alert(1)" />,

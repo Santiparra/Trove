@@ -8,7 +8,7 @@
 .compact-management .management-group {
   min-width: 0;
   gap: 6px;
-  text-align: center;
+  text-align: left;
 }
 .compact-management .management-group + .management-group {
   padding-top: 9px;
@@ -16,6 +16,7 @@
 }
 .compact-management .management-group > h3 {
   font-size: 9px;
+  text-align: left;
 }
 .compact-management .profile-management button,
 .compact-management .profile-management select {
@@ -29,8 +30,8 @@
   overflow-wrap: anywhere;
   word-break: normal;
   line-height: 1.35;
-  text-align: center;
-  justify-content: center;
+  text-align: left;
+  justify-content: flex-start;
 }
 .compact-management
   .management-group
@@ -38,10 +39,10 @@
 .compact-management .management-group > button.primary {
   padding: 7px 8px;
   font-size: 11px;
-  text-align: center;
+  text-align: left;
 }
 .compact-management .novel-progress-control {
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
 }
 .compact-management .novel-progress {
@@ -57,7 +58,34 @@
   font-size: 10px;
   line-height: 1.4;
 }
-.novel-record-buttons,
+.compact-management .novel-personal-rating-row {
+  width: 100%;
+  min-width: 0;
+  padding-top: 3px;
+}
+.compact-management .novel-personal-rating-row .rating-select {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: 3px;
+  width: 100%;
+}
+.compact-management .novel-personal-rating-row .rating-star {
+  font-size: 13px;
+}
+.compact-management .novel-personal-rating-row .rating-select select,
+.compact-management .novel-personal-rating-row .rating-auto-value {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 30px;
+  padding: 4px;
+  font-size: 10px;
+}
+.novel-record-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
 .novel-volume-buttons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -70,14 +98,14 @@
   border-radius: 5px;
   background: #202824;
   color: #bdc9c3;
-  padding: 7px 5px;
+  padding: 7px 8px;
   font-size: 10px;
   min-height: 28px;
 }
 .compact-management .novel-record-buttons > .flag-button {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 .compact-management .novel-record-buttons > .flag-button.is-active {
   color: #c2e8c7;
@@ -409,6 +437,167 @@
   gap: 18px 14px;
   margin: 20px 0;
 }
+.novel-profile-heading {
+  margin: 0.55rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.novel-profile-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.novel-profile-heading .profile-rating-stack {
+  flex: 0 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.novel-profile-heading .external-rating.is-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-color: #42594f;
+  background: #1b2925;
+}
+.novel-profile-heading .external-rating.is-badge strong {
+  font-size: 1.15rem;
+}
+.novel-profile-heading .external-rating.is-secondary strong {
+  font-size: 1rem;
+}
+.novel-profile-heading h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+}
+.novel-profile-heading p {
+  margin: 0.25rem 0 0;
+}
+.tabbed-novel-profile .book-profile-grid {
+  grid-template-columns: minmax(140px, 190px) minmax(0, 1fr) 220px;
+  gap: 16px;
+  padding: 12px 0;
+}
+.tabbed-novel-profile .profile-cover .cover-photo,
+.tabbed-novel-profile .profile-cover .cover-placeholder {
+  max-height: 285px;
+  min-height: 0;
+}
+.novel-profile-tabs {
+  min-width: 0;
+  border: 1px solid #303d38;
+  border-radius: 8px;
+  background: #171e23;
+}
+.novel-profile-tabs [role="tablist"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 4px;
+  border-bottom: 1px solid #303d38;
+}
+.novel-profile-tabs [role="tab"] {
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: transparent;
+  color: #b6c9bf;
+  font-size: 0.76rem;
+}
+.novel-profile-tabs [role="tab"][aria-selected="true"] {
+  background: #2e493e;
+  color: #ebfff2;
+}
+.novel-profile-tabs [role="tab"]:focus-visible {
+  outline: 2px solid #a7d9bf;
+  outline-offset: -2px;
+}
+.novel-profile-tabs [role="tabpanel"] {
+  max-height: clamp(275px, 39vh, 430px);
+  overflow: auto;
+  padding: 10px 12px;
+}
+.novel-profile-tabs [role="tabpanel"][hidden] {
+  display: none;
+}
+.novel-profile-tabs [role="tabpanel"]:nth-child(2) {
+  max-height: none;
+  overflow: visible;
+}
+.novel-profile-tabs .hero-author {
+  margin: 0 0 8px;
+}
+.novel-profile-tabs .profile-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 8px 0;
+}
+.novel-profile-tabs .profile-fact {
+  display: block;
+  padding-left: 8px;
+  border-left: 2px solid #384941;
+  min-width: 0;
+}
+.novel-profile-tabs .profile-classification-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+  gap: 8px 16px;
+  margin: 10px 0;
+}
+.novel-profile-tabs .portal-card {
+  margin: 0;
+  padding: 10px;
+}
+.novel-profile-tabs .metadata-actions {
+  margin: 0 0 0.65rem;
+  padding-bottom: 0.65rem;
+}
+.novel-profile-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.tabbed-novel-profile .volume-cover-gallery {
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(60px, 5.6vw, 84px);
+  grid-template-columns: none;
+  overflow-x: auto;
+  padding: 4px;
+  gap: 8px;
+  margin: 8px 0;
+}
+.tabbed-novel-profile .volume-cover-label {
+  overflow-wrap: anywhere;
+}
+.volume-following-label {
+  display: block;
+  color: #a9d6c0;
+  font-size: 9px;
+}
+@media (min-width: 1200px) {
+  .novel-portal {
+    grid-template-columns: minmax(180px, 0.55fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "library reading next" "library recent recent";
+  }
+}
+@media (max-width: 1050px) {
+  .tabbed-novel-profile .book-profile-grid {
+    grid-template-columns: minmax(95px, 145px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 750px) {
+  .tabbed-novel-profile .book-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tabbed-novel-profile .profile-cover {
+    width: min(145px, 100%);
+  }
+  .novel-profile-tabs [role="tabpanel"] {
+    max-height: none;
+  }
+}
 .volume-cover-item {
   display: grid;
   gap: 8px;
@@ -512,25 +701,6 @@
     grid-template-areas: "library" "reading" "next" "recent";
   }
 }
-.novel-workspace .status-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
-}
-.novel-workspace .status-tabs button {
-  background: #1b2723;
-  color: #b4c7bc;
-  border: 1px solid #34453c;
-  border-radius: 6px;
-  padding: 9px 13px;
-  font-size: 12px;
-}
-.novel-workspace .status-tabs button.active {
-  background: #344d36;
-  color: #dfecd9;
-  border-color: #6f8a62;
-}
 .novel-library-card {
   display: flex;
   align-items: center;
@@ -628,5 +798,121 @@
   .novel-library-card {
     gap: 12px;
     padding: 14px;
+  }
+}
+.novel-list-table-wrap {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.novel-list-table {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.novel-list-table th,
+.novel-list-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid #303d38;
+}
+.novel-list-table th {
+  background: #1b2723;
+}
+.novel-list-table th button {
+  padding: 4px 0;
+  text-align: left;
+}
+.novel-list-table td small {
+  display: block;
+  color: #a9bcb1;
+  margin-top: 3px;
+}
+.novel-list-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  text-align: left;
+}
+.novel-list-title .novel-list-cover {
+  display: block;
+  width: 32px;
+  flex: 0 0 32px;
+}
+.novel-list-title .cover-photo,
+.novel-list-title .cover-placeholder {
+  min-height: 0;
+}
+.novel-portal.novel-portal-annual-layout {
+  grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2.5fr) minmax(
+      205px,
+      1fr
+    );
+  grid-template-areas: "library annual shelves" "favorites favorites favorites";
+}
+.novel-annual {
+  grid-area: annual;
+}
+.novel-annual .card-heading {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.novel-annual .card-heading select {
+  width: auto;
+}
+.novel-rating-breakdown {
+  grid-column: 1 / -1;
+}
+.novel-portal-shelves {
+  grid-area: shelves;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.novel-portal-shelves .novel-cover-row {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.novel-portal-shelves .novel-cover-row :is(.cover-photo, .cover-placeholder),
+.novel-portal .book-favorite-cover .cover-placeholder {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  overflow: hidden;
+}
+.novel-portal .book-favorites {
+  grid-area: favorites;
+}
+.novel-portal .book-favorite-cover .cover-placeholder {
+  padding: 4px;
+  gap: 4px;
+}
+@media (max-width: 1200px) {
+  .novel-portal.novel-portal-annual-layout {
+    grid-template-columns: minmax(165px, 1fr) minmax(0, 2.8fr);
+    grid-template-areas: "library annual" "shelves shelves" "favorites favorites";
+  }
+  .novel-portal-shelves {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .novel-portal-shelves .novel-cover-row {
+    grid-template-columns: repeat(5, minmax(0, 60px));
+  }
+}
+@media (max-width: 800px) {
+  .novel-portal.novel-portal-annual-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "library" "annual" "shelves" "favorites";
+  }
+  .novel-annual-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .novel-portal-shelves {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

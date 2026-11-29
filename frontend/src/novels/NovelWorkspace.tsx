@@ -12,6 +12,19 @@ import type {
   NovelPreview,
 } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
 import BookProfile from "../books/BookProfile";
+import ReadingHistory from "../books/ReadingHistory";
+import ClassificationEditor from "../catalog/ClassificationEditor";
+import ClassificationFilters, {
+  emptyTerms,
+  hasTerms,
+  type TermFilters,
+} from "../catalog/ClassificationFilters";
+import { orderNovels, type NovelOrder, type NovelColumn } from "./listOrder";
+import type { ProfileTab } from "../components/ProfileTabs";
+import RatingEditor, {
+  ExternalRating,
+  ratingLabel,
+} from "../books/RatingEditor";
 import { dateLabel, errorMessage } from "../books/presentation";
 import NovelEditor from "./NovelEditor";
 import VolumeEditor from "./VolumeEditor";
@@ -37,9 +50,33 @@ import {
 } from "../../bindings/github.com/Santiparra/Trove/internal/novelcatalog/models";
 
 function progress(n: Novel) {
-  return `${n.completed ?? "?"}/${n.total ?? "?"}`;
+  return `${n.completed ?? "?"}/${progressTotal(n) ?? "?"}`;
+}
+function currentRun(n: Novel) {
+  return n.readings?.find((r) => r.id === n.activeRunID);
+}
+function progressTotal(n: Novel) {
+  return currentRun(n)?.volumeIDs.length ?? n.total;
+}
+function lastNumber(n: Novel) {
+  const run = currentRun(n);
+  if (run)
+    return (
+      n.volumes.find(
+        (v) => v.id === run.volumeIDs[Math.max(0, (n.completed || 0) - 1)],
+      )?.number || 0
+    );
+  return n.completed || 0;
 }
 function nextNumber(n: Novel) {
+  if (n.activeVolumeID)
+    return n.volumes.find((v) => v.id === n.activeVolumeID)?.number || 0;
+  const run = currentRun(n);
+  if (run)
+    return n.status === "read" || n.completed == null
+      ? 0
+      : n.volumes.find((v) => v.id === run.volumeIDs[n.completed!])?.number ||
+          0;
   return n.completed == null ||
     n.status === "read" ||
     (n.total != null && n.completed >= n.total)
@@ -79,6 +116,13 @@ export default function NovelWorkspace({
   const [selected, setSelected] = useState<Novel | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const [terms, setTerms] = useState<TermFilters>(emptyTerms);
+  const [availableTerms, setAvailableTerms] = useState<TermFilters>(emptyTerms);
+  const [order, setOrder] = useState<NovelOrder>({
+    column: "title",
+    direction: "ascending",
+  });
+  const filtering = hasTerms(terms);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -89,6 +133,13 @@ export default function NovelWorkspace({
     number: number;
   } | null>(null);
   const [notes, setNotes] = useState("");
+  const [readingDirty, setReadingDirty] = useState(false);
+  const [runDirty, setRunDirty] = useState(false);
+  const [classificationDirty, setClassificationDirty] = useState(false);
+  const [volumeClassificationDirty, setVolumeClassificationDirty] =
+    useState(false);
+  const [historyRevision, setHistoryRevision] = useState(0);
+  const [rereadSelection, setRereadSelection] = useState<string[] | null>(null);
   const [all, setAll] = useState(false);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [portalError, setPortalError] = useState("");
@@ -134,7 +185,7 @@ export default function NovelWorkspace({
   const shownNumber = selected
     ? (viewedNumber ??
       (nextNumber(selected) ||
-        selected.completed ||
+        lastNumber(selected) ||
         selected.volumes[selected.volumes.length - 1]?.number ||
         0))
     : 0;
@@ -149,6 +200,7 @@ export default function NovelWorkspace({
       editing ||
       volumeEdit ||
       localOnly ||
+      filtering ||
       query.trim().length < 2 ||
       status
     )
@@ -180,6 +232,7 @@ export default function NovelWorkspace({
     editing,
     volumeEdit,
     localOnly,
+    filtering,
     revision,
   ]);
   useEffect(() => {
@@ -225,7 +278,13 @@ export default function NovelWorkspace({
     setError("");
     const timer = setTimeout(
       () => {
-        Novels.List(query, status)
+        (filtering
+          ? Novels.FilterNovels(query, terms).then(({ items, available }) => {
+              if (active) setAvailableTerms(available);
+              return items;
+            })
+          : Novels.List(query, status)
+        )
           .then((value) => {
             if (active) setItems(value);
           })
@@ -242,31 +301,63 @@ export default function NovelWorkspace({
       active = false;
       clearTimeout(timer);
     };
-  }, [query, status, revision]);
+  }, [query, status, terms, revision]);
   useEffect(
     () => setNotes(selected?.notes || ""),
     [selected?.id, selected?.notes],
   );
   useEffect(() => {
     if (!editing && !volumeEdit)
-      onDirty(!!selected && notes !== selected.notes);
-  }, [notes, selected?.notes, selected?.id, editing, volumeEdit, onDirty]);
+      onDirty(
+        (!!selected && notes !== selected.notes) ||
+          readingDirty ||
+          runDirty ||
+          classificationDirty ||
+          volumeClassificationDirty,
+      );
+  }, [
+    notes,
+    selected?.notes,
+    selected?.id,
+    editing,
+    volumeEdit,
+    readingDirty,
+    runDirty,
+    selected,
+    classificationDirty,
+    volumeClassificationDirty,
+    onDirty,
+  ]);
   function leave(action: () => void) {
     if (busy || !canLeave()) return;
+    if (
+      readingDirty ||
+      runDirty ||
+      classificationDirty ||
+      volumeClassificationDirty
+    ) {
+      setHistoryRevision((v) => v + 1);
+      setReadingDirty(false);
+      setRunDirty(false);
+      setClassificationDirty(false);
+      setVolumeClassificationDirty(false);
+    }
     onDirty(false);
     setNotes(selected?.notes || "");
     setError("");
     action();
   }
   async function action(operation: () => PromiseLike<void>) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     onBusy(true);
     setError("");
     try {
       await operation();
+      return true;
     } catch (reason) {
       setError(errorMessage(reason));
+      return false;
     } finally {
       setBusy(false);
       onBusy(false);
@@ -274,6 +365,7 @@ export default function NovelWorkspace({
   }
   function commit(n: Novel, message: string, showCurrent = false) {
     setSelected(n);
+    setRereadSelection(null);
     if (showCurrent) setViewedNumber(null);
     setEditing(false);
     setVolumeEdit(null);
@@ -305,6 +397,7 @@ export default function NovelWorkspace({
   }
   function list(statusValue: string) {
     leave(() => {
+      setTerms(emptyTerms);
       setAll(true);
       setStatus(statusValue);
       setQuery("");
@@ -333,6 +426,7 @@ export default function NovelWorkspace({
   }
   function search(value: string) {
     leave(() => {
+      setTerms(emptyTerms);
       setAuthorID(
         selected?.catalog?.authors.find((author) => author.name === value)
           ?.id || "",
@@ -347,6 +441,27 @@ export default function NovelWorkspace({
       setSearchText(value);
       setPage(1);
       setStatus("");
+      setAll(true);
+    });
+  }
+  function filterNovelTerm(kind: keyof TermFilters, name: string) {
+    leave(() => {
+      if (!filtering) {
+        setQuery("");
+        setSearchText("");
+      }
+      setTerms((current) => ({
+        ...current,
+        [kind]: current[kind].includes(name)
+          ? current[kind]
+          : [...current[kind], name],
+      }));
+      setSelected(null);
+      setViewedNumber(null);
+      setLinking(false);
+      setAuthorID("");
+      setStatus("");
+      setPage(1);
       setAll(true);
     });
   }
@@ -517,6 +632,12 @@ export default function NovelWorkspace({
       />
     );
   if (selected) {
+    const run = currentRun(selected);
+    const rereadable = selected.volumes.filter(
+      (v) =>
+        v.cycle.status === "read" ||
+        v.history?.some((c) => c.status === "read"),
+    );
     const next = nextNumber(selected);
     const shown = shownNumber;
     const current = selected.volumes.find((volume) => volume.number === shown);
@@ -558,298 +679,699 @@ export default function NovelWorkspace({
       addedOn: selected.addedOn,
       favorite: selected.favorite,
     };
-    return (
-      <>
-        <BookProfile
-          sourcesBeforeChildren
-          compactManagement
-          loading={metadataLoading}
-          metadataActions={
-            <section
-              className="metadata-actions"
-              aria-label="Gestión de metadata"
-            >
-              <h3>Catálogo y metadata</h3>
-              <div className="catalog-actions">
-                {selected.catalog ? (
-                  <>
-                    <button
-                      className="secondary"
-                      disabled={busy || localOnly || metadataLoading}
-                      onClick={() =>
-                        void action(async () => {
-                          const updated = await Novels.RefreshCatalog(
-                            selected.id,
-                            shown || 0,
-                            true,
-                          );
-                          setMetadataError("");
-                          commit(updated, "Metadata de novela actualizada.");
-                        })
-                      }
-                    >
-                      Refrescar catálogo
-                    </button>
-                    <button
-                      className="quiet danger-text"
-                      disabled={busy}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "¿Quitar el vínculo y sus snapshots? Se conservan progreso, fechas y datos personales.",
-                          )
-                        )
-                          void action(async () =>
-                            commit(
-                              await Novels.UnlinkCatalog(selected.id),
-                              "Catálogo desvinculado.",
-                            ),
-                          );
-                      }}
-                    >
-                      Desvincular catálogo
-                    </button>
-                  </>
-                ) : (
+    const renderProfile = (panels: ProfileTab[], after: React.ReactNode) => (
+      <BookProfile
+        profileTabs={{ key: selected.id, panels, after }}
+        classification={
+          <div className="profile-classification-grid">
+            <ClassificationEditor
+              compact
+              key={`${selected.id}-classification-${historyRevision}`}
+              title="Clasificación de novela"
+              onFilter={filterNovelTerm}
+              manual={selected.classification}
+              effective={selected.effectiveClassification}
+              busy={busy}
+              onDirty={setClassificationDirty}
+              onSave={(input) =>
+                action(async () =>
+                  commit(
+                    await Novels.SetClassification(selected.id, "", input),
+                    "Clasificación de novela guardada.",
+                  ),
+                )
+              }
+            />
+            {current && (
+              <ClassificationEditor
+                compact
+                key={`${current.id}-classification-${historyRevision}`}
+                title={`Clasificación del volumen ${shownLabel}`}
+                manual={current.classification}
+                effective={current.effectiveClassification}
+                busy={busy}
+                onDirty={setVolumeClassificationDirty}
+                onSave={(input) =>
+                  action(async () =>
+                    commit(
+                      await Novels.SetClassification(
+                        selected.id,
+                        current.id,
+                        input,
+                      ),
+                      "Clasificación del volumen guardada.",
+                    ),
+                  )
+                }
+              />
+            )}
+          </div>
+        }
+        metadataLast
+        beforeBody={
+          !!current?.catalog?.warnings.length && (
+            <ul className="catalog-warnings">
+              {current.catalog.warnings.map((warning, index) => (
+                <li key={index}>{warning}</li>
+              ))}
+            </ul>
+          )
+        }
+        compactManagement
+        ratingBadge={
+          selected.catalog || current?.catalog ? (
+            <div className="profile-rating-stack">
+              {selected.catalog && (
+                <ExternalRating
+                  rating={selected.catalog.rating}
+                  provider="RanobeDB · novela"
+                />
+              )}
+              {current?.catalog && (
+                <ExternalRating
+                  secondary
+                  caption={`Vol. ${shownLabel}`}
+                  rating={current.catalog.rating}
+                  provider={`RanobeDB · volumen ${shownLabel}`}
+                />
+              )}
+            </div>
+          ) : null
+        }
+        loading={metadataLoading}
+        metadataActions={
+          <section
+            className="metadata-actions"
+            aria-label="Gestión de metadata"
+          >
+            <h3>Catálogo y metadata</h3>
+            <div className="catalog-actions">
+              {selected.catalog && (
+                <button
+                  className="secondary"
+                  disabled={busy || localOnly}
+                  onClick={choosePublication}
+                >
+                  Elegir volumen o publicación
+                </button>
+              )}
+              {selected.catalog ? (
+                <>
                   <button
                     className="secondary"
-                    disabled={busy || localOnly}
+                    disabled={busy || localOnly || metadataLoading}
                     onClick={() =>
-                      leave(() => {
-                        setLinkQuery(selected.title);
-                        setLinking((value) => !value);
+                      void action(async () => {
+                        const updated = await Novels.RefreshCatalog(
+                          selected.id,
+                          shown || 0,
+                          true,
+                        );
+                        setMetadataError("");
+                        commit(updated, "Metadata de novela actualizada.");
                       })
                     }
                   >
-                    Vincular catálogo
+                    Refrescar metadata
                   </button>
-                )}
-              </div>
-            </section>
-          }
-          book={book}
-          ariaLabel="Detalle de novela"
-          subtitle={`${progress(selected)} volúmenes completados${shown ? ` · Volumen ${shownLabel}${current?.title || current?.catalog?.title ? `: ${current?.title || current?.catalog?.title}` : ""}` : ""}`}
-          description={
-            current?.description ||
-            current?.catalog?.description ||
-            selected.catalog?.description
-          }
-          coverURL={current?.catalog?.coverURL}
-          editionInfo={current?.catalog || undefined}
-          formatLabel={
-            current?.catalog?.releaseFormat === "print" &&
-            current?.edition.format === "other"
-              ? "Impreso"
-              : undefined
-          }
-          sourceDetails={
-            current?.catalog ? (
-              <PublicationSources publication={current.catalog} />
-            ) : undefined
-          }
-          busy={busy}
-          onBack={() =>
-            leave(() => {
-              setSelected(null);
-              setViewedNumber(null);
-              setLinking(false);
-            })
-          }
-          onSearch={search}
-          management={
-            <>
-              <section
-                className="management-group novel-tracking-actions"
-                aria-label="Seguimiento de novela"
-              >
-                <h3>Seguimiento</h3>
-                <select
-                  className="novel-status-select"
-                  style={{
-                    color: novelColors[selected.status],
-                    borderColor: novelColors[selected.status],
-                  }}
-                  aria-label={`Estado de ${selected.title}`}
-                  value={selected.status}
-                  disabled={busy}
-                  onChange={(event) =>
-                    void action(async () =>
-                      commit(
-                        await Novels.ChangeStatus(
-                          selected.id,
-                          event.target.value,
-                        ),
-                        "Estado de la novela actualizado.",
-                      ),
-                    )
-                  }
-                >
-                  {info.statuses.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.value === "read" ? "Leída" : option.label}
-                    </option>
-                  ))}
-                </select>
-                <div
-                  className="novel-progress-control"
-                  role="group"
-                  aria-label={`Progreso: ${progress(selected)}`}
-                >
-                  <strong className="novel-progress">
-                    {selected.completed ?? "?"}
-                  </strong>
-                  <span className="novel-progress-arrows">
-                    <button
-                      aria-label="Aumentar volúmenes completados"
-                      title="Aumentar progreso sin cambiar fechas"
-                      disabled={
-                        busy ||
-                        selected.completed == null ||
-                        (selected.total != null &&
-                          selected.completed >= selected.total)
-                      }
-                      onClick={() => adjustProgress(selected.completed! + 1)}
-                    >
-                      ▴
-                    </button>
-                    <button
-                      aria-label="Reducir volúmenes completados"
-                      title="Reducir progreso sin cambiar fechas"
-                      disabled={
-                        busy ||
-                        selected.completed == null ||
-                        selected.completed <= 0
-                      }
-                      onClick={() => adjustProgress(selected.completed! - 1)}
-                    >
-                      ▾
-                    </button>
-                  </span>
-                  <strong className="novel-progress">
-                    /{selected.total ?? "?"}
-                  </strong>
-                </div>
-                <span className="management-hint">Volúmenes completados</span>
-                {viewedNumber != null && !!next && viewedNumber !== next && (
                   <button
-                    className="quiet"
+                    className="quiet danger-text"
                     disabled={busy}
-                    onClick={() => setViewedNumber(null)}
-                  >
-                    Volver al volumen actual {nextLabel}
-                  </button>
-                )}
-                {selected.total != null &&
-                  selected.completed === selected.total &&
-                  selected.status !== "read" && (
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() =>
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "¿Quitar el vínculo y sus snapshots? Se conservan progreso, fechas y datos personales.",
+                        )
+                      )
                         void action(async () =>
                           commit(
-                            await Novels.ChangeStatus(selected.id, "read"),
-                            "Novela marcada como leída.",
+                            await Novels.UnlinkCatalog(selected.id),
+                            "Catálogo desvinculado.",
                           ),
-                        )
-                      }
-                    >
-                      Marcar novela como leída
-                    </button>
-                  )}
-                <button
-                  className="primary"
-                  disabled={
-                    busy ||
-                    !next ||
-                    (selected.status === "reading" &&
-                      current?.cycle.status === "reading")
-                  }
-                  onClick={() =>
-                    void action(async () =>
-                      commit(
-                        await Novels.StartVolume(selected.id),
-                        `Volumen ${next} iniciado.`,
-                        true,
-                      ),
-                    )
-                  }
-                >
-                  Empezar volumen{next ? ` ${nextLabel}` : ""}
-                </button>
+                        );
+                    }}
+                  >
+                    Desvincular catálogo
+                  </button>
+                </>
+              ) : (
                 <button
                   className="secondary"
-                  disabled={busy || !next}
+                  disabled={busy || localOnly}
+                  onClick={() =>
+                    leave(() => {
+                      setLinkQuery(selected.title);
+                      setLinking((value) => !value);
+                    })
+                  }
+                >
+                  Vincular catálogo
+                </button>
+              )}
+            </div>
+            {linking && (
+              <section className="edition-picker" aria-label="Vincular novela">
+                <div className="card-heading">
+                  <h2>Buscar novela para vincular</h2>
+                  <button className="quiet" onClick={() => setLinking(false)}>
+                    Cerrar búsqueda
+                  </button>
+                </div>
+                <NovelSearch
+                  value={linkQuery}
+                  onChange={setLinkQuery}
+                  disabled={busy}
+                  localOnly={localOnly}
+                  catalogOnly
+                  onAll={() => {}}
+                  onNovel={() => {}}
+                  onCandidate={(item) => candidate(item, selected)}
+                />
+              </section>
+            )}
+          </section>
+        }
+        book={book}
+        ariaLabel="Detalle de novela"
+        subtitle={`${progress(selected)} volúmenes completados${shown ? ` · Volumen ${shownLabel}${current?.title || current?.catalog?.title ? `: ${current?.title || current?.catalog?.title}` : ""}` : ""}`}
+        description={
+          current?.description ||
+          current?.catalog?.description ||
+          selected.catalog?.description
+        }
+        coverURL={current?.catalog?.coverURL}
+        editionInfo={current?.catalog || undefined}
+        formatLabel={
+          current?.catalog?.releaseFormat === "print" &&
+          current?.edition.format === "other"
+            ? "Impreso"
+            : undefined
+        }
+        sourceDetails={
+          current?.catalog ? (
+            <PublicationSources publication={current.catalog} />
+          ) : undefined
+        }
+        busy={busy}
+        onBack={() =>
+          leave(() => {
+            setSelected(null);
+            setViewedNumber(null);
+            setLinking(false);
+          })
+        }
+        onSearch={search}
+        management={
+          <>
+            <section
+              className="management-group novel-tracking-actions"
+              aria-label="Seguimiento de novela"
+            >
+              <h3>Seguimiento</h3>
+              {run && (
+                <span className="management-hint">
+                  Recorrido de relectura · {run.volumeIDs.length} volúmenes
+                </span>
+              )}
+              {selected.activeVolumeID && (
+                <span className="management-hint">
+                  Relectura individual en curso
+                </span>
+              )}
+              <select
+                className="novel-status-select"
+                style={{
+                  color: novelColors[selected.status],
+                  borderColor: novelColors[selected.status],
+                }}
+                aria-label={`Estado de ${selected.title}`}
+                value={selected.status}
+                disabled={busy}
+                onChange={(event) =>
+                  void action(async () =>
+                    commit(
+                      await Novels.ChangeStatus(
+                        selected.id,
+                        event.target.value,
+                      ),
+                      "Estado de la novela actualizado.",
+                    ),
+                  )
+                }
+              >
+                {info.statuses.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.value === "read" ? "Leída" : option.label}
+                  </option>
+                ))}
+              </select>
+              <div
+                className="novel-progress-control"
+                role="group"
+                aria-label={`Progreso: ${progress(selected)}`}
+              >
+                <strong className="novel-progress">
+                  {selected.completed ?? "?"}
+                </strong>
+                <span className="novel-progress-arrows">
+                  <button
+                    aria-label="Aumentar volúmenes completados"
+                    title="Aumentar progreso sin cambiar fechas"
+                    disabled={
+                      busy ||
+                      !!run ||
+                      !!selected.activeVolumeID ||
+                      selected.completed == null ||
+                      (selected.total != null &&
+                        selected.completed >= selected.total)
+                    }
+                    onClick={() => adjustProgress(selected.completed! + 1)}
+                  >
+                    ▴
+                  </button>
+                  <button
+                    aria-label="Reducir volúmenes completados"
+                    title="Reducir progreso sin cambiar fechas"
+                    disabled={
+                      busy ||
+                      !!run ||
+                      !!selected.activeVolumeID ||
+                      selected.completed == null ||
+                      selected.completed <= 0
+                    }
+                    onClick={() => adjustProgress(selected.completed! - 1)}
+                  >
+                    ▾
+                  </button>
+                </span>
+                <strong className="novel-progress">
+                  /{progressTotal(selected) ?? "?"}
+                </strong>
+              </div>
+              <span className="management-hint">Volúmenes completados</span>
+              {viewedNumber != null && !!next && viewedNumber !== next && (
+                <button
+                  className="quiet"
+                  disabled={busy}
+                  onClick={() => setViewedNumber(null)}
+                >
+                  Volver al volumen actual {nextLabel}
+                </button>
+              )}
+              {selected.total != null &&
+                selected.completed === selected.total &&
+                selected.status !== "read" && (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() =>
+                      void action(async () =>
+                        commit(
+                          await Novels.ChangeStatus(selected.id, "read"),
+                          "Novela marcada como leída.",
+                        ),
+                      )
+                    }
+                  >
+                    Marcar novela como leída
+                  </button>
+                )}
+              <button
+                className="primary"
+                disabled={
+                  busy ||
+                  !next ||
+                  (selected.status === "reading" &&
+                    current?.cycle.status === "reading")
+                }
+                onClick={() =>
+                  void action(async () =>
+                    commit(
+                      await Novels.StartVolume(selected.id),
+                      `Volumen ${next} iniciado.`,
+                      true,
+                    ),
+                  )
+                }
+              >
+                Empezar volumen{next ? ` ${nextLabel}` : ""}
+              </button>
+              <button
+                className="secondary"
+                disabled={busy || !next}
+                onClick={() =>
+                  void action(async () =>
+                    commit(
+                      await Novels.FinishVolume(selected.id),
+                      "Volumen terminado. Progreso actualizado.",
+                      true,
+                    ),
+                  )
+                }
+              >
+                {next && selected.total === next
+                  ? "Terminar último volumen y marcar leída"
+                  : "Volumen terminado"}
+              </button>
+            </section>
+            <section
+              className="management-group"
+              aria-label="Gestión de novela"
+            >
+              <h3>Novela</h3>
+              <div className="novel-record-buttons">
+                <button
+                  className={`flag-button ${selected.favorite ? "is-active" : ""}`}
+                  aria-pressed={selected.favorite}
+                  disabled={busy}
                   onClick={() =>
                     void action(async () =>
                       commit(
-                        await Novels.FinishVolume(selected.id),
-                        "Volumen terminado. Progreso actualizado.",
-                        true,
+                        await Novels.Save({
+                          ...asInput(selected),
+                          favorite: !selected.favorite,
+                        }),
+                        "Favorita actualizada.",
                       ),
                     )
                   }
                 >
-                  {next && selected.total === next
-                    ? "Terminar último volumen y marcar leída"
-                    : "Volumen terminado"}
+                  Favorita
                 </button>
-              </section>
-              <section
-                className="management-group"
-                aria-label="Gestión de novela"
+              </div>
+              <div className="novel-personal-rating-row">
+                <RatingEditor
+                  key={`${selected.id}-rating`}
+                  title="Puntaje de la novela"
+                  value={selected.rating}
+                  mode={selected.ratingMode}
+                  allowAuto
+                  busy={busy}
+                  onSave={(mode, value) =>
+                    action(async () =>
+                      commit(
+                        await Novels.SetRating(selected.id, mode, value),
+                        "Puntaje de novela guardado.",
+                      ),
+                    )
+                  }
+                />
+              </div>
+            </section>
+            <section
+              className="management-group"
+              aria-label="Gestión de volumen"
+            >
+              <h3>Volumen {shownLabel}</h3>
+              {current && (
+                <div className="novel-personal-rating-row">
+                  <RatingEditor
+                    key={`${current.id}-${current.cycle.id}-rating`}
+                    title={`Puntaje del volumen ${shownLabel}`}
+                    value={current.cycle.rating}
+                    busy={busy}
+                    onSave={(_, rating) =>
+                      action(async () =>
+                        commit(
+                          await Novels.SaveReading(selected.id, current.id, {
+                            id: current.cycle.id,
+                            status: current.cycle.status,
+                            startedOn: current.cycle.startedOn,
+                            finishedOn: current.cycle.finishedOn,
+                            rating,
+                            edition: current.cycle.edition || null,
+                          }),
+                          "Puntaje del volumen guardado.",
+                        ),
+                      )
+                    }
+                  />
+                </div>
+              )}
+              {metadataLoading && (
+                <small role="status">Consultando metadata del volumen…</small>
+              )}
+              {metadataError && (
+                <p className="management-hint" role="alert">
+                  {metadataError}
+                </p>
+              )}
+            </section>
+            {error && !confirmation && (
+              <p className="error-banner" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        }
+      />
+    );
+    const gallery = (
+      <section className="novel-volumes" aria-label="Volúmenes de la novela">
+        <div className="card-heading">
+          <h2>Volúmenes</h2>
+          <button
+            className="secondary"
+            disabled={
+              busy ||
+              (selected.total != null &&
+                selected.volumes.length >= selected.total)
+            }
+            onClick={() =>
+              leave(() =>
+                setVolumeEdit({
+                  volume: null,
+                  number: numberToRegister,
+                }),
+              )
+            }
+          >
+            Registrar volumen
+          </button>
+        </div>
+        {!selected.volumes.length && (
+          <p className="management-hint">
+            Sin volúmenes registrados. Empezar, terminar o declarar un progreso
+            conocido crea sus registros; una cantidad desconocida no inventa
+            volúmenes.
+          </p>
+        )}
+        <VolumeGallery
+          novel={selected}
+          selected={shown}
+          busy={busy}
+          next={
+            run || selected.activeVolumeID
+              ? next
+              : selected.completed != null
+                ? selected.completed + 1
+                : next
+          }
+          onVolume={(number) =>
+            leave(() => {
+              if (selected.volumes.some((volume) => volume.number === number)) {
+                setViewedNumber(number);
+              } else if (!localOnly) {
+                void action(async () => {
+                  setLinkTarget(selected);
+                  setPreview(await Novels.PrepareCatalog(selected.id, number));
+                });
+              } else {
+                setViewedNumber(number);
+              }
+            })
+          }
+        />
+      </section>
+    );
+    const notesPanel = (
+      <section className="portal-card profile-notes">
+        <div className="card-heading">
+          <h2>Notas de la novela</h2>
+          <button
+            className="small-save"
+            disabled={busy || notes === selected.notes}
+            onClick={() =>
+              void action(async () =>
+                commit(
+                  await Novels.Save({ ...asInput(selected), notes }),
+                  "Notas de la novela guardadas.",
+                ),
+              )
+            }
+          >
+            Guardar notas
+          </button>
+        </div>
+        <label>
+          <span className="sr-only">Notas de la novela</span>
+          <textarea
+            rows={4}
+            disabled={busy}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </label>
+      </section>
+    );
+    const runsPanel = (
+      <div className="novel-runs-column">
+        <ReadingHistory
+          key={`${selected.id}-runs-${historyRevision}`}
+          title="Recorridos de novela"
+          current={
+            run?.cycle || {
+              ...selected.readings?.[0]?.cycle,
+              id: selected.readings?.[0]?.id || selected.id,
+              status: selected.status,
+              startedOn: selected.readings?.[0]?.cycle.startedOn || "",
+              finishedOn: selected.readings?.[0]?.cycle.finishedOn || "",
+            }
+          }
+          history={selected.readings
+            ?.filter((r) => r.id !== (run?.id || selected.readings?.[0]?.id))
+            .map((r) => r.cycle)}
+          labels={Object.fromEntries(
+            (selected.readings || []).map((r, i) => [
+              r.id,
+              `${i === 0 ? "Lectura inicial" : `Recorrido ${i + 1}`} · ${r.completed}/${r.volumeIDs.length} volúmenes · ${r.volumeIDs
+                .map((id) => {
+                  const v = selected.volumes.find((v) => v.id === id);
+                  return v ? volumeLabel(selected, v.number) : "";
+                })
+                .join(", ")}`,
+            ]),
+          )}
+          info={info}
+          busy={busy}
+          allowAdd={false}
+          editableCurrent={!!run}
+          canReread={!!rereadable.length && !selected.activeVolumeID}
+          rereadLabel="Releer novela"
+          onReread={() =>
+            leave(() => setRereadSelection(rereadable.map((v) => v.id)))
+          }
+          onDirty={setRunDirty}
+          onSave={(input) =>
+            action(async () =>
+              commit(
+                await Novels.SaveRun(selected.id, input),
+                "Recorrido corregido.",
+              ),
+            )
+          }
+        />
+        {rereadSelection && (
+          <section
+            className="portal-card reread-selection"
+            aria-label="Nuevo recorrido de novela"
+          >
+            <h2>Releer novela</h2>
+            <p>
+              Elegí los volúmenes del nuevo recorrido. Sus lecturas anteriores
+              se conservan; se iniciarán cuando elijas Empezar volumen.
+            </p>
+            {rereadable.map((v) => (
+              <label key={v.id}>
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={rereadSelection.includes(v.id)}
+                  onChange={(e) =>
+                    setRereadSelection((old) =>
+                      e.target.checked
+                        ? [...(old || []), v.id]
+                        : (old || []).filter((id) => id !== v.id),
+                    )
+                  }
+                />
+                Volumen {volumeLabel(selected, v.number)}
+                {v.title ? ` · ${v.title}` : ""}
+              </label>
+            ))}
+            <div className="catalog-actions">
+              <button
+                className="primary"
+                disabled={busy || !rereadSelection.length}
+                onClick={() =>
+                  void action(async () =>
+                    commit(
+                      await Novels.RereadNovel(selected.id, rereadSelection),
+                      "Nuevo recorrido preparado. El historial anterior se conserva.",
+                      true,
+                    ),
+                  )
+                }
               >
-                <h3>Novela</h3>
-                <div className="novel-record-buttons">
+                Crear recorrido
+              </button>
+              <button
+                className="quiet"
+                disabled={busy}
+                onClick={() => setRereadSelection(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </section>
+        )}
+      </div>
+    );
+    const volumeHistory = current ? (
+      <ReadingHistory
+        key={`${selected.id}-${current.id}-${historyRevision}`}
+        title={`Lecturas del volumen ${shownLabel}`}
+        current={current.cycle}
+        history={current.history}
+        info={info}
+        busy={busy}
+        onDirty={setReadingDirty}
+        rereadLabel="Releer volumen"
+        onReread={
+          !selected.activeVolumeID
+            ? () =>
+                void action(async () =>
+                  commit(
+                    await Novels.RereadVolume(selected.id, current.id),
+                    "Relectura de volumen iniciada.",
+                    true,
+                  ),
+                )
+            : undefined
+        }
+        onSave={(input) =>
+          action(async () =>
+            commit(
+              await Novels.SaveReading(selected.id, current.id, input),
+              "Lectura del volumen guardada.",
+            ),
+          )
+        }
+      />
+    ) : (
+      <p className="management-hint">
+        Seleccioná un volumen registrado para ver sus lecturas.
+      </p>
+    );
+    return (
+      <>
+        {renderProfile(
+          [
+            { label: "Notas", content: notesPanel },
+            { label: "Recorridos", content: runsPanel },
+            { label: "Lecturas del volumen", content: volumeHistory },
+            {
+              label: "Gestionar",
+              content: (
+                <div className="novel-profile-tools">
                   <button
-                    className="quiet"
+                    className="secondary"
                     disabled={busy}
                     onClick={() => leave(() => setEditing(true))}
                     aria-label="Editar novela y progreso"
                   >
                     Editar novela
                   </button>
-                  <button
-                    className={`flag-button ${selected.favorite ? "is-active" : ""}`}
-                    aria-pressed={selected.favorite}
-                    disabled={busy}
-                    onClick={() =>
-                      void action(async () =>
-                        commit(
-                          await Novels.Save({
-                            ...asInput(selected),
-                            favorite: !selected.favorite,
-                          }),
-                          "Favorita actualizada.",
-                        ),
-                      )
-                    }
-                  >
-                    Favorita
-                  </button>
-                  <button
-                    className="quiet danger-text"
-                    disabled={busy}
-                    aria-label="Eliminar novela"
-                    onClick={() => {
-                      if (canLeave()) {
-                        setError("");
-                        setConfirmation({ kind: "delete" });
-                      }
-                    }}
-                  >
-                    Eliminar
-                  </button>
-                  <small>Alta: {dateLabel(selected.addedOn)}</small>
-                </div>
-              </section>
-              <section
-                className="management-group"
-                aria-label="Gestión de volumen"
-              >
-                <h3>Volumen {shownLabel}</h3>
-                <div className="novel-volume-buttons">
                   {shown > 0 && (
                     <button
                       className="secondary"
@@ -867,145 +1389,26 @@ export default function NovelWorkspace({
                       Editar volumen
                     </button>
                   )}
-                  {selected.catalog && (
-                    <button
-                      className="secondary"
-                      disabled={busy || localOnly}
-                      onClick={choosePublication}
-                    >
-                      Elegir volumen o publicación
-                    </button>
-                  )}
+                  <button
+                    className="quiet danger-text"
+                    disabled={busy}
+                    aria-label="Eliminar novela"
+                    onClick={() => {
+                      if (canLeave()) {
+                        setError("");
+                        setConfirmation({ kind: "delete" });
+                      }
+                    }}
+                  >
+                    Eliminar novela
+                  </button>
+                  <small>Alta: {dateLabel(selected.addedOn)}</small>
                 </div>
-                {metadataLoading && (
-                  <small role="status">Consultando metadata del volumen…</small>
-                )}
-                {metadataError && (
-                  <p className="management-hint" role="alert">
-                    {metadataError}
-                  </p>
-                )}
-              </section>
-              {error && !confirmation && (
-                <p className="error-banner" role="alert">
-                  {error}
-                </p>
-              )}
-            </>
-          }
-        >
-          {linking && (
-            <section className="edition-picker" aria-label="Vincular novela">
-              <div className="card-heading">
-                <h2>Buscar novela para vincular</h2>
-                <button className="quiet" onClick={() => setLinking(false)}>
-                  Cerrar búsqueda
-                </button>
-              </div>
-              <NovelSearch
-                value={linkQuery}
-                onChange={setLinkQuery}
-                disabled={busy}
-                localOnly={localOnly}
-                catalogOnly
-                onAll={() => {}}
-                onNovel={() => {}}
-                onCandidate={(item) => candidate(item, selected)}
-              />
-            </section>
-          )}
-          {!!current?.catalog?.warnings.length && (
-            <ul className="catalog-warnings">
-              {current.catalog.warnings.map((warning, index) => (
-                <li key={index}>{warning}</li>
-              ))}
-            </ul>
-          )}
-          <section
-            className="novel-volumes"
-            aria-label="Volúmenes de la novela"
-          >
-            <div className="card-heading">
-              <h2>Volúmenes</h2>
-              <button
-                className="secondary"
-                disabled={
-                  busy ||
-                  (selected.total != null &&
-                    selected.volumes.length >= selected.total)
-                }
-                onClick={() =>
-                  leave(() =>
-                    setVolumeEdit({
-                      volume: null,
-                      number: numberToRegister,
-                    }),
-                  )
-                }
-              >
-                Registrar volumen
-              </button>
-            </div>
-            {!selected.volumes.length && (
-              <p className="management-hint">
-                Sin volúmenes registrados. Empezar, terminar o declarar un
-                progreso conocido crea sus registros; una cantidad desconocida
-                no inventa volúmenes.
-              </p>
-            )}
-            <VolumeGallery
-              novel={selected}
-              busy={busy}
-              next={selected.completed != null ? selected.completed + 1 : next}
-              onVolume={(number) =>
-                leave(() => {
-                  if (
-                    selected.volumes.some((volume) => volume.number === number)
-                  ) {
-                    setViewedNumber(number);
-                  } else if (!localOnly) {
-                    void action(async () => {
-                      setLinkTarget(selected);
-                      setPreview(
-                        await Novels.PrepareCatalog(selected.id, number),
-                      );
-                    });
-                  } else {
-                    setViewedNumber(number);
-                  }
-                })
-              }
-            />
-          </section>
-          <section className="portal-card profile-notes">
-            <div className="card-heading">
-              <h2>Notas de la novela</h2>
-              <button
-                className="small-save"
-                disabled={busy || notes === selected.notes}
-                onClick={() =>
-                  void action(async () =>
-                    commit(
-                      await Novels.Save({ ...asInput(selected), notes }),
-                      "Notas de la novela guardadas.",
-                    ),
-                  )
-                }
-              >
-                Guardar notas
-              </button>
-            </div>
-            <label>
-              <span className="sr-only">Notas de la novela</span>
-              <textarea
-                rows={4}
-                disabled={busy}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-              />
-            </label>
-          </section>
-        </BookProfile>
+              ),
+            },
+          ],
+          gallery,
+        )}
         {confirmation && (
           <DeleteDialog
             book={book}
@@ -1070,16 +1473,19 @@ export default function NovelWorkspace({
     );
   }
   const portal = !all && !query && !status;
-  const visible = items;
+  const statusLabel = (value: string) =>
+    info.statuses.find((option) => option.value === value)?.label ?? value;
+  const visible = orderNovels(items, order, statusLabel);
   return (
     <section className="novel-workspace" aria-label="Biblioteca de novelas">
       {!portal && (
-        <div className="novel-list-navigation">
+        <div className="list-navigation">
           <button
-            className="back-link"
+            className="back-link list-back"
             disabled={busy}
             onClick={() => {
               setAll(false);
+              setTerms(emptyTerms);
               setStatus("");
               setQuery("");
               setSearchText("");
@@ -1090,6 +1496,33 @@ export default function NovelWorkspace({
             <Icon name="arrow" size={17} />
             Volver al portal
           </button>
+          {!filtering && (
+            <nav className="status-tabs" aria-label="Estados de novelas">
+              <button
+                aria-pressed={!status}
+                disabled={busy}
+                onClick={() => {
+                  setStatus("");
+                  setAll(true);
+                }}
+              >
+                Todas
+              </button>
+              {info.statuses.map((option) => (
+                <button
+                  key={option.value}
+                  aria-pressed={status === option.value}
+                  disabled={busy}
+                  onClick={() => {
+                    setStatus(option.value);
+                    setAll(true);
+                  }}
+                >
+                  {option.value === "read" ? "Leídas" : option.label}
+                </button>
+              ))}
+            </nav>
+          )}
         </div>
       )}
       <div className="page-heading">
@@ -1107,7 +1540,7 @@ export default function NovelWorkspace({
           <Icon name="plus" size={17} /> Añadir novela
         </button>
       </div>
-      <div className="library-toolbar">
+      <div className="library-toolbar reading-list-toolbar">
         <NovelSearch
           value={searchText}
           onChange={(value) => {
@@ -1116,11 +1549,27 @@ export default function NovelWorkspace({
           }}
           authorID={authorID}
           disabled={busy}
-          localOnly={localOnly}
+          localOnly={localOnly || filtering}
           onNovel={open}
           onCandidate={(item) => candidate(item)}
           onAll={allResults}
         />
+        {!portal && (
+          <ClassificationFilters
+            value={terms}
+            available={filtering ? availableTerms : undefined}
+            onChange={(next) => {
+              setTerms(next);
+              if (hasTerms(next)) setStatus("");
+            }}
+            classifications={
+              filtering
+                ? undefined
+                : items.map((novel) => novel.effectiveClassification)
+            }
+            busy={busy || loading}
+          />
+        )}
       </div>
       {portal ? (
         <>
@@ -1139,32 +1588,6 @@ export default function NovelWorkspace({
         </>
       ) : (
         <>
-          <div className="status-tabs" aria-label="Estados de novelas">
-            <button
-              className={!status ? "active" : ""}
-              disabled={busy}
-              onClick={() => {
-                setStatus("");
-                setAll(true);
-              }}
-            >
-              Todas
-            </button>
-            {info.statuses.map((option) => (
-              <button
-                className={status === option.value ? "active" : ""}
-                disabled={busy}
-                key={option.value}
-                style={{ color: novelColors[option.value] }}
-                onClick={() => {
-                  setStatus(option.value);
-                  setAll(true);
-                }}
-              >
-                {option.value === "read" ? "Leídas" : option.label}
-              </button>
-            ))}
-          </div>
           {error && (
             <p className="error-banner" role="alert">
               {error}
@@ -1174,66 +1597,114 @@ export default function NovelWorkspace({
             </p>
           )}
           {loading && <p role="status">Cargando novelas…</p>}
-          {!loading && !items.length && !error && (
+          {!loading && !visible.length && !error && (
             <div className="empty-state">
               <h2>
-                {query || status
+                {query || status || filtering
                   ? "No hay coincidencias locales"
                   : "Tu biblioteca de novelas está vacía"}
               </h2>
-              {!query && !status && (
+              {!query && !status && !filtering && (
                 <p>Agregá una novela y registrá sus volúmenes y progreso.</p>
               )}
             </div>
           )}
-          {!loading && !!items.length && !visible.length && (
-            <p className="management-hint">
-              No hay novelas en curso. Podés consultar todas o elegir un estado.
-            </p>
-          )}
-          <div className="novel-library-grid">
-            {visible.map((novel) => (
-              <button
-                className="novel-library-card"
-                disabled={busy}
-                key={novel.id}
-                aria-label={`Abrir novela ${novel.title}`}
-                onClick={() => open(novel)}
+          {!!visible.length && (
+            <div className="novel-list-table-wrap">
+              <table
+                className="novel-list-table"
+                aria-label="Listado de novelas"
               >
-                <span className="novel-list-cover">
-                  <NovelCover
-                    url={novelCoverURL(novel)}
-                    label={novel.title}
-                    lazy
-                  />
-                </span>
-                <div>
-                  <strong>{novel.title}</strong>
-                  <span>
-                    {novel.authors.join(" · ") || "Autoría sin especificar"}
-                  </span>
-                  <span>
-                    {
-                      info.statuses.find(
-                        (option) => option.value === novel.status,
-                      )?.label
-                    }
-                  </span>
-                </div>
-                <div className="novel-card-progress">
-                  <strong>{progress(novel)}</strong>
-                  <small>
-                    {nextNumber(novel)
-                      ? `Volumen ${volumeLabel(novel, nextNumber(novel))}`
-                      : novel.status === "read"
-                        ? "Lectura completada"
-                        : "Progreso por indicar"}
-                  </small>
-                </div>
-              </button>
-            ))}
-          </div>
-          {query && !status && !localOnly && (
+                <thead>
+                  <tr>
+                    {(
+                      [
+                        ["title", "Título"],
+                        ["authors", "Autoría"],
+                        ["status", "Estado"],
+                        ["completed", "Progreso"],
+                        ["rating", "Puntaje personal"],
+                      ] as [NovelColumn, string][]
+                    ).map(([column, label]) => (
+                      <th
+                        scope="col"
+                        key={column}
+                        aria-sort={
+                          order.column === column ? order.direction : undefined
+                        }
+                      >
+                        <button
+                          type="button"
+                          className="quiet"
+                          onClick={() =>
+                            setOrder({
+                              column,
+                              direction:
+                                order.column === column
+                                  ? order.direction === "ascending"
+                                    ? "descending"
+                                    : "ascending"
+                                  : column === "rating" ||
+                                      column === "completed"
+                                    ? "descending"
+                                    : "ascending",
+                            })
+                          }
+                        >
+                          {label}
+                          {order.column === column && (
+                            <span aria-hidden="true">
+                              {" "}
+                              {order.direction === "ascending" ? "↑" : "↓"}
+                            </span>
+                          )}
+                        </button>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((novel) => (
+                    <tr key={novel.id}>
+                      <td>
+                        <button
+                          className="quiet novel-list-title"
+                          disabled={busy}
+                          aria-label={`Abrir novela ${novel.title}`}
+                          onClick={() => open(novel)}
+                        >
+                          <span className="novel-list-cover">
+                            <NovelCover
+                              url={novelCoverURL(novel)}
+                              label={novel.title}
+                              lazy
+                            />
+                          </span>
+                          <strong>{novel.title}</strong>
+                        </button>
+                      </td>
+                      <td>{novel.authors.join(" · ") || "—"}</td>
+                      <td>{statusLabel(novel.status)}</td>
+                      <td>
+                        <strong>{progress(novel)}</strong>
+                        {!!nextNumber(novel) && (
+                          <small>
+                            Volumen {volumeLabel(novel, nextNumber(novel))}
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        {novel.rating == null ? "—" : ratingLabel(novel.rating)}
+                        {novel.rating != null &&
+                          novel.ratingMode === "auto" && <small>Auto</small>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {query && !status && !localOnly && !filtering && (
             <section
               className="catalog-results"
               aria-label="Resultados RanobeDB"

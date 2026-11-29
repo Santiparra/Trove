@@ -13,9 +13,11 @@ export {
 };
 
 export {
+    BookReadingChoices,
     CatalogPreview,
     CatalogState,
     Choice,
     Info,
-    NovelPreview
+    NovelPreview,
+    NovelReadingChoices
 } from "./models.js";

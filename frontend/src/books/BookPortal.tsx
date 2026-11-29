@@ -1,15 +1,313 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type {
   Book,
   Dashboard,
-  Series,
+  ReadingYear,
 } from "../../bindings/github.com/Santiparra/Trove/internal/books/models";
 import type { Choice } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
 import Icon from "../components/Icon";
+import CatalogImage from "../catalog/CatalogImage";
 import BookCover from "./BookCover";
-import StatusSelect from "./StatusSelect";
-import { labelFor, seriesLabel } from "./presentation";
+import { labelFor } from "./presentation";
+import { ratingLabel } from "./RatingEditor";
 import { readingLabels } from "./readingMedia";
+import "./book-portal.css";
+
+const months = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
+const format = new Intl.NumberFormat("es");
+const scoreFormat = new Intl.NumberFormat("es", { maximumFractionDigits: 2 });
+const languageNames = new Intl.DisplayNames(["es"], { type: "language" });
+
+function languageLabel(code: string) {
+  if (!code) return "Sin idioma registrado";
+  try {
+    return languageNames.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+function ReadingBars({
+  entries,
+  label,
+}: {
+  entries: { label: string; count: number }[];
+  label: string;
+}) {
+  const max = Math.max(1, ...entries.map((item) => item.count));
+  return (
+    <ol className="book-ranking" aria-label={label}>
+      {entries.map((item, index) => (
+        <li key={index}>
+          <div className="book-ranking-label">
+            <span>{item.label}</span>
+            <strong>{format.format(item.count)}</strong>
+          </div>
+          <div className="book-ranking-track" aria-hidden="true">
+            <span style={{ width: `${(100 * item.count) / max}%` }} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function AnnualBreakdown({ year }: { year: ReadingYear }) {
+  const ratings = year.ratings ?? [];
+  const rated = ratings.reduce((sum, rating) => sum + rating.count, 0);
+  const max = Math.max(1, ...ratings.map((rating) => rating.count));
+  const languages = year.languages ?? [];
+  const authors = year.topAuthors ?? [];
+  return (
+    <div
+      className="book-annual-breakdown"
+      aria-label={`Más estadísticas de ${year.year}`}
+    >
+      <section className="portal-card" aria-label="Autores más leídos">
+        <h3>Autores más leídos</h3>
+        {authors.length ? (
+          <ReadingBars entries={authors} label="Libros distintos por autor" />
+        ) : (
+          <p className="card-footnote">
+            Sin autoría registrada en libros terminados este año.
+          </p>
+        )}
+        {authors.length > 0 && (
+          <p className="card-footnote">Libros distintos por autor</p>
+        )}
+      </section>
+      <section
+        className="portal-card book-rating-breakdown"
+        aria-label="Distribución de calificaciones"
+      >
+        <div className="card-heading">
+          <h3>Distribución de calificaciones</h3>
+          {year.averageRating != null && (
+            <strong className="book-average-rating">
+              ★ {ratingLabel(year.averageRating)} <small>promedio</small>
+            </strong>
+          )}
+        </div>
+        {ratings.length ? (
+          <ol
+            className="book-rating-buckets"
+            aria-label="Cantidad de lecturas por puntaje personal"
+          >
+            {ratings.map(({ rating, count }) => (
+              <li
+                key={rating}
+                aria-label={`${scoreFormat.format(rating)} sobre 10: ${count} ${count === 1 ? "lectura" : "lecturas"}`}
+              >
+                <strong aria-hidden="true">{count}</strong>
+                <div className="book-month-track" aria-hidden="true">
+                  <span style={{ height: `${(100 * count) / max}%` }} />
+                </div>
+                <small aria-hidden="true">{scoreFormat.format(rating)}</small>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="card-footnote">
+            Todavía no hay calificaciones personales para este año.
+          </p>
+        )}
+        {year.finished > 0 && (
+          <p className="card-footnote">
+            {rated} con puntaje · {year.finished - rated} sin puntuar
+          </p>
+        )}
+      </section>
+      <section className="portal-card" aria-label="Idiomas de lectura">
+        <h3>Idiomas de lectura</h3>
+        {languages.length ? (
+          <ReadingBars
+            entries={languages.map(({ label, count }) => ({
+              label: languageLabel(label),
+              count,
+            }))}
+            label="Lecturas terminadas por idioma"
+          />
+        ) : (
+          <p className="card-footnote">
+            Sin lecturas terminadas para este año.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function AnnualReading({
+  years,
+  busy,
+  onBook,
+}: {
+  years: ReadingYear[];
+  busy: boolean;
+  onBook: (book: Pick<Book, "id">) => void;
+}) {
+  const [selectedYear, setSelectedYear] = useState<number>();
+  const [metric, setMetric] = useState<"finished" | "pages">("finished");
+  const year = years.find((item) => item.year === selectedYear) ?? years[0];
+  if (!year) return null;
+  const values = year.months.map((m) => m[metric]);
+  const peak = Math.max(0, ...values);
+  const completion = year.startedBooks
+    ? Math.round((100 * year.finishedStartedBooks) / year.startedBooks)
+    : null;
+  const peakMonths = peak ? months.filter((_, i) => values[i] === peak) : [];
+  return (
+    <>
+      <section className="book-annual portal-card" aria-label="Resumen anual">
+        <div className="card-heading">
+          <h2>Tu año de lectura</h2>
+          <select
+            aria-label="Año de lectura"
+            value={year.year}
+            onChange={(e) => setSelectedYear(Number(e.target.value))}
+          >
+            {years.map(({ year }) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </div>
+        <dl className="book-annual-totals">
+          <div>
+            <dt>Lecturas terminadas</dt>
+            <dd>{format.format(year.finished)}</dd>
+            <small>Incluye relecturas</small>
+          </div>
+          <div>
+            <dt>Páginas leídas</dt>
+            <dd>{format.format(year.pages)}</dd>
+            <small>
+              {year.estimated
+                ? `${format.format(year.estimated)} con páginas estimadas`
+                : "Según la edición"}
+            </small>
+          </div>
+          <div>
+            <dt>Libros empezados y terminados</dt>
+            <dd>{completion == null ? "—" : `${completion}%`}</dd>
+            <small>
+              {year.startedBooks
+                ? `${year.finishedStartedBooks} de ${year.startedBooks} en el mismo año`
+                : "Sin inicios registrados"}
+            </small>
+          </div>
+        </dl>
+        <div className="book-annual-detail">
+          <section aria-label="Actividad mensual" className="book-activity">
+            <div className="card-heading">
+              <h3>Actividad mensual</h3>
+              <div
+                className="book-metric-options"
+                role="group"
+                aria-label="Unidad de actividad"
+              >
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-pressed={metric === "finished"}
+                  onClick={() => setMetric("finished")}
+                >
+                  Libros
+                </button>
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-pressed={metric === "pages"}
+                  onClick={() => setMetric("pages")}
+                >
+                  Páginas
+                </button>
+              </div>
+            </div>
+            <ol
+              className="book-months"
+              aria-label={
+                metric === "finished"
+                  ? "Lecturas terminadas por mes"
+                  : "Páginas leídas por mes"
+              }
+            >
+              {months.map((month, i) => {
+                const value = values[i] ?? 0;
+                const label = `${month}: ${format.format(value)} ${metric === "finished" ? "lecturas" : "páginas"}`;
+                return (
+                  <li key={month} title={label} aria-label={label}>
+                    <div className="book-month-track" aria-hidden="true">
+                      <span
+                        data-peak={value > 0 && value === peak}
+                        style={{
+                          height: `${peak ? (value / peak) * 100 : 0}%`,
+                        }}
+                      />
+                    </div>
+                    <span className="book-month-label" aria-hidden="true">
+                      {month.slice(0, 3)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="card-footnote">
+              {peakMonths.length
+                ? `Mayor actividad: ${peakMonths.join(", ")} · ${format.format(peak)} ${metric === "finished" ? "lecturas" : "páginas"}`
+                : "Sin finalizaciones con fecha registrada para este año."}
+            </p>
+            {metric === "pages" && year.estimated > 0 && (
+              <p className="card-footnote">
+                Se estiman 300 páginas por lectura sin un total de páginas
+                disponible.
+              </p>
+            )}
+          </section>
+          <section className="book-highlights" aria-label="Destacados del año">
+            <h3>Destacados del año</h3>
+            {year.highlights.length ? (
+              <ol>
+                {year.highlights.map((item) => (
+                  <li key={item.bookId}>
+                    <button
+                      type="button"
+                      className="quiet"
+                      disabled={busy}
+                      onClick={() => onBook({ id: item.bookId })}
+                    >
+                      <span>{item.title}</span>
+                      <strong>{ratingLabel(item.rating)}</strong>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="card-footnote">
+                Los libros terminados que puntúes aparecerán acá.
+              </p>
+            )}
+          </section>
+        </div>
+      </section>
+      <AnnualBreakdown year={year} />
+    </>
+  );
+}
 
 export default function BookPortal({
   summary,
@@ -17,49 +315,39 @@ export default function BookPortal({
   busy,
   onList,
   onBook,
-  onStatus,
-  onSeries,
 }: {
   summary: Dashboard;
   statuses: Choice[];
   busy: boolean;
   onList: (status: string) => void;
-  onBook: (book: Book) => void;
-  onStatus: (book: Book, status: string) => void;
-  onSeries: (series: Series) => void;
+  onBook: (book: Pick<Book, "id">) => void;
 }) {
   const labels = readingLabels(summary.medium);
-  const readingArea = useRef<HTMLDivElement>(null);
-  const [preview, setPreview] = useState({ limit: 2, columns: 1 });
-  useEffect(() => {
-    const target = readingArea.current;
-    if (!target || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-      const columns = Math.max(
-        1,
-        Math.floor((entry.contentRect.width + 16) / 240),
-      );
-      const rows = Math.max(
-        1,
-        Math.floor((entry.contentRect.height + 14) / 124),
-      );
-      setPreview({ columns, limit: Math.min(6, columns * rows) });
-    });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [summary.currentlyReading.length]);
-  const readingTotal =
-    summary.counts.find((item) => item.status === "reading")?.count || 0;
+  const shelves = [
+    {
+      title: "Leyendo ahora",
+      action: "Ver listado",
+      status: "reading",
+      books: summary.currentlyReading,
+      empty: "No tenés lecturas en curso.",
+    },
+    {
+      title: `Últimos ${labels.plural} leídos`,
+      action: "Ver leídos",
+      status: "read",
+      books: summary.recentlyFinished,
+      empty: "Tus finalizaciones con fecha registrada aparecerán acá.",
+    },
+  ];
   return (
-    <div className="portal-grid">
-      <section className="portal-card states-card">
+    <div className="book-portal-layout">
+      <section className="portal-card book-library-card">
         <div className="card-heading">
           <h2>Tu biblioteca</h2>
           <span>
             {summary.total} {summary.total === 1 ? labels.item : labels.plural}
           </span>
         </div>
-        <p className="card-subtitle">Cada historia tiene su momento.</p>
         <div className="state-links">
           {summary.counts.map((item) => (
             <button
@@ -80,184 +368,94 @@ export default function BookPortal({
           onClick={() => onList("")}
           disabled={busy}
         >
-          <Icon name="list" size={16} /> Ver todos los {labels.plural}{" "}
+          <Icon name="list" size={16} /> Ver todos los {labels.plural}
           <Icon name="chevron" size={15} />
         </button>
       </section>
-
-      <section className="portal-card reading-card">
-        <div className="card-heading">
-          <h2>Leyendo ahora</h2>
-          <button
-            className="text-action"
-            onClick={() => onList("reading")}
-            disabled={busy}
+      <div className="book-portal-shelves">
+        {shelves.map(({ title, action, status, books, empty }) => (
+          <section
+            key={status}
+            className="portal-card book-cover-shelf"
+            aria-label={title}
           >
-            Ver listado <Icon name="chevron" size={14} />
-          </button>
-        </div>
-        {summary.currentlyReading.length ? (
-          <div className="reading-content" ref={readingArea}>
-            <div
-              className="reading-grid"
-              style={{
-                gridTemplateColumns: `repeat(${preview.columns}, minmax(0, 1fr))`,
-              }}
-            >
-              {summary.currentlyReading.slice(0, preview.limit).map((book) => (
-                <article className="reading-book" key={book.id}>
+            <div className="card-heading">
+              <h2>{title}</h2>
+              <button
+                className="text-action"
+                onClick={() => onList(status)}
+                disabled={busy}
+              >
+                {action} <Icon name="chevron" size={14} />
+              </button>
+            </div>
+            {books.length ? (
+              <div className="book-shelf-covers">
+                {books.slice(0, 5).map((book) => (
                   <button
+                    key={book.id}
                     className="cover-button"
                     aria-label={`Abrir ${book.title}`}
+                    title={book.title}
                     onClick={() => onBook(book)}
                     disabled={busy}
                   >
                     <BookCover book={book} compact />
                   </button>
-                  <div>
-                    {book.series && (
-                      <button
-                        className="series-title"
-                        disabled={busy}
-                        onClick={() => onSeries(book.series!)}
-                      >
-                        {seriesLabel(book)}
-                      </button>
-                    )}
-                    <button
-                      className="book-title-button"
-                      onClick={() => onBook(book)}
-                      disabled={busy}
-                    >
-                      {book.title}
-                    </button>
-                    <p>
-                      {book.authors.join(" · ") || "Autoría sin especificar"}
-                    </p>
-                    <StatusSelect
-                      book={book}
-                      options={statuses}
-                      disabled={busy}
-                      onChange={onStatus}
-                    />
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="card-empty">
-            <Icon name="books" size={30} />
-            <p>No hay lecturas en curso.</p>
-            <span>Podés empezar desde tu listado de pendientes.</span>
-            <button className="text-action" onClick={() => onList("to-read")}>
-              Ver por leer <Icon name="chevron" size={14} />
-            </button>
-          </div>
-        )}
-        {readingTotal >
-          Math.min(preview.limit, summary.currentlyReading.length) && (
-          <p className="card-footnote reading-more">
-            Mostrando {Math.min(preview.limit, summary.currentlyReading.length)}{" "}
-            de {readingTotal}. El resto está en «Ver listado».
-          </p>
-        )}
-      </section>
-
-      <section className="portal-card distribution-card">
+                ))}
+              </div>
+            ) : (
+              <p className="card-footnote">{empty}</p>
+            )}
+            {status === "read" && summary.readWithoutDate > 0 && (
+              <p className="card-footnote">
+                Sin fecha de finalización: {summary.readWithoutDate}. Siguen en
+                tu listado de leídos.
+              </p>
+            )}
+          </section>
+        ))}
+      </div>
+      <AnnualReading years={summary.annual ?? []} busy={busy} onBook={onBook} />
+      <section
+        className="portal-card book-favorites"
+        aria-label="Favoritos de todos los tiempos"
+      >
         <div className="card-heading">
-          <h2>Tu recorrido</h2>
-          <Icon name="chart" size={19} />
+          <h2>Favoritos de todos los tiempos</h2>
+          <span>{format.format(summary.favorites?.length ?? 0)}</span>
         </div>
-        <p className="card-subtitle">Una mirada a todos tus {labels.plural}.</p>
-        <div className="distribution-total">
-          <strong>{summary.total}</strong>
-          <span>{labels.plural} en tu biblioteca</span>
-        </div>
-        <div
-          className="distribution-bar"
-          role="img"
-          aria-label={
-            summary.total
-              ? summary.counts
-                  .map(
-                    (item) =>
-                      `${labelFor(statuses, item.status)}: ${item.count}`,
-                  )
-                  .join(", ")
-              : "Biblioteca vacía"
-          }
-        >
-          {summary.counts
-            .filter((item) => item.count > 0)
-            .map((item) => (
-              <span
-                key={item.status}
-                className={`segment dot-${item.status}`}
-                style={{ flexGrow: item.count }}
-                title={`${labelFor(statuses, item.status)}: ${item.count}`}
-              />
-            ))}
-        </div>
-        <div className="chart-legend">
-          {summary.counts.map((item) => (
-            <span key={item.status}>
-              <i className={`state-dot dot-${item.status}`} />
-              {labelFor(statuses, item.status)}
-              <strong>
-                {summary.total
-                  ? Math.round((item.count / summary.total) * 100)
-                  : 0}
-                %
-              </strong>
-            </span>
-          ))}
-        </div>
-      </section>
-
-      <section className="portal-card recent-card">
-        <div className="card-heading">
-          <h2>Últimos {labels.plural} leídos</h2>
-          <button
-            className="text-action"
-            onClick={() => onList("read")}
-            disabled={busy}
-          >
-            Ver leídos <Icon name="chevron" size={14} />
-          </button>
-        </div>
-        <p className="card-subtitle">
-          Tus cinco últimas finalizaciones con fecha registrada.
-        </p>
-        {summary.recentlyFinished.length ? (
-          <div className="recent-covers">
-            {summary.recentlyFinished.map((book) => (
+        {summary.favorites?.length ? (
+          <div className="book-favorite-covers">
+            {summary.favorites.map((book) => (
               <button
                 key={book.id}
-                className="cover-button"
-                aria-label={`Abrir ${book.title}`}
+                type="button"
+                className="cover-button book-favorite-cover"
+                aria-label={`Abrir favorito ${book.title}`}
                 title={book.title}
-                onClick={() => onBook(book)}
                 disabled={busy}
+                onClick={() => onBook({ id: book.id })}
               >
-                <BookCover book={book} />
+                <CatalogImage
+                  url={book.coverURL}
+                  lazy
+                  fallback={
+                    <span
+                      className="book-favorite-placeholder"
+                      aria-hidden="true"
+                    >
+                      <Icon name="books" size={18} />
+                      <span>{book.title}</span>
+                    </span>
+                  }
+                />
               </button>
             ))}
           </div>
         ) : (
-          <div className="recent-empty">
-            <Icon name="books" size={28} />
-            <p>Tus próximas historias terminadas aparecerán acá.</p>
-            <span>Registrá una fecha de finalización para ordenarlas.</span>
-          </div>
-        )}
-        {summary.readWithoutDate > 0 && (
           <p className="card-footnote">
-            {summary.readWithoutDate}{" "}
-            {summary.readWithoutDate === 1
-              ? `${labels.item} leído sin fecha de finalización`
-              : `${labels.plural} leídos sin fecha de finalización`}
-            . Siguen en tu listado de leídos.
+            Marcá un libro como favorito para verlo acá.
           </p>
         )}
       </section>

@@ -6,11 +6,13 @@ export default function VolumeGallery({
   novel: n,
   busy,
   next,
+  selected,
   onVolume,
 }: {
   novel: Novel;
   busy: boolean;
   next: number;
+  selected: number;
   onVolume: (number: number) => void;
 }) {
   const numbers = [
@@ -28,11 +30,15 @@ export default function VolumeGallery({
         const title =
           v?.title || v?.catalog?.title || ref?.title || `Volumen ${label}`;
         const state = v?.cycle.status || "unregistered";
-        const pending = number === next && state !== "read";
+        const run = n.readings?.find((r) => r.id === n.activeRunID);
+        const pending =
+          number === next &&
+          (state !== "read" || (!!run && v?.cycle.runID !== run.id));
         return (
           <button
             key={ref?.id || v?.id || number}
-            className={`volume-cover-item ${pending ? "is-current" : ""}`}
+            className={`volume-cover-item ${number === selected ? "is-current" : ""}`}
+            aria-current={number === selected ? "true" : undefined}
             disabled={busy}
             aria-label={`Abrir volumen ${label}`}
             title={`${title} · ${v ? state : "No registrado"}`}
@@ -50,7 +56,12 @@ export default function VolumeGallery({
                 aria-label={v ? `Estado: ${state}` : "No registrado"}
               />
             </span>
-            <span className="volume-cover-label">{label}</span>
+            <span className="volume-cover-label">
+              {label}
+              {pending && (
+                <small className="volume-following-label">En seguimiento</small>
+              )}
+            </span>
           </button>
         );
       })}

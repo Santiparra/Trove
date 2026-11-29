@@ -11,6 +11,8 @@ import {
 } from "../../bindings/github.com/Santiparra/Trove/internal/novelcatalog/models";
 import type { Book } from "../../bindings/github.com/Santiparra/Trove/internal/books/models";
 import BookProfile from "../books/BookProfile";
+import ClassificationEditor from "../catalog/ClassificationEditor";
+import { ExternalRating } from "../books/RatingEditor";
 import { errorMessage } from "../books/presentation";
 import { printedLabel } from "./presentation";
 import VolumeGallery from "./VolumeGallery";
@@ -241,8 +243,53 @@ export default function CatalogNovel({
     p.label || printedLabel(p.title, p.originalTitle) || `Lectura #${number}`;
   return (
     <BookProfile
-      sourcesBeforeChildren
+      profileTabs={{ key: series.id, panels: [] }}
+      classification={
+        <div className="profile-classification-grid">
+          <ClassificationEditor
+            compact
+            title="Clasificación de novela"
+            effective={series.classification}
+          />
+          {ready && (
+            <ClassificationEditor
+              compact
+              title={`Clasificación del volumen ${label}`}
+              effective={p.classification}
+            />
+          )}
+        </div>
+      }
+      metadataLast
+      beforeBody={
+        ready &&
+        !!p.warnings.length && (
+          <ul className="catalog-warnings">
+            {p.warnings.map((warning, i) => (
+              <li key={i}>{warning}</li>
+            ))}
+          </ul>
+        )
+      }
       compactManagement
+      ratingBadge={
+        !loadingSeries ? (
+          <div className="profile-rating-stack">
+            <ExternalRating
+              rating={series.rating}
+              provider="RanobeDB · novela"
+            />
+            {ready && (
+              <ExternalRating
+                secondary
+                caption={`Vol. ${label}`}
+                rating={p.rating}
+                provider={`RanobeDB · volumen ${label}`}
+              />
+            )}
+          </div>
+        ) : null
+      }
       book={book}
       ariaLabel="Detalle de novela de catálogo"
       subtitle={`${loadingSeries ? "Consultando novela" : "Novela ligera"} · Volumen ${label}${p.title ? ` · ${p.title}` : ""}`}
@@ -470,6 +517,7 @@ export default function CatalogNovel({
         ) : (
           <VolumeGallery
             novel={gallery}
+            selected={number}
             busy={busy || localOnly}
             next={local?.completed != null ? local.completed + 1 : number}
             onVolume={(selected) => {
@@ -479,13 +527,6 @@ export default function CatalogNovel({
           />
         )}
       </section>
-      {ready && !!p.warnings.length && (
-        <ul className="catalog-warnings">
-          {p.warnings.map((warning, index) => (
-            <li key={index}>{warning}</li>
-          ))}
-        </ul>
-      )}
     </BookProfile>
   );
 }
