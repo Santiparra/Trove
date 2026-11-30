@@ -35,6 +35,8 @@ export class Candidate {
 }
 
 export class Entry {
+    "owned"?: boolean;
+    "readingLocation"?: string;
     "catalog"?: Snapshot | null;
     "translationGroupId"?: string;
     "releaseCheck"?: ReleaseCheck | null;
@@ -126,30 +128,30 @@ export class Entry {
      * Creates a new Entry instance from a string or object.
      */
     static createFrom($$source: any = {}): Entry {
-        const $$createField0_0 = $$createType1;
-        const $$createField2_0 = $$createType3;
-        const $$createField5_0 = $$createType4;
-        const $$createField6_0 = $$createType4;
+        const $$createField2_0 = $$createType1;
+        const $$createField4_0 = $$createType3;
         const $$createField7_0 = $$createType4;
-        const $$createField11_0 = $$createType5;
+        const $$createField8_0 = $$createType4;
+        const $$createField9_0 = $$createType4;
+        const $$createField13_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("catalog" in $$parsedSource) {
-            $$parsedSource["catalog"] = $$createField0_0($$parsedSource["catalog"]);
+            $$parsedSource["catalog"] = $$createField2_0($$parsedSource["catalog"]);
         }
         if ("releaseCheck" in $$parsedSource) {
-            $$parsedSource["releaseCheck"] = $$createField2_0($$parsedSource["releaseCheck"]);
+            $$parsedSource["releaseCheck"] = $$createField4_0($$parsedSource["releaseCheck"]);
         }
         if ("alternativeTitles" in $$parsedSource) {
-            $$parsedSource["alternativeTitles"] = $$createField5_0($$parsedSource["alternativeTitles"]);
+            $$parsedSource["alternativeTitles"] = $$createField7_0($$parsedSource["alternativeTitles"]);
         }
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField6_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField8_0($$parsedSource["authors"]);
         }
         if ("artists" in $$parsedSource) {
-            $$parsedSource["artists"] = $$createField7_0($$parsedSource["artists"]);
+            $$parsedSource["artists"] = $$createField9_0($$parsedSource["artists"]);
         }
         if ("classification" in $$parsedSource) {
-            $$parsedSource["classification"] = $$createField11_0($$parsedSource["classification"]);
+            $$parsedSource["classification"] = $$createField13_0($$parsedSource["classification"]);
         }
         return new Entry($$parsedSource as Partial<Entry>);
     }

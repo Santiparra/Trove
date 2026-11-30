@@ -34,6 +34,10 @@ func (m *Manhwa) SearchCatalog(query string) ([]manhwa.Candidate, error) {
 	return m.catalog.Search(context.Background(), query)
 }
 
+func (m *Manhwa) PreviewCatalog(id string) (manhwa.Snapshot, error) {
+	return m.catalog.Detail(context.Background(), id)
+}
+
 func (m *Manhwa) LinkCatalog(id, providerID string) (manhwa.Entry, error) {
 	return m.loadCatalog(id, providerID, false)
 }

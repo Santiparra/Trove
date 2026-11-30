@@ -18,6 +18,9 @@ const api = vi.hoisted(() => ({
   Save: vi.fn(),
   SetChapter: vi.fn(),
   SetStatus: vi.fn(),
+  SearchCatalog: vi.fn(),
+  PreviewCatalog: vi.fn(),
+  LinkCatalog: vi.fn(),
 }));
 vi.mock(
   "../../bindings/github.com/Santiparra/Trove/internal/desktop/manhwa",
@@ -27,6 +30,69 @@ vi.mock(
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+});
+
+it("abre la ficha del catálogo antes de guardar y separa enlaces y notas", async () => {
+  const snapshot = new Snapshot({
+    id: "123",
+    title: "Obra remota",
+    synopsis:
+      "Resumen de ejemplo.\n\n**Official Translations:**\n[English](https://example.com/edition)",
+    rating: 8.25,
+    votes: 12,
+  });
+  const saved = new Entry({
+    id: "local",
+    title: snapshot.title,
+    catalog: snapshot,
+    status: "to-read",
+    translationLanguage: "en",
+  });
+  api.List.mockResolvedValue([]);
+  api.SearchCatalog.mockResolvedValue([
+    { id: snapshot.id, title: snapshot.title },
+  ]);
+  api.PreviewCatalog.mockResolvedValue(snapshot);
+  api.LinkCatalog.mockResolvedValue(saved);
+  api.Save.mockImplementation(async (entry: Entry) => entry);
+  render(
+    <ManhwaWorkspace
+      canLeave={() => true}
+      onBusy={vi.fn()}
+      onDirty={vi.fn()}
+    />,
+  );
+  fireEvent.change(
+    await screen.findByRole("searchbox", { name: "Buscar manhwa" }),
+    { target: { value: "Obra remota" } },
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Obra remota.*MangaUpdates/ }),
+  );
+  const preview = await screen.findByRole("region", {
+    name: "Ficha de catálogo de manhwa",
+  });
+  expect(api.LinkCatalog).not.toHaveBeenCalled();
+  expect(
+    within(preview).getByLabelText("Puntaje de MangaUpdates"),
+  ).toBeTruthy();
+  fireEvent.click(
+    within(preview).getByRole("button", { name: "Añadir a mi biblioteca" }),
+  );
+  await screen.findByRole("region", { name: "Ficha de manhwa" });
+  expect(api.LinkCatalog).toHaveBeenCalledWith("", "123");
+  expect(screen.queryByRole("link", { name: /example\.com/ })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Catálogo y traducciones" }));
+  expect(screen.getByRole("link", { name: /example\.com/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Copiar enlace/ })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Notas" }));
+  fireEvent.change(screen.getByLabelText("Notas personales"), {
+    target: { value: "Mi nota" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar notas" }));
+  expect(api.Save).toHaveBeenCalledWith(
+    expect.objectContaining({ notes: "Mi nota" }),
+  );
 });
 
 it("shows a checked release and clears the alert when the reader reaches it", async () => {
@@ -134,9 +200,7 @@ it("creates a local entry, keeps Al día when updating the chapter, and filters 
   fireEvent.click(screen.getByRole("button", { name: "Volver al portal" }));
   fireEvent.click(screen.getByRole("button", { name: "Ver al día (1)" }));
   fireEvent.click(screen.getByRole("button", { name: "Al día" }));
-  expect(
-    screen.getByRole("button", { name: /Ejemplo.*Cap\. 42/ }),
-  ).toBeTruthy();
+  expect(screen.getByRole("row", { name: /Ejemplo.*Cap\. 42/ })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Leyendo" }));
   expect(screen.queryByRole("button", { name: /Ejemplo/ })).toBeNull();
 });

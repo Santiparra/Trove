@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Browser } from "@wailsio/runtime";
 import * as Manhwa from "../../bindings/github.com/Santiparra/Trove/internal/desktop/manhwa";
 import type {
@@ -10,75 +10,157 @@ import { errorMessage } from "../books/presentation";
 export function CatalogSearch({
   entry,
   busy,
-  onLink,
+  localOnly = false,
+  items = [],
+  onLocal,
+  onPreview,
+  onAll,
+  onQueryChange,
+  initialQuery = "",
 }: {
   entry?: Entry;
   busy: boolean;
-  onLink: (id: string) => Promise<boolean>;
+  localOnly?: boolean;
+  items?: Entry[];
+  onLocal?: (item: Entry) => void;
+  onPreview: (item: Candidate) => void;
+  onAll?: (query: string) => void;
+  onQueryChange?: (query: string) => void;
+  initialQuery?: string;
 }) {
-  const [query, setQuery] = useState(entry?.title ?? "");
+  const [query, setQuery] = useState(entry?.title ?? initialQuery);
   const [results, setResults] = useState<Candidate[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
+  const term = query.trim();
+  const local =
+    term.length < 2
+      ? []
+      : items.filter((item) =>
+          [
+            item.title,
+            ...(item.alternativeTitles ?? []),
+            ...(item.authors ?? []),
+            item.catalog?.title ?? "",
+            ...(item.catalog?.alternativeTitles ?? []),
+            ...(item.catalog?.authors ?? []),
+          ].some((text) => text.toLowerCase().includes(term.toLowerCase())),
+        );
+  useEffect(() => {
+    setResults(null);
+    setError("");
+    setLoading(false);
+    if (!open || localOnly || term.length < 2) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const hits = await Manhwa.SearchCatalog(term);
+        if (active) setResults(hits);
+      } catch (err) {
+        if (active) setError(errorMessage(err));
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [open, localOnly, term]);
+  const remote = localOnly
+    ? []
+    : (results?.filter(
+        (result) => !items.some((item) => item.catalog?.id === result.id),
+      ) ?? []);
+  function select(action: () => void) {
+    setOpen(false);
+    action();
+  }
   return (
-    <details className="portal-card manhwa-catalog">
-      <summary>
-        {entry ? "Vincular con MangaUpdates" : "Añadir desde MangaUpdates"}
-      </summary>
+    <div
+      className="search-root manhwa-search"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
+    >
       <form
-        className="catalog-actions"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (loading || busy || query.trim().length < 2) return;
-          setLoading(true);
-          setError("");
-          setResults(null);
-          try {
-            setResults(await Manhwa.SearchCatalog(query));
-          } catch (err) {
-            setError(errorMessage(err));
-          } finally {
-            setLoading(false);
-          }
+        className="search-box"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (onAll && term) select(() => onAll(term));
+          else setOpen(true);
         }}
       >
         <input
-          aria-label="Buscar en MangaUpdates"
+          type="search"
+          aria-label={
+            entry ? "Buscar en MangaUpdates para vincular" : "Buscar manhwa"
+          }
+          placeholder="Título, título alternativo o autoría…"
           value={query}
           maxLength={200}
-          disabled={loading || busy}
+          disabled={busy}
+          onFocus={() => setOpen(true)}
           onChange={(e) => {
             setQuery(e.target.value);
+            onQueryChange?.(e.target.value);
             setResults(null);
+            setOpen(true);
           }}
         />
-        <button
-          disabled={loading || busy || query.trim().length < 2}
-          className="secondary"
-        >
-          Buscar
-        </button>
       </form>
-      {loading && <p role="status">Buscando en MangaUpdates…</p>}
-      {error && <p role="alert">{error}</p>}
-      {results?.length === 0 && <p>No hay manhwas que coincidan.</p>}
-      {results?.length ? (
-        <ul>
-          {results.map((result) => (
-            <li key={result.id}>
-              <button
-                type="button"
-                className="quiet"
-                disabled={busy || loading}
-                onClick={() => void onLink(result.id)}
-              >
-                {entry ? "Vincular" : "Añadir"} · {result.title}
-              </button>
-            </li>
+      {open && term.length >= 2 && (
+        <div
+          className="manhwa-search-results"
+          aria-label="Resultados de manhwa"
+        >
+          {local.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="quiet"
+              disabled={busy}
+              onClick={() => select(() => onLocal?.(item))}
+            >
+              {item.title}
+              <small>Tu biblioteca</small>
+            </button>
           ))}
-        </ul>
-      ) : null}
-    </details>
+          {remote.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="quiet"
+              disabled={busy}
+              onClick={() => select(() => onPreview(item))}
+            >
+              {item.title}
+              <small>MangaUpdates</small>
+            </button>
+          ))}
+          {onAll && (
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => select(() => onAll(term))}
+            >
+              Ver todos los resultados locales
+            </button>
+          )}
+          {loading && <p role="status">Buscando en MangaUpdates…</p>}
+          {error && <p role="alert">{error}</p>}
+          {!loading &&
+            !local.length &&
+            !remote.length &&
+            (localOnly || results) && <p>No hay manhwas que coincidan.</p>}
+        </div>
+      )}
+    </div>
   );
 }
 

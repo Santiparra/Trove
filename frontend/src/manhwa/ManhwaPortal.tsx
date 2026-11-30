@@ -84,6 +84,26 @@ export function ManhwaPortal({
             {entries.length} {entries.length === 1 ? "obra" : "obras"}
           </p>
         </div>
+        <div className="state-links">
+          {[
+            ["to-read", "Por leer"],
+            ["reading", "Leyendo"],
+            ["caught-up", "Al día"],
+            ["read", "Leído"],
+            ["paused", "Pausado"],
+            ["did-not-finish", "Sin terminar"],
+            ...(entries.some((entry) => entry.status === "up-next")
+              ? [["up-next", "A continuación (anterior)"]]
+              : []),
+          ].map(([status, label]) => (
+            <button key={status} onClick={() => browse(status)}>
+              <span>{label}</span>
+              <strong>
+                {entries.filter((entry) => entry.status === status).length}
+              </strong>
+            </button>
+          ))}
+        </div>
         <div className="catalog-actions">
           <button className="secondary" onClick={() => browse("")}>
             Ver todo el manhwa
@@ -98,7 +118,6 @@ export function ManhwaPortal({
           [
             ["reading", "Leyendo"],
             ["caught-up", "Al día"],
-            ["up-next", "A continuación"],
           ] as const
         ).map(([status, title]) => {
           const shelf = entries
@@ -200,125 +219,155 @@ export function ReadingChoices({
         scopeLabel="Solo obras de Por leer"
       />
       {matches.length ? (
-        <ul className="manhwa-choice-grid">
-          {matches.map((entry) => {
-            const original =
-              entry.originalChapters ?? entry.catalog?.originalChapters;
-            const translated =
-              entry.translatedChapter ?? entry.releaseCheck?.chapter;
-            const state =
-              entry.publicationStatus || entry.catalog?.publicationStatus || "";
-            const rating = entry.catalog?.rating;
-            const [length, label] = lengthBand(original);
-            return (
-              <li className="portal-card manhwa-choice" key={entry.id}>
-                <button
-                  className="quiet manhwa-choice-title"
-                  onClick={() => open(entry)}
-                >
-                  <Cover entry={entry} />
-                  <strong>{entry.title}</strong>
-                </button>
-                <p className="manhwa-choice-badges">
-                  <span data-tone={state}>
-                    {publication[state as keyof typeof publication] ??
-                      "Publicación sin dato"}
-                  </span>
-                  <span
-                    data-tone={
-                      rating == null
-                        ? "unknown"
-                        : rating >= 8
-                          ? "high"
-                          : rating >= 6
-                            ? "mid"
-                            : "low"
-                    }
-                  >
-                    {rating == null
-                      ? "Sin nota comunitaria"
-                      : `★ ${ratingLabel(rating)} · ${entry.catalog?.votes ?? 0} votos`}
-                  </span>
-                </p>
-                <dl className="manhwa-choice-counts">
-                  <div>
-                    <dt>Original</dt>
-                    <dd>
+        <div className="novel-list-table-wrap">
+          <table
+            className="novel-list-table manhwa-table manhwa-choices-table"
+            aria-label="Listado para elegir lectura"
+          >
+            <thead>
+              <tr>
+                {[
+                  "Carátula",
+                  "Nombre",
+                  "Publicación",
+                  "Puntaje comunitario",
+                  "Original",
+                  "Traducido",
+                  "Géneros y etiquetas",
+                ].map((label) => (
+                  <th key={label} scope="col">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {matches.map((entry) => {
+                const original =
+                  entry.originalChapters ?? entry.catalog?.originalChapters;
+                const translated =
+                  entry.translatedChapter ?? entry.releaseCheck?.chapter;
+                const state =
+                  entry.publicationStatus ||
+                  entry.catalog?.publicationStatus ||
+                  "";
+                const rating = entry.catalog?.rating;
+                const [length, label] = lengthBand(original);
+                return (
+                  <tr className="manhwa-choice" key={entry.id}>
+                    <td>
+                      <div className="manhwa-table-cover">
+                        <Cover entry={entry} />
+                      </div>
+                    </td>
+                    <td>
+                      <button
+                        className="quiet manhwa-choice-title"
+                        onClick={() => open(entry)}
+                      >
+                        <strong>{entry.title}</strong>
+                      </button>
+                    </td>
+                    <td>
+                      <span data-tone={state}>
+                        {publication[state as keyof typeof publication] ??
+                          "Publicación sin dato"}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        data-tone={
+                          rating == null
+                            ? "unknown"
+                            : rating >= 8
+                              ? "high"
+                              : rating >= 6
+                                ? "mid"
+                                : "low"
+                        }
+                      >
+                        {rating == null
+                          ? "Sin nota comunitaria"
+                          : `★ ${ratingLabel(rating)} · ${entry.catalog?.votes ?? 0} votos`}
+                      </span>
+                    </td>
+                    <td>
                       {original ?? "Sin dato"}
                       {original != null && " caps."}{" "}
                       <small data-tone={length}>{label}</small>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      Traducido
-                      {entry.translationLanguage
-                        ? ` · ${entry.translationLanguage.toLowerCase() === "en" ? "Inglés" : entry.translationLanguage}`
-                        : ""}
-                    </dt>
-                    <dd>
+                    </td>
+                    <td>
                       {translated ?? "Sin dato"}
                       {translated != null && " caps."}
-                    </dd>
-                  </div>
-                </dl>
-                {categories.map((kind) => {
-                  const names = entryTerms(entry, kind);
-                  const chips = (values: string[]) => (
-                    <div className="classification-terms">
-                      {values.map((name) => (
-                        <button
-                          type="button"
-                          className="classification-chip quiet"
-                          key={name}
-                          aria-pressed={terms[kind].some(
-                            (term) => key(term) === key(name),
-                          )}
-                          onClick={() => {
-                            const active = terms[kind].some(
-                              (term) => key(term) === key(name),
-                            );
-                            onTerms({
-                              ...terms,
-                              [kind]: active
-                                ? terms[kind].filter(
-                                    (term) => key(term) !== key(name),
-                                  )
-                                : [...terms[kind], name],
-                            });
-                          }}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                    </div>
-                  );
-                  return (
-                    <div
-                      key={kind}
-                      className={`manhwa-choice-terms classification-row ${kind === "genres" ? "is-genre" : "is-tag"}`}
-                    >
-                      <small>
-                        {kind === "genres" ? "Géneros" : "Etiquetas"}
-                      </small>
-                      {names.length ? (
-                        chips(names.slice(0, 3))
-                      ) : (
-                        <span className="card-footnote">Sin dato</span>
+                      {entry.translationLanguage && (
+                        <small>
+                          {entry.translationLanguage.toLowerCase() === "en"
+                            ? "Inglés"
+                            : entry.translationLanguage}
+                        </small>
                       )}
-                      {names.length > 3 && (
-                        <details>
-                          <summary>Ver {names.length - 3} más</summary>
-                          {chips(names.slice(3))}
-                        </details>
-                      )}
-                    </div>
-                  );
-                })}
-              </li>
-            );
-          })}
-        </ul>
+                    </td>
+                    <td>
+                      {categories.map((kind) => {
+                        const names = entryTerms(entry, kind);
+                        const chips = (values: string[]) => (
+                          <div className="classification-terms">
+                            {values.map((name) => (
+                              <button
+                                type="button"
+                                className="classification-chip quiet"
+                                key={name}
+                                aria-pressed={terms[kind].some(
+                                  (term) => key(term) === key(name),
+                                )}
+                                onClick={() => {
+                                  const active = terms[kind].some(
+                                    (term) => key(term) === key(name),
+                                  );
+                                  onTerms({
+                                    ...terms,
+                                    [kind]: active
+                                      ? terms[kind].filter(
+                                          (term) => key(term) !== key(name),
+                                        )
+                                      : [...terms[kind], name],
+                                  });
+                                }}
+                              >
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        );
+                        return (
+                          <div
+                            key={kind}
+                            className={`manhwa-choice-terms classification-row ${kind === "genres" ? "is-genre" : "is-tag"}`}
+                          >
+                            <small>
+                              {kind === "genres" ? "Géneros" : "Etiquetas"}
+                            </small>
+                            {names.length ? (
+                              chips(names.slice(0, 3))
+                            ) : (
+                              <span className="card-footnote">Sin dato</span>
+                            )}
+                            {names.length > 3 && (
+                              <details>
+                                <summary>Ver {names.length - 3} más</summary>
+                                {chips(names.slice(3))}
+                              </details>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="empty-state">
           {queue.length

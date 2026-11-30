@@ -190,17 +190,18 @@ func (m *monitor) finish(epoch, sequence uint64, duration time.Duration, err err
 
 // Health owns only bounded, explicit checks; it never periodically polls providers.
 type Health struct {
-	ranobe      *RanobeDB
-	network     *NetworkPolicy
-	hardcover   *Hardcover
-	openlibrary *OpenLibrary
-	mu          sync.Mutex
-	checking    bool
-	next        time.Time
-	closed      bool
-	ctx         context.Context
-	cancel      context.CancelFunc
-	wg          sync.WaitGroup
+	mangaUpdates *MangaUpdates
+	ranobe       *RanobeDB
+	network      *NetworkPolicy
+	hardcover    *Hardcover
+	openlibrary  *OpenLibrary
+	mu           sync.Mutex
+	checking     bool
+	next         time.Time
+	closed       bool
+	ctx          context.Context
+	cancel       context.CancelFunc
+	wg           sync.WaitGroup
 }
 
 func NewHealth(hardcover *Hardcover, openlibrary *OpenLibrary, network *NetworkPolicy, ranobe ...*RanobeDB) *Health {
@@ -222,12 +223,20 @@ func NewHealth(hardcover *Hardcover, openlibrary *OpenLibrary, network *NetworkP
 	}
 	return h
 }
+func (h *Health) IncludeMangaUpdates(provider *MangaUpdates) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.mangaUpdates = provider
+}
 func (h *Health) State() HealthReport {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	report := HealthReport{Providers: []ProviderStatus{h.hardcover.health.snapshot(), h.openlibrary.health.snapshot()}, Checking: h.checking}
 	if h.ranobe != nil {
 		report.Providers = append(report.Providers, h.ranobe.health.snapshot())
+	}
+	if h.mangaUpdates != nil {
+		report.Providers = append(report.Providers, h.mangaUpdates.health.snapshot())
 	}
 	if h.network != nil {
 		report.LocalOnly = h.network.LocalOnly()
@@ -248,6 +257,7 @@ func (h *Health) Check() HealthReport {
 	h.checking = true
 	h.next = time.Now().Add(checkInterval)
 	h.wg.Add(1)
+	mangaUpdates := h.mangaUpdates
 	h.mu.Unlock()
 	go func() {
 		defer h.wg.Done()
@@ -255,6 +265,9 @@ func (h *Health) Check() HealthReport {
 		defer cancel()
 		var probes sync.WaitGroup
 		checks := []func(context.Context) error{h.hardcover.check, h.openlibrary.check}
+		if mangaUpdates != nil {
+			checks = append(checks, mangaUpdates.check)
+		}
 		if h.ranobe != nil {
 			checks = append(checks, h.ranobe.check)
 		}

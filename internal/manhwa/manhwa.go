@@ -22,6 +22,8 @@ const MaxCoverBytes = 1 << 20
 var ErrNotFound = errors.New("el manhwa no existe; actualizá la biblioteca")
 
 type Entry struct {
+	Owned               bool                 `json:"owned,omitempty"`
+	ReadingLocation     string               `json:"readingLocation,omitempty"`
 	Catalog             *Snapshot            `json:"catalog,omitempty"`
 	TranslationGroupID  string               `json:"translationGroupId,omitempty"`
 	ReleaseCheck        *ReleaseCheck        `json:"releaseCheck,omitempty"`
@@ -48,6 +50,9 @@ type Entry struct {
 }
 
 func (e Entry) Validate() error {
+	if len(e.ReadingLocation) > 2048 {
+		return errors.New("el lugar de lectura supera el límite de texto")
+	}
 	if e.Catalog != nil {
 		if err := e.Catalog.Validate(); err != nil {
 			return err

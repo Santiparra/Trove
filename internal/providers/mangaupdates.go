@@ -22,6 +22,11 @@ type MangaUpdates struct {
 	health   *monitor
 }
 
+func (m *MangaUpdates) check(ctx context.Context) error {
+	_, err := m.Search(ctx, "Solo Leveling")
+	return err
+}
+
 func NewMangaUpdates(network *NetworkPolicy) *MangaUpdates {
 	h := client()
 	network.protect(h)
