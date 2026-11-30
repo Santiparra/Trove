@@ -131,11 +131,74 @@ it("creates a local entry, keeps Al día when updating the chapter, and filters 
     "caught-up",
   );
   expect(api.SetStatus).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Volver al listado" }));
+  fireEvent.click(screen.getByRole("button", { name: "Volver al portal" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ver al día (1)" }));
   fireEvent.click(screen.getByRole("button", { name: "Al día" }));
   expect(
     screen.getByRole("button", { name: /Ejemplo.*Cap\. 42/ }),
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Leyendo" }));
   expect(screen.queryByRole("button", { name: /Ejemplo/ })).toBeNull();
+});
+
+it("explores only the local backlog, combines terms and keeps them when returning from a profile", async () => {
+  const make = (
+    title: string,
+    status: string,
+    genres: string[],
+    tags: string[],
+    originalChapters: number | null,
+  ) =>
+    new Entry({
+      id: title,
+      title,
+      status,
+      originalChapters,
+      translatedChapter: 21,
+      translationLanguage: "en",
+      classification: { genres, tags, hidden: [] },
+    });
+  api.List.mockResolvedValue([
+    make("Atlas", "to-read", ["Fantasía"], ["Intriga"], 150),
+    make("Brújula", "to-read", ["Romance"], ["Intriga"], 99),
+    make("Costa", "to-read", ["Romance"], ["Viajes"], null),
+    make("Desierto", "reading", ["Romance"], ["Intriga"], 201),
+  ]);
+  render(
+    <ManhwaWorkspace
+      localOnly
+      canLeave={() => true}
+      onBusy={vi.fn()}
+      onDirty={vi.fn()}
+    />,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "¿Qué leo ahora?" }),
+  );
+  expect(screen.queryByRole("button", { name: "Desierto" })).toBeNull();
+  expect(screen.getByText("150–200")).toBeTruthy();
+  expect(screen.getByText("Menos de 100")).toBeTruthy();
+  expect(screen.getByText("150 caps.", { exact: false })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Filtro" }));
+  const genres = screen.getByRole("combobox", {
+    name: /Agregar filtro de géneros/,
+  });
+  fireEvent.change(genres, { target: { value: "Fantasía" } });
+  fireEvent.change(genres, { target: { value: "Romance" } });
+  fireEvent.change(
+    screen.getByRole("combobox", { name: /Agregar filtro de etiquetas/ }),
+    { target: { value: "Intriga" } },
+  );
+  expect(screen.getByRole("button", { name: "Atlas" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Brújula" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Costa" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Atlas" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Volver a ¿Qué leo ahora?" }),
+  );
+  expect(
+    screen.getByRole("button", { name: /Quitar filtro Intriga/ }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Costa" })).toBeNull();
+  expect(api.CheckReleases).not.toHaveBeenCalled();
 });

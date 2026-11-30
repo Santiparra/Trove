@@ -194,3 +194,138 @@
   border: 1px solid #42594f;
   border-radius: 5px;
 }
+.manhwa-portal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.manhwa-portal-heading h2,
+.manhwa-portal-heading p {
+  margin: 0;
+}
+.manhwa-portal-heading p {
+  margin-top: 4px;
+  color: #afc2b8;
+}
+.manhwa-portal-heading .catalog-actions {
+  flex-wrap: wrap;
+}
+.manhwa-portal-shelves,
+.manhwa-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.manhwa-portal-shelves .portal-card,
+.manhwa-choice-grid .portal-card {
+  margin: 0;
+  min-width: 0;
+}
+.manhwa-portal-shelves .card-heading,
+.manhwa-choices .card-heading {
+  flex-wrap: wrap;
+}
+.manhwa-portal-shelves .manhwa-list {
+  margin: 0;
+}
+.manhwa-portal-shelves .manhwa-list li:last-child {
+  border-bottom: 0;
+}
+.manhwa-workspace > .list-navigation {
+  margin-block: 16px;
+}
+.manhwa-choice-grid {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+}
+.manhwa-choice-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.manhwa-choice-title > .manhwa-cover,
+.manhwa-choice-title > .lazy-cover {
+  width: 58px;
+  flex: 0 0 58px;
+}
+.manhwa-choice-title .cover-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  min-height: 0;
+}
+.manhwa-choice-title .manhwa-cover-placeholder {
+  font-size: 10px;
+}
+.manhwa-choice-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.manhwa-choice [data-tone] {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 2px 5px;
+  background: #273234;
+  color: #d3ddda;
+  font-size: 11px;
+}
+.manhwa-choice
+  :is([data-tone="ongoing"], [data-tone="high"], [data-tone="short"]) {
+  background: #21443a;
+  color: #b5f0d8;
+}
+.manhwa-choice :is([data-tone="completed"], [data-tone="medium"]) {
+  background: #263c54;
+  color: #c4ddfa;
+}
+.manhwa-choice
+  :is([data-tone="hiatus"], [data-tone="mid"], [data-tone="long"]) {
+  background: #493a24;
+  color: #ffdf9f;
+}
+.manhwa-choice :is([data-tone="cancelled"], [data-tone="low"]) {
+  background: #492b32;
+  color: #ffc3cb;
+}
+.manhwa-choice [data-tone="extended"] {
+  background: #3e3154;
+  color: #ecd3ff;
+}
+.manhwa-choice-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.manhwa-choice-counts dt {
+  color: #afc2b8;
+  font-size: 11px;
+}
+.manhwa-choice-counts dd {
+  margin: 3px 0 0;
+}
+.manhwa-choice-terms {
+  display: block;
+}
+.manhwa-choice-terms > small {
+  display: block;
+  color: #afc2b8;
+  margin-bottom: 4px;
+}
+.manhwa-choice-terms summary {
+  cursor: pointer;
+  font-size: 11px;
+  margin: 4px 0;
+}
+.manhwa-choice-terms button[aria-pressed="true"] {
+  outline: 1px solid currentColor;
+}

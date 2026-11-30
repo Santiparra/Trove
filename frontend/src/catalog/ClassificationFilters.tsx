@@ -17,12 +17,14 @@ export default function ClassificationFilters({
   classifications = [],
   available,
   busy,
+  scopeLabel = "Por leer · A continuación · Pausado · Leído",
 }: {
   value: TermFilters;
   onChange: (value: TermFilters) => void;
   classifications?: (Classification | null | undefined)[];
   available?: TermFilters;
   busy: boolean;
+  scopeLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -64,9 +66,7 @@ export default function ClassificationFilters({
           >
             Limpiar filtros
           </button>
-          <small className="management-hint">
-            Por leer · A continuación · Pausado · Leído
-          </small>
+          <small className="management-hint">{scopeLabel}</small>
         </>
       )}
       {open && (
