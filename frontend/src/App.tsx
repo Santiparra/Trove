@@ -667,6 +667,7 @@ export default function App() {
         )}
         {section === "manhwa" ? (
           <ManhwaWorkspace
+            localOnly={localOnly}
             key={revision}
             canLeave={canLeave}
             onBusy={setBusy}

@@ -144,3 +144,53 @@
     grid-column: 1;
   }
 }
+.manhwa-source-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+}
+.manhwa-catalog ul {
+  padding-left: 1.25rem;
+}
+.manhwa-catalog li small {
+  display: block;
+}
+.manhwa-catalog .catalog-actions {
+  flex-wrap: wrap;
+  margin-block: 8px;
+}
+.manhwa-catalog .catalog-actions input {
+  width: auto;
+  flex: 1;
+  min-width: 8rem;
+}
+.manhwa-release-alert {
+  color: #ffdf83;
+  margin-inline-start: 6px;
+  font-weight: 650;
+}
+.manhwa-profile > .lazy-cover .cover-photo,
+.manhwa-list .lazy-cover .cover-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  height: auto;
+  min-height: 0;
+  object-fit: contain;
+}
+.manhwa-list .lazy-cover {
+  width: 38px;
+  flex: 0 0 38px;
+}
+.manhwa-seasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+.manhwa-seasons li {
+  padding: 4px 8px;
+  border: 1px solid #42594f;
+  border-radius: 5px;
+}

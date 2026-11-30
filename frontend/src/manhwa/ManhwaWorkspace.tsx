@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Manhwa from "../../bindings/github.com/Santiparra/Trove/internal/desktop/manhwa";
 import { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
 import DescriptionText from "../components/DescriptionText";
+import CatalogImage from "../catalog/CatalogImage";
+import { CatalogSearch, CatalogSources } from "./ManhwaCatalog";
 import RatingEditor, { ratingLabel } from "../books/RatingEditor";
 import { dateLabel, errorMessage } from "../books/presentation";
 import "./manhwa.css";
@@ -25,6 +27,9 @@ const publication = [
 const statusLabel = (value: string) =>
   statuses.find(([key]) => key === value)?.[1] ?? value;
 const maxChapter = 1_000_000;
+const newChapter = (entry: Entry) =>
+  entry.status === "caught-up" &&
+  (entry.releaseCheck?.chapter ?? 0) > entry.chapter;
 const lines = (value: string) =>
   value
     .split("\n")
@@ -35,9 +40,18 @@ function Cover({ entry }: { entry: Entry }) {
   return entry.cover ? (
     <img className="manhwa-cover" src={entry.cover} alt="" />
   ) : (
-    <div className="manhwa-cover manhwa-cover-placeholder" aria-hidden="true">
-      {entry.title || "Manhwa"}
-    </div>
+    <CatalogImage
+      url={entry.catalog?.coverURL ?? ""}
+      lazy
+      fallback={
+        <div
+          className="manhwa-cover manhwa-cover-placeholder"
+          aria-hidden="true"
+        >
+          {entry.title || "Manhwa"}
+        </div>
+      }
+    />
   );
 }
 
@@ -320,10 +334,12 @@ function Editor({
 }
 
 export default function ManhwaWorkspace({
+  localOnly = false,
   canLeave,
   onBusy,
   onDirty,
 }: {
+  localOnly?: boolean;
   canLeave: () => boolean;
   onBusy: (busy: boolean) => void;
   onDirty: (dirty: boolean) => void;
@@ -339,6 +355,8 @@ export default function ManhwaWorkspace({
   const [error, setError] = useState("");
   const [hasLoaded, setHasLoaded] = useState(false);
   const [reload, setReload] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState("");
   const writing = useRef(false);
   useEffect(() => {
     let active = true;
@@ -360,6 +378,46 @@ export default function ManhwaWorkspace({
       active = false;
     };
   }, [reload]);
+  useEffect(() => {
+    if (localOnly || !hasLoaded) return;
+    let active = true;
+    setChecking(true);
+    setCheckError("");
+    void Manhwa.CheckReleases()
+      .catch((err) => {
+        if (active) setCheckError(errorMessage(err));
+      })
+      .then(async () => {
+        if (!active) return;
+        const byID = new Map(
+          (await Manhwa.List()).map((item) => [item.id, item]),
+        );
+        if (!active) return;
+        const merge = (item: Entry) => {
+          const fresh = byID.get(item.id);
+          if (
+            !fresh?.releaseCheck ||
+            fresh.catalog?.id !== item.catalog?.id ||
+            fresh.translationGroupId !== item.translationGroupId ||
+            fresh.translationLanguage !== item.translationLanguage ||
+            fresh.releaseCheck.checkedAt <= (item.releaseCheck?.checkedAt ?? "")
+          )
+            return item;
+          return { ...item, releaseCheck: fresh.releaseCheck };
+        };
+        setItems((current) => current.map(merge));
+        setSelected((current) => (current ? merge(current) : current));
+      })
+      .catch((err) => {
+        if (active) setCheckError(errorMessage(err));
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasLoaded, localOnly]);
   function show(entry: Entry | undefined) {
     setSelected(entry);
     setChapter(entry ? String(entry.chapter) : "");
@@ -420,6 +478,14 @@ export default function ManhwaWorkspace({
   const chapterDirty = !!selected && chapter !== String(selected.chapter);
   const saveChapter = (value: number) =>
     selected && run(() => Manhwa.SetChapter(selected.id, value), remember);
+  const catalog = selected?.catalog;
+  const classificationNames = (kind: "genres" | "tags") =>
+    Array.from(
+      new Set([
+        ...(selected?.classification[kind] ?? []),
+        ...(catalog?.classification[kind] ?? []),
+      ]),
+    );
   return (
     <section className="manhwa-workspace" aria-label="Biblioteca de manhwa">
       {error && (
@@ -461,24 +527,65 @@ export default function ManhwaWorkspace({
             <Cover entry={selected} />
             <section className="portal-card manhwa-summary">
               <h1>{selected.title}</h1>
-              {!!selected.alternativeTitles?.length && (
-                <p>{selected.alternativeTitles.join(" · ")}</p>
+              {!!(
+                selected.alternativeTitles?.length ||
+                catalog?.alternativeTitles?.length
+              ) && (
+                <p>
+                  {Array.from(
+                    new Set([
+                      ...(selected.alternativeTitles ?? []),
+                      ...(catalog?.alternativeTitles ?? []),
+                    ]),
+                  ).join(" · ")}
+                </p>
+              )}
+              {catalog?.rating != null && (
+                <p>
+                  <strong>{ratingLabel(catalog.rating)}</strong> · MangaUpdates
+                  · {catalog.votes} votos
+                </p>
               )}
               <dl className="profile-facts">
                 <dt>Autoría</dt>
-                <dd>{selected.authors?.join(" · ") || "Sin dato"}</dd>
+                <dd>
+                  {selected.authors?.join(" · ") ||
+                    catalog?.authors?.join(" · ") ||
+                    "Sin dato"}
+                </dd>
                 <dt>Arte</dt>
-                <dd>{selected.artists?.join(" · ") || "Sin dato"}</dd>
+                <dd>
+                  {selected.artists?.join(" · ") ||
+                    catalog?.artists?.join(" · ") ||
+                    "Sin dato"}
+                </dd>
                 <dt>Publicación</dt>
                 <dd>
                   {publication.find(
-                    ([key]) => key === selected.publicationStatus,
+                    ([key]) =>
+                      key ===
+                      (selected.publicationStatus ||
+                        catalog?.publicationStatus ||
+                        ""),
                   )?.[1] ?? "Sin dato"}
                 </dd>
                 <dt>Capítulos del original</dt>
-                <dd>{selected.originalChapters ?? "Sin dato"}</dd>
+                <dd>
+                  {selected.originalChapters ??
+                    catalog?.originalChapters ??
+                    "Sin dato"}
+                </dd>
                 <dt>Último capítulo traducido</dt>
-                <dd>{selected.translatedChapter ?? "Sin dato"}</dd>
+                <dd>
+                  {selected.translatedChapter ?? "Sin dato"}
+                  {selected.releaseCheck?.chapter != null && (
+                    <small>
+                      {" "}
+                      · {selected.releaseCheck.chapter} registrado para el grupo
+                      seguido
+                    </small>
+                  )}
+                </dd>
                 <dt>Idioma de traducción</dt>
                 <dd>
                   {selected.translationLanguage === "en"
@@ -488,6 +595,20 @@ export default function ManhwaWorkspace({
                 <dt>Fuente seguida</dt>
                 <dd>{selected.translationSource || "Sin especificar"}</dd>
               </dl>
+              {newChapter(selected) && (
+                <p role="status" className="manhwa-release-alert">
+                  ! Cap. {selected.releaseCheck?.chapter} registrado · leíste
+                  hasta el {selected.chapter}
+                </p>
+              )}
+              {selected.releaseCheck && (
+                <p className="card-footnote">
+                  Última comprobación:{" "}
+                  {new Date(selected.releaseCheck.checkedAt).toLocaleString(
+                    "es",
+                  )}
+                </p>
+              )}
               {(
                 [
                   ["genres", "Géneros", "genre"],
@@ -495,11 +616,11 @@ export default function ManhwaWorkspace({
                 ] as const
               ).map(
                 ([key, label, kind]) =>
-                  !!selected.classification[key]?.length && (
+                  !!classificationNames(key).length && (
                     <div key={key} className={`classification-row is-${kind}`}>
                       <strong>{label}</strong>
                       <div className="classification-terms">
-                        {selected.classification[key].map((name) => (
+                        {classificationNames(key).map((name) => (
                           <span key={name} className="classification-chip">
                             {name}
                           </span>
@@ -508,8 +629,20 @@ export default function ManhwaWorkspace({
                     </div>
                   ),
               )}
-              {selected.synopsis && (
-                <DescriptionText text={selected.synopsis} />
+              {(selected.synopsis || catalog?.synopsis) && (
+                <DescriptionText
+                  text={selected.synopsis || catalog?.synopsis || ""}
+                />
+              )}
+              {!catalog && !localOnly && (
+                <CatalogSearch
+                  key={selected.id}
+                  entry={selected}
+                  busy={busy || chapterDirty}
+                  onLink={(id) =>
+                    run(() => Manhwa.LinkCatalog(selected.id, id), remember)
+                  }
+                />
               )}
             </section>
             <section
@@ -668,6 +801,17 @@ export default function ManhwaWorkspace({
                 Eliminar manhwa
               </button>
             </section>
+            <CatalogSources
+              entry={selected}
+              busy={busy || chapterDirty}
+              localOnly={localOnly}
+              onGroup={(id) =>
+                void run(() => Manhwa.FollowGroup(selected.id, id), remember)
+              }
+              onRefresh={() =>
+                void run(() => Manhwa.RefreshCatalog(selected.id), remember)
+              }
+            />
             {selected.notes && (
               <section className="portal-card manhwa-notes">
                 <h2>Notas personales</h2>
@@ -694,6 +838,20 @@ export default function ManhwaWorkspace({
               Añadir manhwa
             </button>
           </div>
+          {!localOnly && hasLoaded && (
+            <CatalogSearch
+              busy={busy}
+              onLink={(id) => run(() => Manhwa.LinkCatalog("", id), remember)}
+            />
+          )}
+          {!localOnly && checking && (
+            <p role="status">Comprobando novedades de traducción…</p>
+          )}
+          {!localOnly && checkError && (
+            <p className="card-footnote">
+              No se completó la revisión: {checkError}
+            </p>
+          )}
           <div className="library-toolbar">
             <input
               type="search"
@@ -743,6 +901,15 @@ export default function ManhwaWorkspace({
                     <Cover entry={entry} />
                     <span>
                       <strong>{entry.title}</strong>
+                      {newChapter(entry) && (
+                        <span
+                          className="manhwa-release-alert"
+                          aria-label="Capítulo nuevo"
+                          title={`Cap. ${entry.releaseCheck?.chapter} registrado`}
+                        >
+                          !
+                        </span>
+                      )}
                       <small>
                         {statusLabel(entry.status)} · Cap. {entry.chapter}
                         {entry.rating != null

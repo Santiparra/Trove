@@ -1,9 +1,19 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
-import { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  Entry,
+  Snapshot,
+} from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
 import ManhwaWorkspace from "./ManhwaWorkspace";
 
 const api = vi.hoisted(() => ({
+  CheckReleases: vi.fn().mockResolvedValue(undefined),
   List: vi.fn(),
   Save: vi.fn(),
   SetChapter: vi.fn(),
@@ -13,6 +23,49 @@ vi.mock(
   "../../bindings/github.com/Santiparra/Trove/internal/desktop/manhwa",
   () => api,
 );
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+it("shows a checked release and clears the alert when the reader reaches it", async () => {
+  const entry = new Entry({
+    id: "synthetic",
+    title: "Ejemplo",
+    status: "caught-up",
+    chapter: 41,
+    translationLanguage: "en",
+    translationGroupId: "456",
+    catalog: new Snapshot({ id: "123" }),
+  });
+  const checked = new Entry({
+    ...entry,
+    releaseCheck: { chapter: 42, checkedAt: "2026-11-30T12:00:00Z" },
+  });
+  api.List.mockResolvedValueOnce([entry]).mockResolvedValueOnce([checked]);
+  api.SetChapter.mockResolvedValue(new Entry({ ...checked, chapter: 42 }));
+  render(
+    <ManhwaWorkspace
+      canLeave={() => true}
+      onBusy={vi.fn()}
+      onDirty={vi.fn()}
+    />,
+  );
+  await screen.findByLabelText("Capítulo nuevo");
+  fireEvent.click(screen.getByRole("button", { name: /Ejemplo.*Cap\. 41/ }));
+  expect(
+    screen.getByText(/Cap\. 42 registrado · leíste hasta el 41/),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Sumar un capítulo" }));
+  await screen.findByDisplayValue("42");
+  expect(screen.queryByText(/leíste hasta/)).toBeNull();
+  expect(screen.getByLabelText("Estado de lectura")).toHaveProperty(
+    "value",
+    "caught-up",
+  );
+  expect(api.SetStatus).not.toHaveBeenCalled();
+});
 
 it("creates a local entry, keeps Al día when updating the chapter, and filters the list by state", async () => {
   const saved = new Entry({

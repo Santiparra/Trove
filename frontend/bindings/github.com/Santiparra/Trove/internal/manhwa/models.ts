@@ -9,7 +9,35 @@ import { Create as $Create } from "@wailsio/runtime";
 // @ts-ignore: Unused imports
 import * as classification$0 from "../classification/models.js";
 
+export class Candidate {
+    "id": string;
+    "title": string;
+
+    /** Creates a new Candidate instance. */
+    constructor($$source: Partial<Candidate> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Candidate instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Candidate {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Candidate($$parsedSource as Partial<Candidate>);
+    }
+}
+
 export class Entry {
+    "catalog"?: Snapshot | null;
+    "translationGroupId"?: string;
+    "releaseCheck"?: ReleaseCheck | null;
     "id": string;
     "title": string;
     "alternativeTitles": string[];
@@ -98,27 +126,212 @@ export class Entry {
      * Creates a new Entry instance from a string or object.
      */
     static createFrom($$source: any = {}): Entry {
-        const $$createField2_0 = $$createType0;
-        const $$createField3_0 = $$createType0;
-        const $$createField4_0 = $$createType0;
-        const $$createField8_0 = $$createType1;
+        const $$createField0_0 = $$createType1;
+        const $$createField2_0 = $$createType3;
+        const $$createField5_0 = $$createType4;
+        const $$createField6_0 = $$createType4;
+        const $$createField7_0 = $$createType4;
+        const $$createField11_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("catalog" in $$parsedSource) {
+            $$parsedSource["catalog"] = $$createField0_0($$parsedSource["catalog"]);
+        }
+        if ("releaseCheck" in $$parsedSource) {
+            $$parsedSource["releaseCheck"] = $$createField2_0($$parsedSource["releaseCheck"]);
+        }
         if ("alternativeTitles" in $$parsedSource) {
-            $$parsedSource["alternativeTitles"] = $$createField2_0($$parsedSource["alternativeTitles"]);
+            $$parsedSource["alternativeTitles"] = $$createField5_0($$parsedSource["alternativeTitles"]);
         }
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField3_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField6_0($$parsedSource["authors"]);
         }
         if ("artists" in $$parsedSource) {
-            $$parsedSource["artists"] = $$createField4_0($$parsedSource["artists"]);
+            $$parsedSource["artists"] = $$createField7_0($$parsedSource["artists"]);
         }
         if ("classification" in $$parsedSource) {
-            $$parsedSource["classification"] = $$createField8_0($$parsedSource["classification"]);
+            $$parsedSource["classification"] = $$createField11_0($$parsedSource["classification"]);
         }
         return new Entry($$parsedSource as Partial<Entry>);
     }
 }
 
+export class ReleaseCheck {
+    "chapter": number | null;
+    "checkedAt": string;
+
+    /** Creates a new ReleaseCheck instance. */
+    constructor($$source: Partial<ReleaseCheck> = {}) {
+        if (!("chapter" in $$source)) {
+            this["chapter"] = null;
+        }
+        if (!("checkedAt" in $$source)) {
+            this["checkedAt"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReleaseCheck instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReleaseCheck {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReleaseCheck($$parsedSource as Partial<ReleaseCheck>);
+    }
+}
+
+export class Snapshot {
+    "id": string;
+    "title": string;
+    "url": string;
+    "coverURL": string;
+    "alternativeTitles": string[];
+    "authors": string[];
+    "artists": string[];
+    "synopsis": string;
+    "publicationStatus": string;
+    "publicationNotes": string;
+    "originalChapters": number | null;
+    "classification": classification$0.Input;
+    "rating": number | null;
+    "votes": number;
+    "official": Source[];
+    "groups": Source[];
+    "fetchedAt": string;
+
+    /** Creates a new Snapshot instance. */
+    constructor($$source: Partial<Snapshot> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("coverURL" in $$source)) {
+            this["coverURL"] = "";
+        }
+        if (!("alternativeTitles" in $$source)) {
+            this["alternativeTitles"] = [];
+        }
+        if (!("authors" in $$source)) {
+            this["authors"] = [];
+        }
+        if (!("artists" in $$source)) {
+            this["artists"] = [];
+        }
+        if (!("synopsis" in $$source)) {
+            this["synopsis"] = "";
+        }
+        if (!("publicationStatus" in $$source)) {
+            this["publicationStatus"] = "";
+        }
+        if (!("publicationNotes" in $$source)) {
+            this["publicationNotes"] = "";
+        }
+        if (!("originalChapters" in $$source)) {
+            this["originalChapters"] = null;
+        }
+        if (!("classification" in $$source)) {
+            this["classification"] = (new classification$0.Input());
+        }
+        if (!("rating" in $$source)) {
+            this["rating"] = null;
+        }
+        if (!("votes" in $$source)) {
+            this["votes"] = 0;
+        }
+        if (!("official" in $$source)) {
+            this["official"] = [];
+        }
+        if (!("groups" in $$source)) {
+            this["groups"] = [];
+        }
+        if (!("fetchedAt" in $$source)) {
+            this["fetchedAt"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Snapshot instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Snapshot {
+        const $$createField4_0 = $$createType4;
+        const $$createField5_0 = $$createType4;
+        const $$createField6_0 = $$createType4;
+        const $$createField11_0 = $$createType5;
+        const $$createField14_0 = $$createType7;
+        const $$createField15_0 = $$createType7;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("alternativeTitles" in $$parsedSource) {
+            $$parsedSource["alternativeTitles"] = $$createField4_0($$parsedSource["alternativeTitles"]);
+        }
+        if ("authors" in $$parsedSource) {
+            $$parsedSource["authors"] = $$createField5_0($$parsedSource["authors"]);
+        }
+        if ("artists" in $$parsedSource) {
+            $$parsedSource["artists"] = $$createField6_0($$parsedSource["artists"]);
+        }
+        if ("classification" in $$parsedSource) {
+            $$parsedSource["classification"] = $$createField11_0($$parsedSource["classification"]);
+        }
+        if ("official" in $$parsedSource) {
+            $$parsedSource["official"] = $$createField14_0($$parsedSource["official"]);
+        }
+        if ("groups" in $$parsedSource) {
+            $$parsedSource["groups"] = $$createField15_0($$parsedSource["groups"]);
+        }
+        return new Snapshot($$parsedSource as Partial<Snapshot>);
+    }
+}
+
+export class Source {
+    "id": string;
+    "name": string;
+    "url": string;
+    "language": string;
+    "notes": string;
+
+    /** Creates a new Source instance. */
+    constructor($$source: Partial<Source> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("language" in $$source)) {
+            this["language"] = "";
+        }
+        if (!("notes" in $$source)) {
+            this["notes"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Source instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Source {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Source($$parsedSource as Partial<Source>);
+    }
+}
+
 // Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = classification$0.Input.createFrom;
+const $$createType0 = Snapshot.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = ReleaseCheck.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = classification$0.Input.createFrom;
+const $$createType6 = Source.createFrom;
+const $$createType7 = $Create.Array($$createType6);

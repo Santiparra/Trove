@@ -22,6 +22,9 @@ const MaxCoverBytes = 1 << 20
 var ErrNotFound = errors.New("el manhwa no existe; actualizá la biblioteca")
 
 type Entry struct {
+	Catalog             *Snapshot            `json:"catalog,omitempty"`
+	TranslationGroupID  string               `json:"translationGroupId,omitempty"`
+	ReleaseCheck        *ReleaseCheck        `json:"releaseCheck,omitempty"`
 	ID                  string               `json:"id"`
 	Title               string               `json:"title"`
 	AlternativeTitles   []string             `json:"alternativeTitles"`
@@ -45,6 +48,22 @@ type Entry struct {
 }
 
 func (e Entry) Validate() error {
+	if e.Catalog != nil {
+		if err := e.Catalog.Validate(); err != nil {
+			return err
+		}
+	}
+	if e.TranslationGroupID != "" && (!ValidCatalogID(e.TranslationGroupID) || e.Catalog == nil) {
+		return errors.New("grupo de traducción inválido")
+	}
+	if c := e.ReleaseCheck; c != nil {
+		if e.TranslationGroupID == "" || (c.Chapter != nil && (*c.Chapter < 0 || *c.Chapter > MaxChapter)) {
+			return errors.New("comprobación de traducción inválida")
+		}
+		if _, err := time.Parse(time.RFC3339Nano, c.CheckedAt); err != nil {
+			return errors.New("fecha de comprobación inválida")
+		}
+	}
 	if strings.TrimSpace(e.ID) == "" || strings.TrimSpace(e.Title) == "" || len(e.Title) > 512 {
 		return errors.New("indicá un título de hasta 512 bytes")
 	}
@@ -125,8 +144,11 @@ type Repository interface {
 }
 type Service struct{ repo Repository }
 
-func NewService(repo Repository) *Service                      { return &Service{repo: repo} }
-func (s *Service) List(ctx context.Context) ([]Entry, error)   { return s.repo.ListManhwa(ctx) }
+func NewService(repo Repository) *Service                    { return &Service{repo: repo} }
+func (s *Service) List(ctx context.Context) ([]Entry, error) { return s.repo.ListManhwa(ctx) }
+func (s *Service) Get(ctx context.Context, id string) (Entry, error) {
+	return s.repo.GetManhwa(ctx, id)
+}
 func (s *Service) Delete(ctx context.Context, id string) error { return s.repo.DeleteManhwa(ctx, id) }
 func (s *Service) Save(ctx context.Context, e Entry) (Entry, error) {
 	create := e.ID == ""
@@ -142,12 +164,91 @@ func (s *Service) Save(ctx context.Context, e Entry) (Entry, error) {
 		e.TranslationLanguage = "en"
 	}
 	e.TranslationSource = strings.TrimSpace(e.TranslationSource)
+	if create {
+		e.Catalog, e.ReleaseCheck, e.TranslationGroupID = nil, nil, ""
+	} else {
+		current, err := s.Get(ctx, e.ID)
+		if err != nil {
+			return Entry{}, err
+		}
+		e.Catalog, e.ReleaseCheck, e.TranslationGroupID = current.Catalog, current.ReleaseCheck, current.TranslationGroupID
+		if e.TranslationLanguage != current.TranslationLanguage || e.TranslationSource != current.TranslationSource {
+			e.TranslationGroupID, e.ReleaseCheck = "", nil
+		}
+	}
 	var err error
 	e.Classification, err = classification.Normalize(e.Classification)
 	if err != nil {
 		return Entry{}, err
 	}
 	return s.persist(ctx, e, create)
+}
+
+func (s *Service) Link(ctx context.Context, e Entry, snapshot Snapshot) (Entry, error) {
+	create := e.ID == ""
+	if create {
+		e = Entry{ID: rand.Text(), Title: snapshot.Title, Status: "to-read", TranslationLanguage: "en"}
+	}
+	if e.Catalog == nil || e.Catalog.ID != snapshot.ID {
+		items, err := s.List(ctx)
+		if err != nil {
+			return Entry{}, err
+		}
+		for _, item := range items {
+			if item.ID != e.ID && item.Catalog != nil && item.Catalog.ID == snapshot.ID {
+				return Entry{}, errors.New("esa obra de MangaUpdates ya está vinculada a otro manhwa")
+			}
+		}
+		e.TranslationGroupID, e.ReleaseCheck = "", nil
+	}
+	e.Catalog = &snapshot
+	return s.persist(ctx, e, create)
+}
+
+func (s *Service) FollowGroup(ctx context.Context, id, group string) (Entry, error) {
+	e, err := s.Get(ctx, id)
+	if err != nil {
+		return Entry{}, err
+	}
+	if group == e.TranslationGroupID {
+		return e, nil
+	}
+	if group != "" {
+		if !strings.EqualFold(e.TranslationLanguage, "en") {
+			return Entry{}, errors.New("el seguimiento por grupo solo está disponible para traducciones al inglés")
+		}
+		found := false
+		if e.Catalog != nil {
+			for _, source := range e.Catalog.Groups {
+				if source.ID == group {
+					found = true
+					e.TranslationSource = source.Name
+					break
+				}
+			}
+		}
+		if !found {
+			return Entry{}, errors.New("elegí un grupo de la ficha vinculada")
+		}
+	}
+	e.TranslationGroupID, e.ReleaseCheck = group, nil
+	return s.persist(ctx, e, false)
+}
+
+func (s *Service) RecordCheck(ctx context.Context, expected Entry, check ReleaseCheck) error {
+	e, err := s.Get(ctx, expected.ID)
+	if err != nil {
+		return err
+	}
+	if e.Status != "caught-up" || e.Catalog == nil || e.Catalog.ID != expected.Catalog.ID || e.TranslationGroupID != expected.TranslationGroupID || e.TranslationLanguage != expected.TranslationLanguage {
+		return nil
+	}
+	if e.ReleaseCheck != nil && e.ReleaseCheck.Chapter != nil && (check.Chapter == nil || *check.Chapter < *e.ReleaseCheck.Chapter) {
+		check.Chapter = e.ReleaseCheck.Chapter
+	}
+	e.ReleaseCheck = &check
+	_, err = s.persist(ctx, e, false)
+	return err
 }
 func (s *Service) SetChapter(ctx context.Context, id string, chapter int) (Entry, error) {
 	e, err := s.repo.GetManhwa(ctx, id)

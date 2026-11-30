@@ -9,8 +9,24 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 // @ts-ignore: Unused imports
 import * as manhwa$0 from "../manhwa/models.js";
 
+export function CheckReleases(): $CancellablePromise<void> {
+    return $Call.ByID(1003304165);
+}
+
 export function Delete(id: string): $CancellablePromise<void> {
     return $Call.ByID(3715514306, id);
+}
+
+export function FollowGroup(id: string, group: string): $CancellablePromise<manhwa$0.Entry> {
+    return $Call.ByID(48942939, id, group).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+export function LinkCatalog(id: string, providerID: string): $CancellablePromise<manhwa$0.Entry> {
+    return $Call.ByID(2578130076, id, providerID).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function List(): $CancellablePromise<manhwa$0.Entry[]> {
@@ -19,9 +35,21 @@ export function List(): $CancellablePromise<manhwa$0.Entry[]> {
     });
 }
 
+export function RefreshCatalog(id: string): $CancellablePromise<manhwa$0.Entry> {
+    return $Call.ByID(1466866083, id).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
 export function Save(entry: manhwa$0.Entry): $CancellablePromise<manhwa$0.Entry> {
     return $Call.ByID(3909683504, entry).then(($result: any) => {
         return $$createType0($result);
+    });
+}
+
+export function SearchCatalog(query: string): $CancellablePromise<manhwa$0.Candidate[]> {
+    return $Call.ByID(3925462220, query).then(($result: any) => {
+        return $$createType3($result);
     });
 }
 
@@ -40,3 +68,5 @@ export function SetStatus(id: string, status: string): $CancellablePromise<manhw
 // Private type creation functions
 const $$createType0 = manhwa$0.Entry.createFrom;
 const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = manhwa$0.Candidate.createFrom;
+const $$createType3 = $Create.Array($$createType2);
