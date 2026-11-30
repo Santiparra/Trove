@@ -166,6 +166,7 @@ func (m *MangaUpdates) Detail(ctx context.Context, id string) (manhwa.Snapshot, 
 	var data struct {
 		ID                                    int64 `json:"series_id"`
 		Title, Type, URL, Description, Status string
+		Year                                  string `json:"year"`
 		Completed                             bool
 		Rating                                *float64 `json:"bayesian_rating"`
 		Votes                                 int      `json:"rating_votes"`
@@ -188,6 +189,11 @@ func (m *MangaUpdates) Detail(ctx context.Context, id string) (manhwa.Snapshot, 
 	}
 	s := manhwa.Snapshot{Candidate: manhwa.Candidate{ID: id, Title: data.Title}, URL: manhwa.ProviderURL(data.URL), Synopsis: plain(data.Description), PublicationNotes: plain(data.Status), FetchedAt: time.Now().UTC().Format(time.RFC3339Nano), Votes: data.Votes}
 	firstLine, _, _ := strings.Cut(s.PublicationNotes, "\n")
+	if len(data.Year) == 4 {
+		if year, err := strconv.Atoi(data.Year); err == nil && year > 0 {
+			s.Year = data.Year
+		}
+	}
 	s.OriginalChapters = chapterNumber(firstLine, originalCount)
 	status := strings.ToLower(firstLine)
 	switch {

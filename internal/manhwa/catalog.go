@@ -31,6 +31,7 @@ type Candidate struct {
 
 type Snapshot struct {
 	Candidate
+	Year              string               `json:"year,omitempty"`
 	URL               string               `json:"url"`
 	CoverURL          string               `json:"coverURL"`
 	AlternativeTitles []string             `json:"alternativeTitles"`

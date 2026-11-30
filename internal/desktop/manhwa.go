@@ -35,7 +35,14 @@ func (m *Manhwa) SearchCatalog(query string) ([]manhwa.Candidate, error) {
 }
 
 func (m *Manhwa) PreviewCatalog(id string) (manhwa.Snapshot, error) {
-	return m.catalog.Detail(context.Background(), id)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	snapshot, err := m.catalog.Detail(ctx, id)
+	if err != nil {
+		return snapshot, err
+	}
+	snapshot.Groups, _ = m.catalog.Groups(ctx, id)
+	return snapshot, nil
 }
 
 func (m *Manhwa) LinkCatalog(id, providerID string) (manhwa.Entry, error) {

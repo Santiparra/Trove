@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -74,6 +75,12 @@ it("abre la ficha del catálogo antes de guardar y separa enlaces y notas", asyn
   });
   expect(api.LinkCatalog).not.toHaveBeenCalled();
   expect(
+    within(preview).getByRole("tab", { name: "Identificadores y fuentes" }),
+  ).toBeTruthy();
+  expect(
+    within(preview).getByRole("region", { name: "Seguimiento" }),
+  ).toBeTruthy();
+  expect(
     within(preview).getByLabelText("Puntaje de MangaUpdates"),
   ).toBeTruthy();
   fireEvent.click(
@@ -82,7 +89,7 @@ it("abre la ficha del catálogo antes de guardar y separa enlaces y notas", asyn
   await screen.findByRole("region", { name: "Ficha de manhwa" });
   expect(api.LinkCatalog).toHaveBeenCalledWith("", "123");
   expect(screen.queryByRole("link", { name: /example\.com/ })).toBeNull();
-  fireEvent.click(screen.getByRole("tab", { name: "Catálogo y traducciones" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Enlaces" }));
   expect(screen.getByRole("link", { name: /example\.com/ })).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Copiar enlace/ })).toBeNull();
   fireEvent.click(screen.getByRole("tab", { name: "Notas" }));
@@ -92,6 +99,31 @@ it("abre la ficha del catálogo antes de guardar y separa enlaces y notas", asyn
   fireEvent.click(screen.getByRole("button", { name: "Guardar notas" }));
   expect(api.Save).toHaveBeenCalledWith(
     expect.objectContaining({ notes: "Mi nota" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("checkbox", { name: "En propiedad" }),
+    ).toHaveProperty("disabled", false),
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "Seguimiento" }));
+  fireEvent.change(screen.getByLabelText("Dónde lo leo"), {
+    target: { value: "Mi lector" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Guardar lugar de lectura" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("region", { name: "Seguimiento" }).textContent,
+    ).toContain("Mi lector"),
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Tiene edición R+19" }));
+  expect(api.Save).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      readingLocation: "Mi lector",
+      adultEdition: true,
+      notes: "Mi nota",
+    }),
   );
 });
 
@@ -240,8 +272,8 @@ it("explores only the local backlog, combines terms and keeps them when returnin
     await screen.findByRole("button", { name: "¿Qué leo ahora?" }),
   );
   expect(screen.queryByRole("button", { name: "Desierto" })).toBeNull();
-  expect(screen.getByText("150–200")).toBeTruthy();
-  expect(screen.getByText("Menos de 100")).toBeTruthy();
+  expect(screen.getByText("150 caps.").getAttribute("data-tone")).toBe("long");
+  expect(screen.getByText("99 caps.").getAttribute("data-tone")).toBe("short");
   expect(screen.getByText("150 caps.", { exact: false })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Filtro" }));
   const genres = screen.getByRole("combobox", {

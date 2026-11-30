@@ -23,6 +23,7 @@ var ErrNotFound = errors.New("el manhwa no existe; actualizá la biblioteca")
 
 type Entry struct {
 	Owned               bool                 `json:"owned,omitempty"`
+	AdultEdition        bool                 `json:"adultEdition,omitempty"`
 	ReadingLocation     string               `json:"readingLocation,omitempty"`
 	Catalog             *Snapshot            `json:"catalog,omitempty"`
 	TranslationGroupID  string               `json:"translationGroupId,omitempty"`

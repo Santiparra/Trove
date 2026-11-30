@@ -4,6 +4,22 @@ import ClassificationFilters, {
   type TermFilters,
 } from "../catalog/ClassificationFilters";
 import { ratingLabel } from "../books/RatingEditor";
+import Icon from "../components/Icon";
+import { novelColors } from "../novels/presentation";
+
+export function manhwaStatuses(legacy = false): [string, string][] {
+  return [
+    ["reading", "Leyendo"],
+    ["caught-up", "Al día"],
+    ["paused", "Pausado"],
+    ["read", "Completado"],
+    ["did-not-finish", "Sin terminar"],
+    ["to-read", "Por leer"],
+    ...(legacy
+      ? [["up-next", "A continuación (anterior)"] as [string, string]]
+      : []),
+  ];
+}
 
 const key = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 const categories = ["genres", "tags"] as const;
@@ -75,44 +91,64 @@ export function ManhwaPortal({
   explore: () => void;
 }) {
   const upcoming = entries.filter(hasNewChapter).length;
+  const counts = manhwaStatuses(
+    entries.some((item) => item.status === "up-next"),
+  ).map(([status, label]) => ({
+    status,
+    label,
+    count: entries.filter((item) => item.status === status).length,
+  }));
+  const color = (status: string) =>
+    status === "caught-up" ? "#54b9af" : novelColors[status];
   return (
     <section className="manhwa-portal" aria-label="Portal de manhwa">
-      <div className="portal-card manhwa-portal-heading">
-        <div>
+      <section className="portal-card novel-library-summary">
+        <div className="card-heading">
           <h2>Tu biblioteca</h2>
-          <p>
-            {entries.length} {entries.length === 1 ? "obra" : "obras"}
-          </p>
+          <strong className="novel-library-total">
+            {entries.length}
+            <small className="sr-only"> obras</small>
+          </strong>
         </div>
-        <div className="state-links">
-          {[
-            ["to-read", "Por leer"],
-            ["reading", "Leyendo"],
-            ["caught-up", "Al día"],
-            ["read", "Leído"],
-            ["paused", "Pausado"],
-            ["did-not-finish", "Sin terminar"],
-            ...(entries.some((entry) => entry.status === "up-next")
-              ? [["up-next", "A continuación (anterior)"]]
-              : []),
-          ].map(([status, label]) => (
+        <div className="novel-state-counts">
+          {counts.map(({ status, label, count }) => (
             <button key={status} onClick={() => browse(status)}>
+              <span
+                className="volume-state-dot"
+                style={{ background: color(status) }}
+              />
               <span>{label}</span>
-              <strong>
-                {entries.filter((entry) => entry.status === status).length}
-              </strong>
+              <strong>{count}</strong>
             </button>
           ))}
         </div>
-        <div className="catalog-actions">
-          <button className="secondary" onClick={() => browse("")}>
-            Ver todo el manhwa
-          </button>
-          <button className="primary" onClick={explore}>
-            ¿Qué leo ahora?
-          </button>
+        <div
+          className="novel-distribution"
+          aria-label="Distribución de estados"
+        >
+          {counts
+            .filter(({ count }) => count > 0)
+            .map(({ status, label, count }) => (
+              <button
+                key={status}
+                type="button"
+                style={{ background: color(status), flex: count }}
+                title={`${label}: ${count}`}
+                aria-label={`${label}: ${count} obras`}
+                onClick={() => browse(status)}
+              />
+            ))}
         </div>
-      </div>
+        <button className="novel-library-all" onClick={() => browse("")}>
+          <Icon name="books" size={17} />
+          <span>Ver todo el manhwa</span>
+          <Icon name="chevron" size={15} />
+        </button>
+        <button className="novel-library-all" onClick={explore}>
+          <span>¿Qué leo ahora?</span>
+          <Icon name="chevron" size={15} />
+        </button>
+      </section>
       <div className="manhwa-portal-shelves">
         {(
           [
@@ -227,13 +263,14 @@ export function ReadingChoices({
             <thead>
               <tr>
                 {[
-                  "Carátula",
-                  "Nombre",
+                  "Título",
+                  "Año",
                   "Publicación",
                   "Puntaje comunitario",
                   "Original",
                   "Traducido",
-                  "Géneros y etiquetas",
+                  "Géneros",
+                  "Edición",
                 ].map((label) => (
                   <th key={label} scope="col">
                     {label}
@@ -252,22 +289,27 @@ export function ReadingChoices({
                   entry.catalog?.publicationStatus ||
                   "";
                 const rating = entry.catalog?.rating;
-                const [length, label] = lengthBand(original);
+                const [length] = lengthBand(original);
+                const translation =
+                  translated == null || original == null
+                    ? "unknown"
+                    : translated >= original
+                      ? "high"
+                      : "mid";
                 return (
                   <tr className="manhwa-choice" key={entry.id}>
-                    <td>
-                      <div className="manhwa-table-cover">
-                        <Cover entry={entry} />
-                      </div>
-                    </td>
                     <td>
                       <button
                         className="quiet manhwa-choice-title"
                         onClick={() => open(entry)}
                       >
+                        <span className="manhwa-table-cover" aria-hidden="true">
+                          <Cover entry={entry} />
+                        </span>
                         <strong>{entry.title}</strong>
                       </button>
                     </td>
+                    <td>{entry.catalog?.year || "—"}</td>
                     <td>
                       <span data-tone={state}>
                         {publication[state as keyof typeof publication] ??
@@ -292,13 +334,18 @@ export function ReadingChoices({
                       </span>
                     </td>
                     <td>
-                      {original ?? "Sin dato"}
-                      {original != null && " caps."}{" "}
-                      <small data-tone={length}>{label}</small>
+                      <span data-tone={length}>
+                        {original == null ? "Sin dato" : `${original} caps.`}
+                      </span>
                     </td>
                     <td>
-                      {translated ?? "Sin dato"}
-                      {translated != null && " caps."}
+                      <span data-tone={translation}>
+                        {translation === "unknown"
+                          ? "Sin dato"
+                          : translation === "high"
+                            ? "Al día"
+                            : "En progreso"}
+                      </span>
                       {entry.translationLanguage && (
                         <small>
                           {entry.translationLanguage.toLowerCase() === "en"
@@ -308,7 +355,7 @@ export function ReadingChoices({
                       )}
                     </td>
                     <td>
-                      {categories.map((kind) => {
+                      {(["genres"] as const).map((kind) => {
                         const names = entryTerms(entry, kind);
                         const chips = (values: string[]) => (
                           <div className="classification-terms">
@@ -342,11 +389,8 @@ export function ReadingChoices({
                         return (
                           <div
                             key={kind}
-                            className={`manhwa-choice-terms classification-row ${kind === "genres" ? "is-genre" : "is-tag"}`}
+                            className="manhwa-choice-terms classification-row is-genre"
                           >
-                            <small>
-                              {kind === "genres" ? "Géneros" : "Etiquetas"}
-                            </small>
                             {names.length ? (
                               chips(names.slice(0, 3))
                             ) : (
@@ -361,6 +405,13 @@ export function ReadingChoices({
                           </div>
                         );
                       })}
+                    </td>
+                    <td>
+                      {entry.adultEdition ? (
+                        <span data-tone="adult">R+19</span>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                   </tr>
                 );

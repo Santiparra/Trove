@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Clipboard } from "@wailsio/runtime";
 import * as Manhwa from "../../bindings/github.com/Santiparra/Trove/internal/desktop/manhwa";
 import { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
 import DescriptionText from "../components/DescriptionText";
@@ -17,18 +18,12 @@ import {
 } from "./ManhwaPortal";
 import { emptyTerms, type TermFilters } from "../catalog/ClassificationFilters";
 import { CatalogSearch, CatalogSources } from "./ManhwaCatalog";
+import { manhwaStatuses } from "./ManhwaPortal";
 import RatingEditor, { ratingLabel } from "../books/RatingEditor";
 import { dateLabel, errorMessage } from "../books/presentation";
 import "./manhwa.css";
 
-const statuses = [
-  ["to-read", "Por leer"],
-  ["reading", "Leyendo"],
-  ["caught-up", "Al día"],
-  ["read", "Leído"],
-  ["paused", "Pausado"],
-  ["did-not-finish", "Sin terminar"],
-];
+const statuses = manhwaStatuses();
 const visibleStatuses = (value: string) =>
   value === "up-next"
     ? [...statuses, ["up-next", "A continuación (anterior)"]]
@@ -413,10 +408,13 @@ export default function ManhwaWorkspace({
   onDirty: (dirty: boolean) => void;
 }) {
   const [items, setItems] = useState<Entry[]>([]);
-  const [selected, setSelected] = useState<Entry>();
+  const [localEntry, setSelected] = useState<Entry>();
   const [preview, setPreview] = useState<Entry>();
+  const selected = preview ?? localEntry;
+  const [copied, setCopied] = useState("");
   const [linkTarget, setLinkTarget] = useState<Entry>();
   const [notes, setNotes] = useState("");
+  const [location, setLocation] = useState("");
   const [editing, setEditing] = useState<Entry>();
   const [chapter, setChapter] = useState("");
   const [filter, setFilter] = useState("");
@@ -495,6 +493,7 @@ export default function ManhwaWorkspace({
     setPreview(undefined);
     setSelected(entry);
     setNotes(entry?.notes ?? "");
+    setLocation(entry?.readingLocation ?? "");
     setChapter(entry ? String(entry.chapter) : "");
     setError("");
     onDirty(false);
@@ -559,13 +558,17 @@ export default function ManhwaWorkspace({
       ? Number(chapter)
       : null;
   const chapterDirty = !!selected && chapter !== String(selected.chapter);
+  const locationDirty =
+    !preview && !!selected && location !== (selected.readingLocation ?? "");
   function rememberTracking(result: Entry) {
     setItems((current) =>
       current.map((item) => (item.id === result.id ? result : item)),
     );
     setSelected(result);
     setChapter(String(result.chapter));
-    onDirty(notes !== result.notes);
+    onDirty(
+      notes !== result.notes || location !== (result.readingLocation ?? ""),
+    );
   }
   const saveChapter = (value: number) =>
     selected &&
@@ -578,67 +581,7 @@ export default function ManhwaWorkspace({
           {error}
         </p>
       )}
-      {preview ? (
-        <>
-          <button
-            className="back-link"
-            disabled={busy}
-            onClick={() => setPreview(undefined)}
-          >
-            Volver
-          </button>
-          <div
-            className="manhwa-profile"
-            role="region"
-            aria-label="Ficha de catálogo de manhwa"
-          >
-            <Cover entry={preview} />
-            <section className="portal-card manhwa-summary">
-              <div className="card-heading">
-                <h1>{preview.title}</h1>
-                <CommunityRating snapshot={preview.catalog} />
-              </div>
-              <p>
-                {preview.catalog?.authors?.join(" · ")}{" "}
-                {preview.catalog?.artists?.length
-                  ? `· Arte: ${preview.catalog.artists.join(" · ")}`
-                  : ""}
-              </p>
-              <p>
-                {publication.find(
-                  ([key]) => key === preview.catalog?.publicationStatus,
-                )?.[1] ?? "Sin dato"}{" "}
-                · Original: {preview.catalog?.originalChapters ?? "Sin dato"}
-              </p>
-              <ManhwaTerms entry={preview} />
-              {preview.catalog?.synopsis && (
-                <DescriptionText
-                  text={synopsisParts(preview.catalog.synopsis).text}
-                  showSourceActions={false}
-                />
-              )}
-            </section>
-            <aside className="portal-card manhwa-tracking">
-              <button
-                className="primary"
-                disabled={busy || localOnly}
-                onClick={() =>
-                  void run(
-                    () =>
-                      Manhwa.LinkCatalog(
-                        linkTarget?.id ?? "",
-                        preview.catalog!.id,
-                      ),
-                    remember,
-                  )
-                }
-              >
-                {linkTarget ? "Confirmar vínculo" : "Añadir a mi biblioteca"}
-              </button>
-            </aside>
-          </div>
-        </>
-      ) : editing ? (
+      {editing ? (
         <Editor
           key={editing.id || "new"}
           entry={editing}
@@ -659,28 +602,51 @@ export default function ManhwaWorkspace({
             className="back-link"
             disabled={busy}
             onClick={() => {
-              if (canLeave()) show(undefined);
+              if (preview) setPreview(undefined);
+              else if (canLeave()) show(undefined);
             }}
           >
-            {view === "portal"
-              ? "Volver al portal"
-              : view === "choices"
-                ? "Volver a ¿Qué leo ahora?"
-                : "Volver al listado"}
+            {preview
+              ? "Volver"
+              : view === "portal"
+                ? "Volver al portal"
+                : view === "choices"
+                  ? "Volver a ¿Qué leo ahora?"
+                  : "Volver al listado"}
           </button>
           <div
             className="manhwa-profile"
-            aria-label="Ficha de manhwa"
+            aria-label={
+              preview ? "Ficha de catálogo de manhwa" : "Ficha de manhwa"
+            }
             role="region"
           >
             <Cover entry={selected} />
             <section className="portal-card manhwa-summary">
               <div className="card-heading">
-                <h1>{selected.title}</h1>
+                <div className="manhwa-title">
+                  <h1>{selected.title}</h1>
+                  <button
+                    type="button"
+                    className="quiet"
+                    aria-label="Copiar título"
+                    title="Copiar título"
+                    onClick={() =>
+                      void Clipboard.SetText(selected.title)
+                        .then(() => setCopied(selected.title))
+                        .catch(() => setError("No se pudo copiar el título."))
+                    }
+                  >
+                    <span aria-hidden="true">⧉</span>
+                  </button>
+                  {copied === selected.title && (
+                    <small role="status">Copiado</small>
+                  )}
+                </div>
                 <CommunityRating snapshot={catalog} />
               </div>
               <ProfileTabs
-                key={selected.id}
+                key={preview ? `catalog:${catalog?.id}` : selected.id}
                 tabs={[
                   {
                     label: "Resumen",
@@ -785,13 +751,14 @@ export default function ManhwaWorkspace({
                           <textarea
                             rows={5}
                             maxLength={64000}
-                            value={notes}
-                            disabled={busy}
+                            value={preview ? "" : notes}
+                            disabled={busy || !!preview}
                             onChange={(e) => {
                               setNotes(e.target.value);
                               onDirty(
                                 e.target.value !== selected.notes ||
-                                  chapterDirty,
+                                  chapterDirty ||
+                                  location !== (selected.readingLocation ?? ""),
                               );
                             }}
                           />
@@ -799,12 +766,15 @@ export default function ManhwaWorkspace({
                         <button
                           className="secondary"
                           disabled={
-                            busy || chapterDirty || notes === selected.notes
+                            busy ||
+                            !!preview ||
+                            chapterDirty ||
+                            notes === selected.notes
                           }
                           onClick={() =>
                             void run(
                               () => Manhwa.Save({ ...selected, notes }),
-                              remember,
+                              rememberTracking,
                             )
                           }
                         >
@@ -814,7 +784,7 @@ export default function ManhwaWorkspace({
                     ),
                   },
                   {
-                    label: "Catálogo y traducciones",
+                    label: "Metadata",
                     content: (
                       <>
                         {!catalog && !localOnly && (
@@ -828,11 +798,15 @@ export default function ManhwaWorkspace({
                           />
                         )}
                         <CatalogSources
+                          panel="metadata"
                           entry={selected}
                           busy={
-                            busy || chapterDirty || notes !== selected.notes
+                            busy ||
+                            chapterDirty ||
+                            notes !== selected.notes ||
+                            locationDirty
                           }
-                          localOnly={localOnly}
+                          localOnly={localOnly || !!preview}
                           onGroup={(id) =>
                             void run(
                               () => Manhwa.FollowGroup(selected.id, id),
@@ -846,13 +820,151 @@ export default function ManhwaWorkspace({
                             )
                           }
                         />
-                        {catalog && synopsisParts(catalog.synopsis).sources && (
-                          <DescriptionText
-                            text={synopsisParts(catalog.synopsis).sources}
-                            showSourceActions={false}
-                          />
-                        )}
                       </>
+                    ),
+                  },
+                  ...(
+                    [
+                      ["official", "Traducciones oficiales"],
+                      ["groups", "Scanlation"],
+                    ] as const
+                  ).map(([panel, label]) => ({
+                    label,
+                    content: catalog ? (
+                      <CatalogSources
+                        panel={panel}
+                        entry={selected}
+                        busy={busy || !!preview}
+                        localOnly={localOnly}
+                        onGroup={() => {}}
+                        onRefresh={() => {}}
+                      />
+                    ) : (
+                      <p>Sin catálogo vinculado.</p>
+                    ),
+                  })),
+                  {
+                    label: "Seguimiento",
+                    content: (
+                      <>
+                        <Field label="Dónde lo leo">
+                          <input
+                            maxLength={2048}
+                            value={preview ? "" : location}
+                            disabled={busy || !!preview}
+                            onChange={(e) => {
+                              setLocation(e.target.value);
+                              onDirty(
+                                e.target.value !==
+                                  (selected.readingLocation ?? "") ||
+                                  chapterDirty ||
+                                  notes !== selected.notes,
+                              );
+                            }}
+                          />
+                        </Field>
+                        <button
+                          className="secondary"
+                          disabled={
+                            busy ||
+                            !!preview ||
+                            chapterDirty ||
+                            location === (selected.readingLocation ?? "")
+                          }
+                          onClick={() =>
+                            void run(
+                              () =>
+                                Manhwa.Save({
+                                  ...selected,
+                                  readingLocation: location,
+                                }),
+                              rememberTracking,
+                            )
+                          }
+                        >
+                          Guardar lugar de lectura
+                        </button>
+                        <label className="manhwa-check">
+                          <input
+                            type="checkbox"
+                            checked={!!selected.adultEdition}
+                            disabled={
+                              busy ||
+                              !!preview ||
+                              chapterDirty ||
+                              notes !== selected.notes ||
+                              location !== (selected.readingLocation ?? "")
+                            }
+                            onChange={(e) =>
+                              void run(
+                                () =>
+                                  Manhwa.Save({
+                                    ...selected,
+                                    adultEdition: e.target.checked,
+                                  }),
+                                remember,
+                              )
+                            }
+                          />{" "}
+                          Tiene edición R+19
+                        </label>
+                        <CatalogSources
+                          panel="tracking"
+                          entry={selected}
+                          busy={
+                            busy ||
+                            !!preview ||
+                            chapterDirty ||
+                            notes !== selected.notes ||
+                            location !== (selected.readingLocation ?? "")
+                          }
+                          localOnly={localOnly}
+                          onGroup={(id) =>
+                            void run(
+                              () => Manhwa.FollowGroup(selected.id, id),
+                              remember,
+                            )
+                          }
+                          onRefresh={() => {}}
+                        />
+                      </>
+                    ),
+                  },
+                  {
+                    label: "Enlaces",
+                    content:
+                      catalog && synopsisParts(catalog.synopsis).sources ? (
+                        <DescriptionText
+                          text={synopsisParts(catalog.synopsis).sources}
+                          showSourceActions={false}
+                        />
+                      ) : (
+                        <p>Sin enlaces adicionales en la sinopsis.</p>
+                      ),
+                  },
+                  {
+                    label: "Identificadores y fuentes",
+                    content: (
+                      <dl className="profile-facts">
+                        <dt>ID local</dt>
+                        <dd>{selected.id || "No agregada"}</dd>
+                        <dt>ID de MangaUpdates</dt>
+                        <dd>{catalog?.id ?? "Sin dato"}</dd>
+                        <dt>Fuente de metadata</dt>
+                        <dd>{catalog ? "MangaUpdates" : "Registro manual"}</dd>
+                        <dt>Última actualización</dt>
+                        <dd>
+                          {catalog?.fetchedAt
+                            ? new Date(catalog.fetchedAt).toLocaleString("es")
+                            : "Sin dato"}
+                        </dd>
+                        {selected.translationGroupId && (
+                          <>
+                            <dt>ID del grupo seguido</dt>
+                            <dd>{selected.translationGroupId}</dd>
+                          </>
+                        )}
+                      </dl>
                     ),
                   },
                 ]}
@@ -862,201 +974,226 @@ export default function ManhwaWorkspace({
               className="portal-card manhwa-tracking"
               aria-label="Seguimiento"
             >
-              <h2>Seguimiento</h2>
-              <Field label="Estado de lectura">
-                <select
-                  value={selected.status}
-                  disabled={busy || chapterDirty || notes !== selected.notes}
-                  onChange={(e) =>
+              {preview && (
+                <button
+                  className="primary"
+                  disabled={busy || localOnly}
+                  onClick={() =>
                     void run(
-                      () => Manhwa.SetStatus(selected.id, e.target.value),
+                      () =>
+                        Manhwa.LinkCatalog(
+                          linkTarget?.id ?? "",
+                          preview.catalog!.id,
+                        ),
                       remember,
                     )
                   }
                 >
-                  {visibleStatuses(selected.status).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (draftChapter !== null && chapterDirty)
-                    void saveChapter(draftChapter);
-                }}
-              >
-                <span>Último capítulo leído</span>
-                <div className="manhwa-chapter">
-                  <button
-                    type="button"
-                    className="secondary"
-                    aria-label="Restar un capítulo"
-                    disabled={busy || chapterDirty || selected.chapter <= 0}
-                    onClick={() => void saveChapter(selected.chapter - 1)}
-                  >
-                    −1
-                  </button>
-                  <input
-                    aria-label="Último capítulo leído"
-                    inputMode="numeric"
-                    value={chapter}
-                    disabled={busy}
-                    onChange={(e) => {
-                      setChapter(e.target.value);
-                      onDirty(
-                        e.target.value !== String(selected.chapter) ||
-                          notes !== selected.notes,
-                      );
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="secondary"
-                    aria-label="Sumar un capítulo"
+                  {linkTarget ? "Confirmar vínculo" : "Añadir a mi biblioteca"}
+                </button>
+              )}
+              <h2>Seguimiento</h2>
+              <fieldset disabled={!!preview || busy}>
+                <Field label="Estado de lectura">
+                  <select
+                    value={selected.status}
                     disabled={
-                      busy || chapterDirty || selected.chapter >= maxChapter
+                      busy ||
+                      chapterDirty ||
+                      notes !== selected.notes ||
+                      locationDirty
                     }
-                    onClick={() => void saveChapter(selected.chapter + 1)}
+                    onChange={(e) =>
+                      void run(
+                        () => Manhwa.SetStatus(selected.id, e.target.value),
+                        rememberTracking,
+                      )
+                    }
                   >
-                    +1
-                  </button>
-                </div>
-                {chapterDirty && (
-                  <div className="catalog-actions">
-                    <button
-                      className="primary"
-                      disabled={busy || draftChapter === null}
-                    >
-                      Guardar capítulo
-                    </button>
+                    {visibleStatuses(selected.status).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (draftChapter !== null && chapterDirty)
+                      void saveChapter(draftChapter);
+                  }}
+                >
+                  <span>Último capítulo leído</span>
+                  <div className="manhwa-chapter">
                     <button
                       type="button"
-                      className="quiet"
-                      disabled={busy}
-                      onClick={() => {
-                        setChapter(String(selected.chapter));
-                        onDirty(notes !== selected.notes);
-                      }}
+                      className="secondary"
+                      aria-label="Restar un capítulo"
+                      disabled={busy || chapterDirty || selected.chapter <= 0}
+                      onClick={() => void saveChapter(selected.chapter - 1)}
                     >
-                      Descartar
+                      −1
+                    </button>
+                    <input
+                      aria-label="Último capítulo leído"
+                      inputMode="numeric"
+                      value={chapter}
+                      disabled={busy}
+                      onChange={(e) => {
+                        setChapter(e.target.value);
+                        onDirty(
+                          e.target.value !== String(selected.chapter) ||
+                            notes !== selected.notes ||
+                            locationDirty,
+                        );
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="secondary"
+                      aria-label="Sumar un capítulo"
+                      disabled={
+                        busy || chapterDirty || selected.chapter >= maxChapter
+                      }
+                      onClick={() => void saveChapter(selected.chapter + 1)}
+                    >
+                      +1
                     </button>
                   </div>
-                )}
-              </form>
-              <RatingEditor
-                value={selected.rating}
-                busy={busy || chapterDirty || notes !== selected.notes}
-                onSave={(_, rating) =>
-                  run(() => Manhwa.Save({ ...selected, rating }), remember)
-                }
-              />
-              <button
-                type="button"
-                className="secondary"
-                aria-pressed={selected.favorite}
-                disabled={busy || chapterDirty || notes !== selected.notes}
-                onClick={() =>
-                  void run(
-                    () =>
-                      Manhwa.Save({
-                        ...selected,
-                        favorite: !selected.favorite,
-                      }),
-                    remember,
-                  )
-                }
-              >
-                Favorito
-              </button>
-              <label className="manhwa-check">
-                <input
-                  type="checkbox"
-                  checked={!!selected.owned}
-                  disabled={busy || chapterDirty || notes !== selected.notes}
-                  onChange={(e) =>
+                  {chapterDirty && (
+                    <div className="catalog-actions">
+                      <button
+                        className="primary"
+                        disabled={busy || draftChapter === null}
+                      >
+                        Guardar capítulo
+                      </button>
+                      <button
+                        type="button"
+                        className="quiet"
+                        disabled={busy}
+                        onClick={() => {
+                          setChapter(String(selected.chapter));
+                          onDirty(notes !== selected.notes || locationDirty);
+                        }}
+                      >
+                        Descartar
+                      </button>
+                    </div>
+                  )}
+                </form>
+                <RatingEditor
+                  value={selected.rating}
+                  busy={
+                    busy ||
+                    chapterDirty ||
+                    notes !== selected.notes ||
+                    locationDirty
+                  }
+                  onSave={(_, rating) =>
+                    run(() => Manhwa.Save({ ...selected, rating }), remember)
+                  }
+                />
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-pressed={selected.favorite}
+                  disabled={
+                    busy ||
+                    chapterDirty ||
+                    notes !== selected.notes ||
+                    locationDirty
+                  }
+                  onClick={() =>
                     void run(
                       () =>
-                        Manhwa.Save({ ...selected, owned: e.target.checked }),
+                        Manhwa.Save({
+                          ...selected,
+                          favorite: !selected.favorite,
+                        }),
                       remember,
                     )
                   }
-                />{" "}
-                En propiedad
-              </label>
-              {selected.readingLocation && (
-                <p className="manhwa-reading-location">
-                  <strong>Dónde lo leo:</strong> {selected.readingLocation}
-                </p>
-              )}
-              <dl className="profile-facts">
-                <dt>Inicio</dt>
-                <dd>{dateLabel(selected.startedOn)}</dd>
-                <dt>Finalización</dt>
-                <dd>{dateLabel(selected.finishedOn)}</dd>
-              </dl>
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={() => {
-                  if (canLeave()) {
-                    onDirty(false);
-                    setChapter(String(selected.chapter));
-                    setEditing(selected);
-                    setError("");
-                  }
-                }}
-              >
-                Editar ficha
-              </button>
-              <button
-                type="button"
-                className="quiet danger-text"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    canLeave() &&
-                    window.confirm(
-                      `¿Eliminar «${selected.title}» de la biblioteca?`,
+                >
+                  Favorito
+                </button>
+                <label className="manhwa-check">
+                  <input
+                    type="checkbox"
+                    checked={!!selected.owned}
+                    disabled={
+                      busy ||
+                      chapterDirty ||
+                      notes !== selected.notes ||
+                      locationDirty
+                    }
+                    onChange={(e) =>
+                      void run(
+                        () =>
+                          Manhwa.Save({ ...selected, owned: e.target.checked }),
+                        remember,
+                      )
+                    }
+                  />{" "}
+                  En propiedad
+                </label>
+                {selected.readingLocation && (
+                  <p className="manhwa-reading-location">
+                    <strong>Dónde lo leo:</strong> {selected.readingLocation}
+                  </p>
+                )}
+                <dl className="profile-facts">
+                  <dt>Inicio</dt>
+                  <dd>{dateLabel(selected.startedOn)}</dd>
+                  <dt>Finalización</dt>
+                  <dd>{dateLabel(selected.finishedOn)}</dd>
+                </dl>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    if (canLeave()) {
+                      onDirty(false);
+                      setChapter(String(selected.chapter));
+                      setEditing(selected);
+                      setError("");
+                    }
+                  }}
+                >
+                  Editar ficha
+                </button>
+                <button
+                  type="button"
+                  className="quiet danger-text"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      canLeave() &&
+                      window.confirm(
+                        `¿Eliminar «${selected.title}» de la biblioteca?`,
+                      )
                     )
-                  )
-                    void run(
-                      () => Manhwa.Delete(selected.id),
-                      () => {
-                        setItems((current) =>
-                          current.filter((item) => item.id !== selected.id),
-                        );
-                        show(undefined);
-                      },
-                    );
-                }}
-              >
-                Eliminar manhwa
-              </button>
+                      void run(
+                        () => Manhwa.Delete(selected.id),
+                        () => {
+                          setItems((current) =>
+                            current.filter((item) => item.id !== selected.id),
+                          );
+                          show(undefined);
+                        },
+                      );
+                  }}
+                >
+                  Eliminar manhwa
+                </button>
+              </fieldset>
             </section>
           </div>
         </>
       ) : (
         <>
-          <div className="page-heading">
-            <h1>Manhwa</h1>
-            <button
-              type="button"
-              className="primary"
-              disabled={busy || !hasLoaded}
-              onClick={() => {
-                setError("");
-                setEditing(
-                  new Entry({ status: "to-read", translationLanguage: "en" }),
-                );
-              }}
-            >
-              Añadir manhwa
-            </button>
-          </div>
           {!localOnly && checking && (
             <p role="status">Comprobando novedades de traducción…</p>
           )}
@@ -1098,6 +1235,22 @@ export default function ManhwaWorkspace({
               )}
             </div>
           )}
+          <div className="page-heading">
+            <h1>Manhwa</h1>
+            <button
+              type="button"
+              className="primary"
+              disabled={busy || !hasLoaded}
+              onClick={() => {
+                setError("");
+                setEditing(
+                  new Entry({ status: "to-read", translationLanguage: "en" }),
+                );
+              }}
+            >
+              Añadir manhwa
+            </button>
+          </div>
           {view !== "choices" && hasLoaded && (
             <CatalogSearch
               key={view}
@@ -1166,8 +1319,7 @@ export default function ManhwaWorkspace({
               >
                 <thead>
                   <tr>
-                    <th scope="col">Carátula</th>
-                    <th scope="col">Nombre</th>
+                    <th scope="col">Título</th>
                     <th scope="col">Autoría</th>
                     <th scope="col">Estado</th>
                     <th scope="col">Progreso</th>
@@ -1178,15 +1330,16 @@ export default function ManhwaWorkspace({
                   {visible.map((entry) => (
                     <tr key={entry.id}>
                       <td>
-                        <div className="manhwa-table-cover">
-                          <Cover entry={entry} />
-                        </div>
-                      </td>
-                      <td>
                         <button
                           className="quiet manhwa-title-link"
                           onClick={() => show(entry)}
                         >
+                          <span
+                            className="manhwa-table-cover"
+                            aria-hidden="true"
+                          >
+                            <Cover entry={entry} />
+                          </span>
                           {entry.title}
                         </button>
                         <ReleaseBadge entry={entry} />

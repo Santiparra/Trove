@@ -170,12 +170,14 @@ export function CatalogSources({
   localOnly,
   onGroup,
   onRefresh,
+  panel,
 }: {
   entry: Entry;
   busy: boolean;
   localOnly: boolean;
   onGroup: (id: string) => void;
   onRefresh: () => void;
+  panel: "official" | "groups" | "tracking" | "metadata";
 }) {
   const catalog = entry.catalog;
   const [error, setError] = useState("");
@@ -192,25 +194,27 @@ export function CatalogSources({
       className="portal-card manhwa-notes manhwa-catalog"
       aria-label="Catálogo y traducciones"
     >
-      <div className="card-heading">
-        <h2>Catálogo y traducciones</h2>
-        <div className="catalog-actions">
-          {catalog.url && (
-            <button className="quiet" onClick={() => open(catalog.url)}>
-              Ver ficha en MangaUpdates
+      {panel === "metadata" && (
+        <div className="card-heading">
+          <h2>Catálogo y traducciones</h2>
+          <div className="catalog-actions">
+            {catalog.url && (
+              <button className="quiet" onClick={() => open(catalog.url)}>
+                Ver ficha en MangaUpdates
+              </button>
+            )}
+            <button
+              className="secondary"
+              disabled={busy || localOnly}
+              onClick={onRefresh}
+            >
+              Refrescar metadata
             </button>
-          )}
-          <button
-            className="secondary"
-            disabled={busy || localOnly}
-            onClick={onRefresh}
-          >
-            Refrescar metadata
-          </button>
+          </div>
         </div>
-      </div>
+      )}
       {error && <p role="alert">{error}</p>}
-      {seasons.length > 0 && (
+      {panel === "metadata" && seasons.length > 0 && (
         <div>
           <h3>Temporadas</h3>
           <ol className="manhwa-seasons">
@@ -221,83 +225,99 @@ export function CatalogSources({
         </div>
       )}
       <div className="manhwa-source-columns">
-        <div>
-          <h3>Traducciones oficiales</h3>
-          {catalog.official?.length ? (
-            <ul>
-              {catalog.official.map((source, i) => (
-                <li key={`${source.id}:${i}`}>
-                  {source.url ? (
-                    <button className="quiet" onClick={() => open(source.url)}>
-                      {source.name}
-                    </button>
-                  ) : (
-                    source.name
-                  )}{" "}
-                  · {source.language}
-                  {source.notes && <small>{source.notes}</small>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="card-footnote">
-              Sin editoriales de traducción registradas.
-            </p>
-          )}
-        </div>
-        <div>
-          <h3>Grupos de scanlation</h3>
-          {catalog.groups?.length ? (
-            <ul>
-              {catalog.groups.map((group) => (
-                <li key={group.id}>
-                  {group.url ? (
-                    <button className="quiet" onClick={() => open(group.url)}>
-                      {group.name}
-                    </button>
-                  ) : (
-                    group.name
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="card-footnote">
-              Sin grupos en los registros recientes.
-            </p>
-          )}
-          {(catalog.groups?.length || entry.translationGroupId) && (
-            <label className="manhwa-field">
-              <span>Grupo que seguís en inglés</span>
-              <select
-                disabled={
-                  busy || entry.translationLanguage.toLowerCase() !== "en"
-                }
-                value={entry.translationGroupId ?? ""}
-                onChange={(e) => onGroup(e.target.value)}
-              >
-                <option value="">Sin seguimiento automático</option>
-                {entry.translationGroupId &&
-                  !catalog.groups?.some(
-                    ({ id }) => id === entry.translationGroupId,
-                  ) && (
-                    <option value={entry.translationGroupId}>
-                      {entry.translationSource}
-                    </option>
-                  )}
-                {catalog.groups?.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name}
-                  </option>
+        {panel === "official" && (
+          <div>
+            <h3>Traducciones oficiales</h3>
+            {catalog.official?.length ? (
+              <ul>
+                {catalog.official.map((source, i) => (
+                  <li key={`${source.id}:${i}`}>
+                    {source.url ? (
+                      <button
+                        className="quiet"
+                        onClick={() => open(source.url)}
+                      >
+                        {source.name}
+                      </button>
+                    ) : (
+                      source.name
+                    )}{" "}
+                    · {source.language}
+                    {source.notes && <small>{source.notes}</small>}
+                  </li>
                 ))}
-              </select>
-              <small>
-                MangaUpdates no identifica el idioma de cada release. Elegí un
-                grupo solo si sabés que publica la traducción inglesa que leés.
-              </small>
-            </label>
-          )}
-        </div>
+              </ul>
+            ) : (
+              <p className="card-footnote">
+                Sin editoriales de traducción registradas.
+              </p>
+            )}
+          </div>
+        )}
+        {(panel === "groups" || panel === "tracking") && (
+          <div>
+            {panel === "groups" && (
+              <>
+                <h3>Grupos de scanlation</h3>
+                {catalog.groups?.length ? (
+                  <ul>
+                    {catalog.groups.map((group) => (
+                      <li key={group.id}>
+                        {group.url ? (
+                          <button
+                            className="quiet"
+                            onClick={() => open(group.url)}
+                          >
+                            {group.name}
+                          </button>
+                        ) : (
+                          group.name
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="card-footnote">
+                    Sin grupos en los registros recientes.
+                  </p>
+                )}
+              </>
+            )}
+            {panel === "tracking" &&
+              !!(catalog.groups?.length || entry.translationGroupId) && (
+                <label className="manhwa-field">
+                  <span>Grupo que seguís en inglés</span>
+                  <select
+                    disabled={
+                      busy || entry.translationLanguage.toLowerCase() !== "en"
+                    }
+                    value={entry.translationGroupId ?? ""}
+                    onChange={(e) => onGroup(e.target.value)}
+                  >
+                    <option value="">Sin seguimiento automático</option>
+                    {entry.translationGroupId &&
+                      !catalog.groups?.some(
+                        ({ id }) => id === entry.translationGroupId,
+                      ) && (
+                        <option value={entry.translationGroupId}>
+                          {entry.translationSource}
+                        </option>
+                      )}
+                    {catalog.groups?.map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {group.name}
+                      </option>
+                    ))}
+                  </select>
+                  <small>
+                    MangaUpdates no identifica el idioma de cada release. Elegí
+                    un grupo solo si sabés que publica la traducción inglesa que
+                    leés.
+                  </small>
+                </label>
+              )}
+          </div>
+        )}
       </div>
     </section>
   );
