@@ -49,6 +49,13 @@ El trabajo cotidiano se integra en `dev`. Los PR a `main` ejecutan verificacione
 - La galería muestra portadas de volúmenes registrados y futuros disponibles. El círculo indica el estado y se resalta el siguiente pendiente. Navegar no registra ni empieza una lectura.
 - El portal reúne **Tu biblioteca**, **Leyendo ahora**, **A continuación** y **Últimos volúmenes leídos**. Estos últimos requieren fecha conocida. Los listados muestran miniaturas y **Todas** incluye todos los estados.
 
+### Manhwa
+
+- Agregá una obra manualmente o abrí su ficha de catálogo y confirmá el alta o el vínculo. Podés guardar tu puntaje, notas, favoritos, propiedad y **Dónde lo leo**.
+- Editá el último capítulo directamente o usá `−1` y `+1`. **Al día** es un estado personal. Al entrar a Manhwa, Trove revisa las obras elegibles si pasaron seis horas desde el último chequeo exitoso. El `!` señala un capítulo nuevo del grupo en inglés que seguís; no cambia tu estado ni tu progreso.
+- **¿Qué leo ahora?** compara las obras de **Por leer** y permite filtrar por género, etiqueta, publicación, longitud y propiedad. El original y la traducción se muestran por separado.
+- MangaUpdates es la fuente principal. MangaDex puede respaldar la búsqueda, complementar fichas verificadas o mostrar disponibilidad por idioma. Las portadas agregadas a mano se incluyen en el respaldo.
+
 ### Progreso y gestión
 
 - En **Historial de lecturas**, agregá o corregí lecturas pasadas. **Releer** empieza un ciclo nuevo. En Novelas, **Recorridos** permite releer varios volúmenes y **Lecturas del volumen** permite releer uno solo.

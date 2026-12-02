@@ -15,6 +15,7 @@ import (
 	"github.com/Santiparra/Trove/internal/config"
 	"github.com/Santiparra/Trove/internal/credentials"
 	"github.com/Santiparra/Trove/internal/desktop"
+	"github.com/Santiparra/Trove/internal/manhwa"
 	"github.com/Santiparra/Trove/internal/novelcatalog"
 	"github.com/Santiparra/Trove/internal/novels"
 	"github.com/Santiparra/Trove/internal/providers"
@@ -69,6 +70,10 @@ func main() {
 		log.Fatal(err)
 	}
 	health := providers.NewHealth(hardcover, openlibrary, network, ranobe)
+	mangaUpdates := providers.NewMangaUpdates(network)
+	mangaDex := providers.NewMangaDex(network)
+	health.IncludeMangaDex(mangaDex)
+	health.IncludeMangaUpdates(mangaUpdates)
 	defer health.Close()
 	health.Check()
 	catalogService := desktop.NewCatalog(catalog.New(hardcover, openlibrary), vault, providers.NewCovers(filepath.Join(cfg.DataDir, "catalog-covers"), network), library, health)
@@ -78,6 +83,7 @@ func main() {
 		Services: []application.Service{application.NewService(library), application.NewService(catalogService), application.NewService(desktop.NewNovels(novels.NewService(store), library, novelcatalog.New(ranobe, hardcover), network))},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
+	app.RegisterService(application.NewService(desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
 			return app.Dialog.OpenFile().SetTitle("Elegir carpeta raíz de respaldos de Trove").CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()

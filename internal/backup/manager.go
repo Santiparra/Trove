@@ -538,7 +538,7 @@ func (m *Manager) previewRestore(ctx context.Context, source string, expected *m
 	if err != nil {
 		return Preview{}, err
 	}
-	p := Preview{Token: rand.Text(), Source: source, Kind: kind, CreatedAt: doc.CreatedAt, Generation: doc.Generation, Profile: m.profile, DataDir: m.dir, Works: len(doc.Catalog.Works) + len(doc.Catalog.Novels), Editions: len(doc.Catalog.Editions), Cycles: len(doc.Catalog.Cycles)}
+	p := Preview{Token: rand.Text(), Source: source, Kind: kind, CreatedAt: doc.CreatedAt, Generation: doc.Generation, Profile: m.profile, DataDir: m.dir, Works: len(doc.Catalog.Works) + len(doc.Catalog.Novels) + len(doc.Catalog.Manhwa), Editions: len(doc.Catalog.Editions), Cycles: len(doc.Catalog.Cycles)}
 	for _, n := range doc.Catalog.Novels {
 		p.Editions += len(n.Volumes)
 		p.Cycles += len(n.Volumes)

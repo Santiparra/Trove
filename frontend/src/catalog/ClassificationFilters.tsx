@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Set as Classification } from "../../bindings/github.com/Santiparra/Trove/internal/classification/models";
 
 export type TermKind = "genres" | "tags";
@@ -17,23 +17,36 @@ export default function ClassificationFilters({
   classifications = [],
   available,
   busy,
+  scopeLabel = "Por leer · A continuación · Pausado · Leído",
+  extraOptions,
+  hasExtraFilters = false,
+  onClear,
 }: {
   value: TermFilters;
   onChange: (value: TermFilters) => void;
   classifications?: (Classification | null | undefined)[];
   available?: TermFilters;
   busy: boolean;
+  scopeLabel?: string;
+  extraOptions?: ReactNode;
+  hasExtraFilters?: boolean;
+  onClear?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="reading-filters" aria-label="Filtros de clasificación">
+    <section
+      className={`reading-filters${extraOptions ? " reading-filters-expanded" : ""}`}
+      aria-label={
+        extraOptions ? "Filtros de lectura" : "Filtros de clasificación"
+      }
+    >
       <button
         type="button"
         className="secondary"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Filtro
+        {extraOptions ? "Filtros" : "Filtro"}
       </button>
       {kinds.flatMap((kind) =>
         value[kind].map((name) => (
@@ -54,19 +67,17 @@ export default function ClassificationFilters({
           </button>
         )),
       )}
-      {hasTerms(value) && (
+      {(hasTerms(value) || hasExtraFilters) && (
         <>
           <button
             type="button"
             className="quiet"
             disabled={busy}
-            onClick={() => onChange(emptyTerms)}
+            onClick={onClear ?? (() => onChange(emptyTerms))}
           >
             Limpiar filtros
           </button>
-          <small className="management-hint">
-            Por leer · A continuación · Pausado · Leído
-          </small>
+          <small className="management-hint">{scopeLabel}</small>
         </>
       )}
       {open && (
@@ -108,6 +119,7 @@ export default function ClassificationFilters({
               </label>
             );
           })}
+          {extraOptions}
         </div>
       )}
     </section>

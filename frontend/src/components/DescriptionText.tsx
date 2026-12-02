@@ -31,9 +31,11 @@ function webLinks(text: string) {
 export default function DescriptionText({
   text,
   lines = 7,
+  showSourceActions = true,
 }: {
   text: string;
   lines?: number;
+  showSourceActions?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [overflow, setOverflow] = useState(false);
@@ -108,7 +110,7 @@ export default function DescriptionText({
           {expanded ? "Leer menos" : "Leer más"}
         </button>
       )}
-      {!!unique.length && (
+      {showSourceActions && !!unique.length && (
         <div className="description-links" aria-label="Fuentes enlazadas">
           {unique.map((url) => (
             <div className="description-source" key={url}>

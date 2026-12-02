@@ -4,11 +4,13 @@
 import * as Backups from "./backups.js";
 import * as Catalog from "./catalog.js";
 import * as Library from "./library.js";
+import * as Manhwa from "./manhwa.js";
 import * as Novels from "./novels.js";
 export {
     Backups,
     Catalog,
     Library,
+    Manhwa,
     Novels
 };
 

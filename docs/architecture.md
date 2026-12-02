@@ -40,6 +40,8 @@ The novel model has its own repository and Wails service rather than reinterpret
 
 No conversion of the earlier standalone-volume model is performed. Existing Books and standalone volume rows remain intact; the novel-level interface reads the new aggregate storage.
 
+Manhwa has a separate service and SQLite table for series-level records. The last chapter read is a nonnegative integer. Original publication length, translated availability, and release checks are separate from reading progress. MangaUpdates is the primary catalog; MangaDex can supply its own records or fill missing fields on a verified match. Catalog refresh and release checks preserve personal fields and guard writes against library restoration.
+
 ## Persistence and recovery
 
 SQLite is encapsulated behind concrete operations. Transactions prevent partial updates. The schema is versioned, and existing migrations create a safety copy where applicable. An unrecognized future schema is rejected.
