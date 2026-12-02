@@ -284,6 +284,17 @@ function lengthBand(chapters: number | null | undefined) {
   return ["extended", "Más de 200"];
 }
 
+export type ReadingFacets = {
+  publication: string;
+  length: string;
+  ownership: string;
+};
+export const defaultReadingFacets: ReadingFacets = {
+  publication: "all",
+  length: "all",
+  ownership: "all",
+};
+
 export function ReadingChoices({
   facets,
   onFacets,
@@ -292,15 +303,15 @@ export function ReadingChoices({
   onTerms,
   open,
 }: {
-  facets: { publication: string; length: string };
-  onFacets: (facets: { publication: string; length: string }) => void;
+  facets: ReadingFacets;
+  onFacets: (facets: ReadingFacets) => void;
   entries: Entry[];
   terms: TermFilters;
   onTerms: (terms: TermFilters) => void;
   open: (entry: Entry) => void;
 }) {
   const queue = entries.filter((entry) => entry.status === "to-read");
-  const { publication: stateFilter, length: lengthFilter } = facets;
+  const { publication: stateFilter, length: lengthFilter, ownership } = facets;
   const originalOf = (e: Entry) =>
     e.originalChapters ?? e.catalog?.originalChapters;
   const stateOf = (e: Entry) =>
@@ -319,6 +330,7 @@ export function ReadingChoices({
   const matches = queue.filter(
     (entry) =>
       (stateFilter === "all" || stateOf(entry) === stateFilter) &&
+      (ownership === "all" || !!entry.owned === (ownership === "owned")) &&
       (lengthFilter === "all" ||
         lengthBand(originalOf(entry))[0] === lengthFilter) &&
       categories.every(
@@ -341,52 +353,71 @@ export function ReadingChoices({
   ]);
   return (
     <section className="manhwa-choices" aria-label="¿Qué leo ahora?">
-      <div className="card-heading">
-        <h2>¿Qué leo ahora?</h2>
-        <span>
-          Por leer · {matches.length} de {queue.length}
-        </span>
-      </div>
+      <p className="card-footnote">
+        Por leer · {matches.length} de {queue.length}
+      </p>
       <ClassificationFilters
         value={terms}
         available={available}
         onChange={onTerms}
         busy={false}
         scopeLabel="Solo obras de Por leer"
+        hasExtraFilters={Object.values(facets).some((value) => value !== "all")}
+        onClear={() => {
+          onTerms({ genres: [], tags: [] });
+          onFacets(defaultReadingFacets);
+        }}
+        extraOptions={
+          <>
+            <label>
+              Estado de publicación{" "}
+              <select
+                value={stateFilter}
+                onChange={(e) =>
+                  onFacets({ ...facets, publication: e.target.value })
+                }
+              >
+                <option value="all">Todos</option>
+                {Object.entries(publication).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+                <option value="">Sin dato</option>
+              </select>
+            </label>
+            <label>
+              Longitud del original{" "}
+              <select
+                value={lengthFilter}
+                onChange={(e) =>
+                  onFacets({ ...facets, length: e.target.value })
+                }
+              >
+                <option value="all">Todas</option>
+                <option value="short">Corto · menos de 100</option>
+                <option value="medium">Medio · 100–149</option>
+                <option value="long">Medio largo · 150–200</option>
+                <option value="extended">Largo · más de 200</option>
+                <option value="unknown">Sin dato</option>
+              </select>
+            </label>
+            <label>
+              Propiedad{" "}
+              <select
+                value={ownership}
+                onChange={(e) =>
+                  onFacets({ ...facets, ownership: e.target.value })
+                }
+              >
+                <option value="all">Todas</option>
+                <option value="owned">En propiedad</option>
+                <option value="not-owned">Sin propiedad</option>
+              </select>
+            </label>
+          </>
+        }
       />
-      <div className="catalog-actions manhwa-choice-filters">
-        <label>
-          Estado de publicación{" "}
-          <select
-            value={stateFilter}
-            onChange={(e) =>
-              onFacets({ ...facets, publication: e.target.value })
-            }
-          >
-            <option value="all">Todos</option>
-            {Object.entries(publication).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-            <option value="">Sin dato</option>
-          </select>
-        </label>
-        <label>
-          Longitud del original{" "}
-          <select
-            value={lengthFilter}
-            onChange={(e) => onFacets({ ...facets, length: e.target.value })}
-          >
-            <option value="all">Todas</option>
-            <option value="short">Corto · menos de 100</option>
-            <option value="medium">Medio · 100–149</option>
-            <option value="long">Medio largo · 150–200</option>
-            <option value="extended">Largo · más de 200</option>
-            <option value="unknown">Sin dato</option>
-          </select>
-        </label>
-      </div>
       {matches.length ? (
         <div className="novel-list-table-wrap">
           <table

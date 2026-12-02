@@ -256,7 +256,10 @@ it("explores only the local backlog, combines terms and keeps them when returnin
       classification: { genres, tags, hidden: [] },
     });
   api.List.mockResolvedValue([
-    make("Atlas", "to-read", ["Fantasía"], ["Intriga"], 150),
+    new Entry({
+      ...make("Atlas", "to-read", ["Fantasía"], ["Intriga"], 150),
+      owned: true,
+    }),
     make("Brújula", "to-read", ["Romance"], ["Intriga"], 99),
     make("Costa", "to-read", ["Romance"], ["Viajes"], null),
     make("Desierto", "reading", ["Romance"], ["Intriga"], 201),
@@ -276,7 +279,17 @@ it("explores only the local backlog, combines terms and keeps them when returnin
   expect(screen.getByText("150 caps.").getAttribute("data-tone")).toBe("long");
   expect(screen.getByText("99 caps.").getAttribute("data-tone")).toBe("short");
   expect(screen.getByText("150 caps.", { exact: false })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Filtro" }));
+  expect(screen.queryByRole("combobox", { name: "Propiedad" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+  const filters = within(
+    screen.getByRole("region", { name: "Filtros de lectura" }),
+  );
+  expect(
+    filters.getByRole("combobox", { name: "Estado de publicación" }),
+  ).toBeTruthy();
+  expect(
+    filters.getByRole("combobox", { name: "Longitud del original" }),
+  ).toBeTruthy();
   const genres = screen.getByRole("combobox", {
     name: /Agregar filtro de géneros/,
   });
@@ -289,6 +302,15 @@ it("explores only the local backlog, combines terms and keeps them when returnin
   expect(screen.getByRole("button", { name: "Atlas" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Brújula" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Costa" })).toBeNull();
+  fireEvent.change(filters.getByRole("combobox", { name: "Propiedad" }), {
+    target: { value: "not-owned" },
+  });
+  expect(screen.queryByRole("button", { name: "Atlas" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Brújula" })).toBeTruthy();
+  fireEvent.change(filters.getByRole("combobox", { name: "Propiedad" }), {
+    target: { value: "owned" },
+  });
+  expect(screen.queryByRole("button", { name: "Brújula" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Atlas" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Volver a ¿Qué leo ahora?" }),
@@ -297,5 +319,8 @@ it("explores only the local backlog, combines terms and keeps them when returnin
     screen.getByRole("button", { name: /Quitar filtro Intriga/ }),
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Costa" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Brújula" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+  expect(screen.getByRole("button", { name: "Costa" })).toBeTruthy();
   expect(api.CheckReleases).not.toHaveBeenCalled();
 });

@@ -100,13 +100,16 @@ function CommunityRating({
       ) : (
         <strong>{ratingLabel(snapshot.rating)}</strong>
       )}
-      <small>MangaUpdates · {snapshot.votes} votos</small>
+      <small>
+        {snapshot.votes} {snapshot.votes === 1 ? "voto" : "votos"}
+      </small>
       {canExpand && (
         <div
           className="manhwa-rating-popover"
           role="group"
           aria-label="Votos por puntaje"
         >
+          <strong className="manhwa-rating-source">MangaUpdates</strong>
           {failed ? (
             "Desglose no disponible."
           ) : !buckets ? (
@@ -485,7 +488,11 @@ export default function ManhwaWorkspace({
   const [filter, setFilter] = useState("");
   const [view, setView] = useState<"portal" | "list" | "choices">("portal");
   const [terms, setTerms] = useState<TermFilters>(emptyTerms);
-  const [facets, setFacets] = useState({ publication: "all", length: "all" });
+  const [facets, setFacets] = useState({
+    publication: "all",
+    length: "all",
+    ownership: "all",
+  });
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -1334,7 +1341,9 @@ export default function ManhwaWorkspace({
             </div>
           )}
           <div className="page-heading">
-            <h1>Manhwa</h1>
+            <h1 className="manhwa-page-title">
+              Manhwa{view === "choices" && <span>¿Qué leo ahora?</span>}
+            </h1>
             <button
               type="button"
               className="primary"
