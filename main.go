@@ -84,6 +84,9 @@ func main() {
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
 	app.RegisterService(application.NewService(desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)))
+	app.RegisterService(application.NewService(desktop.NewStoryGraph(store, library, func() (string, error) {
+		return app.Dialog.OpenFile().SetTitle("Seleccionar exportación de StoryGraph").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("CSV de StoryGraph", "*.csv").PromptForSingleSelection()
+	})))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
 			return app.Dialog.OpenFile().SetTitle("Elegir carpeta raíz de respaldos de Trove").CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()

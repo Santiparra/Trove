@@ -1,0 +1,98 @@
+.storygraph-policies,
+.storygraph-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.storygraph-policies > div,
+.storygraph-toolbar > input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.storygraph-policies h2,
+.storygraph-work h3,
+.storygraph-work p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.storygraph-policies h2 {
+  font-size: 15px;
+}
+.storygraph-policies small {
+  flex-basis: 100%;
+}
+.storygraph label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.storygraph-toolbar {
+  margin-block: 12px;
+}
+.storygraph-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.storygraph-grid .storygraph-row {
+  margin: 0;
+  min-width: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.storygraph-work {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.storygraph-work > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.storygraph-cover {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  flex: 0 0 34px;
+  height: 48px;
+  background: #233630;
+  color: #c2e4cf;
+}
+.storygraph-work h3 {
+  font-size: 14px;
+}
+.storygraph-row details {
+  font-size: 12px;
+}
+.storygraph-row summary {
+  cursor: pointer;
+}
+.storygraph-row dt {
+  color: #afc2b8;
+}
+.storygraph-row dd {
+  margin: 0 0 5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.storygraph-destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+.storygraph-destinations button {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.storygraph-destinations button[aria-pressed="true"] {
+  opacity: 1;
+  border-color: #8ab7a1;
+  background: #324c40;
+}
