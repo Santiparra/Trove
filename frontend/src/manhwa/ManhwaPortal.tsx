@@ -1,3 +1,4 @@
+import { useManhwaSort } from "./ManhwaSort";
 import type { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
 import CatalogImage from "../catalog/CatalogImage";
 import ClassificationFilters, {
@@ -215,30 +216,60 @@ function lengthBand(chapters: number | null | undefined) {
 }
 
 export function ReadingChoices({
+  facets,
+  onFacets,
   entries,
   terms,
   onTerms,
   open,
 }: {
+  facets: { publication: string; length: string };
+  onFacets: (facets: { publication: string; length: string }) => void;
   entries: Entry[];
   terms: TermFilters;
   onTerms: (terms: TermFilters) => void;
   open: (entry: Entry) => void;
 }) {
   const queue = entries.filter((entry) => entry.status === "to-read");
+  const { publication: stateFilter, length: lengthFilter } = facets;
+  const originalOf = (e: Entry) =>
+    e.originalChapters ?? e.catalog?.originalChapters;
+  const stateOf = (e: Entry) =>
+    e.publicationStatus || e.catalog?.publicationStatus || "";
+  const translationOf = (e: Entry) => {
+    const original = originalOf(e),
+      translated = e.translatedChapter ?? e.releaseCheck?.chapter;
+    return original == null || translated == null
+      ? undefined
+      : Number(translated >= original);
+  };
   const available: TermFilters = {
     genres: queue.flatMap((entry) => entryTerms(entry, "genres")),
     tags: queue.flatMap((entry) => entryTerms(entry, "tags")),
   };
-  const matches = queue.filter((entry) =>
-    categories.every(
-      (kind) =>
-        !terms[kind].length ||
-        entryTerms(entry, kind).some((name) =>
-          terms[kind].some((term) => key(term) === key(name)),
-        ),
-    ),
+  const matches = queue.filter(
+    (entry) =>
+      (stateFilter === "all" || stateOf(entry) === stateFilter) &&
+      (lengthFilter === "all" ||
+        lengthBand(originalOf(entry))[0] === lengthFilter) &&
+      categories.every(
+        (kind) =>
+          !terms[kind].length ||
+          entryTerms(entry, kind).some((name) =>
+            terms[kind].some((term) => key(term) === key(name)),
+          ),
+      ),
   );
+  const table = useManhwaSort(matches, [
+    ["Título", (e) => e.title],
+    ["Año", (e) => e.catalog?.year],
+    ["Publicación", (e) => publication[stateOf(e) as keyof typeof publication]],
+    ["Puntaje comunitario", (e) => e.catalog?.rating],
+    ["Original", originalOf],
+    ["Traducido", translationOf],
+    ["Géneros", (e) => entryTerms(e, "genres").join(", ")],
+    ["Edición", (e) => Number(!!e.adultEdition)],
+  ]);
   return (
     <section className="manhwa-choices" aria-label="¿Qué leo ahora?">
       <div className="card-heading">
@@ -254,32 +285,48 @@ export function ReadingChoices({
         busy={false}
         scopeLabel="Solo obras de Por leer"
       />
+      <div className="catalog-actions manhwa-choice-filters">
+        <label>
+          Estado de publicación{" "}
+          <select
+            value={stateFilter}
+            onChange={(e) =>
+              onFacets({ ...facets, publication: e.target.value })
+            }
+          >
+            <option value="all">Todos</option>
+            {Object.entries(publication).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+            <option value="">Sin dato</option>
+          </select>
+        </label>
+        <label>
+          Longitud del original{" "}
+          <select
+            value={lengthFilter}
+            onChange={(e) => onFacets({ ...facets, length: e.target.value })}
+          >
+            <option value="all">Todas</option>
+            <option value="short">Corto · menos de 100</option>
+            <option value="medium">Medio · 100–149</option>
+            <option value="long">Medio largo · 150–200</option>
+            <option value="extended">Largo · más de 200</option>
+            <option value="unknown">Sin dato</option>
+          </select>
+        </label>
+      </div>
       {matches.length ? (
         <div className="novel-list-table-wrap">
           <table
             className="novel-list-table manhwa-table manhwa-choices-table"
             aria-label="Listado para elegir lectura"
           >
-            <thead>
-              <tr>
-                {[
-                  "Título",
-                  "Año",
-                  "Publicación",
-                  "Puntaje comunitario",
-                  "Original",
-                  "Traducido",
-                  "Géneros",
-                  "Edición",
-                ].map((label) => (
-                  <th key={label} scope="col">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+            {table.headers}
             <tbody>
-              {matches.map((entry) => {
+              {table.rows.map((entry) => {
                 const original =
                   entry.originalChapters ?? entry.catalog?.originalChapters;
                 const translated =

@@ -456,3 +456,50 @@
 .manhwa-reading-location {
   overflow-wrap: anywhere;
 }
+.manhwa-choices-table th:first-child,
+.manhwa-choices-table td:first-child {
+  text-align: left;
+}
+.manhwa-choices-table .manhwa-choice-title {
+  justify-content: flex-start;
+  text-align: left;
+}
+.manhwa-choice-filters {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 8px;
+}
+.manhwa-choice-filters label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.manhwa-progress {
+  margin-block: 14px;
+}
+.manhwa-progress-track {
+  position: relative;
+  margin-top: 8px;
+}
+.manhwa-progress-track progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: #78c4a3;
+}
+.manhwa-progress-track span {
+  position: absolute;
+  top: -2px;
+  height: 14px;
+  width: 2px;
+  background: #eee;
+}
+.manhwa-progress ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-left: 0;
+  list-style: none;
+  color: #afc2b8;
+  font-size: 12px;
+}

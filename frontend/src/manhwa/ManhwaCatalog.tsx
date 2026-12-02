@@ -99,7 +99,7 @@ export function CatalogSearch({
         <input
           type="search"
           aria-label={
-            entry ? "Buscar en MangaUpdates para vincular" : "Buscar manhwa"
+            entry ? "Buscar en catálogos para vincular" : "Buscar manhwa"
           }
           placeholder="Título, título alternativo o autoría…"
           value={query}
@@ -140,7 +140,9 @@ export function CatalogSearch({
               onClick={() => select(() => onPreview(item))}
             >
               {item.title}
-              <small>MangaUpdates</small>
+              <small>
+                {item.id.startsWith("mangadex:") ? "MangaDex" : "MangaUpdates"}
+              </small>
             </button>
           ))}
           {onAll && (
@@ -152,7 +154,7 @@ export function CatalogSearch({
               Ver todos los resultados locales
             </button>
           )}
-          {loading && <p role="status">Buscando en MangaUpdates…</p>}
+          {loading && <p role="status">Buscando en catálogos…</p>}
           {error && <p role="alert">{error}</p>}
           {!loading &&
             !local.length &&
@@ -200,7 +202,10 @@ export function CatalogSources({
           <div className="catalog-actions">
             {catalog.url && (
               <button className="quiet" onClick={() => open(catalog.url)}>
-                Ver ficha en MangaUpdates
+                Ver ficha en{" "}
+                {catalog.id.startsWith("mangadex:")
+                  ? "MangaDex"
+                  : "MangaUpdates"}
               </button>
             )}
             <button

@@ -25,6 +25,10 @@ type ManhwaCatalog interface {
 	Groups(context.Context, string) ([]manhwa.Source, error)
 	Latest(context.Context, string, string) (*int, error)
 }
+type manhwaSecondary interface {
+	Supplement(context.Context, *manhwa.Snapshot, *manhwa.Snapshot) error
+	RecoverDetail(context.Context, manhwa.Snapshot) (manhwa.Snapshot, error)
+}
 
 func NewManhwa(service *manhwa.Service, library *Library, catalog ManhwaCatalog, network *providers.NetworkPolicy) *Manhwa {
 	return &Manhwa{service: service, library: library, catalog: catalog, network: network}
@@ -42,6 +46,9 @@ func (m *Manhwa) PreviewCatalog(id string) (manhwa.Snapshot, error) {
 		return snapshot, err
 	}
 	snapshot.Groups, _ = m.catalog.Groups(ctx, id)
+	if secondary, ok := m.catalog.(manhwaSecondary); ok {
+		_ = secondary.Supplement(ctx, &snapshot, nil)
+	}
 	return snapshot, nil
 }
 
@@ -74,12 +81,30 @@ func (m *Manhwa) loadCatalog(id, providerID string, refresh bool) (manhwa.Entry,
 		providerID = expected.Catalog.ID
 	}
 	snapshot, err := m.catalog.Detail(ctx, providerID)
+	recovered := false
 	if err != nil {
-		return manhwa.Entry{}, err
+		secondary, ok := m.catalog.(manhwaSecondary)
+		if !ok || !refresh || expected.Catalog == nil || m.network.LocalOnly() {
+			return manhwa.Entry{}, err
+		}
+		fallback, failure := secondary.RecoverDetail(ctx, *expected.Catalog)
+		if failure != nil {
+			return manhwa.Entry{}, err
+		}
+		snapshot = fallback
+		recovered = true
 	}
-	snapshot.Groups, err = m.catalog.Groups(ctx, providerID)
-	if err != nil {
-		return manhwa.Entry{}, err
+	if !recovered {
+		snapshot.Groups, err = m.catalog.Groups(ctx, providerID)
+		if err != nil && expected.Catalog != nil && expected.Catalog.ID == providerID {
+			snapshot.Groups = expected.Catalog.Groups
+		}
+		if secondary, ok := m.catalog.(manhwaSecondary); ok {
+			if expected.Catalog != nil && expected.Catalog.ID == providerID {
+				snapshot.MangaDexID = expected.Catalog.MangaDexID
+			}
+			_ = secondary.Supplement(ctx, &snapshot, expected.Catalog)
+		}
 	}
 	return m.mutate(func(ctx context.Context) (manhwa.Entry, error) {
 		if m.library.dataEpoch != epoch || m.network.LocalOnly() {

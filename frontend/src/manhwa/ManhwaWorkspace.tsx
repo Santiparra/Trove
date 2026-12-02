@@ -3,6 +3,8 @@ import { Clipboard } from "@wailsio/runtime";
 import * as Manhwa from "../../bindings/github.com/Santiparra/Trove/internal/desktop/manhwa";
 import { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
 import DescriptionText from "../components/DescriptionText";
+import ManhwaProgress from "./ManhwaProgress";
+import { useManhwaSort } from "./ManhwaSort";
 import ProfileTabs from "../components/ProfileTabs";
 import {
   Snapshot,
@@ -420,6 +422,7 @@ export default function ManhwaWorkspace({
   const [filter, setFilter] = useState("");
   const [view, setView] = useState<"portal" | "list" | "choices">("portal");
   const [terms, setTerms] = useState<TermFilters>(emptyTerms);
+  const [facets, setFacets] = useState({ publication: "all", length: "all" });
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -557,6 +560,16 @@ export default function ManhwaWorkspace({
     /^\d+$/.test(chapter) && Number(chapter) <= maxChapter
       ? Number(chapter)
       : null;
+  const list = useManhwaSort(visible, [
+    ["Título", (e) => e.title],
+    [
+      "Autoría",
+      (e) => e.authors?.join(" · ") || e.catalog?.authors?.join(" · "),
+    ],
+    ["Estado", (e) => statuses.findIndex(([status]) => status === e.status)],
+    ["Progreso", (e) => e.chapter],
+    ["Puntaje personal", (e) => e.rating],
+  ]);
   const chapterDirty = !!selected && chapter !== String(selected.chapter);
   const locationDirty =
     !preview && !!selected && location !== (selected.readingLocation ?? "");
@@ -740,6 +753,14 @@ export default function ManhwaWorkspace({
                             showSourceActions={false}
                           />
                         )}
+                        <ManhwaProgress
+                          chapter={selected.chapter}
+                          total={
+                            selected.originalChapters ??
+                            catalog?.originalChapters
+                          }
+                          notes={catalog?.publicationNotes}
+                        />
                       </>
                     ),
                   },
@@ -949,9 +970,27 @@ export default function ManhwaWorkspace({
                         <dt>ID local</dt>
                         <dd>{selected.id || "No agregada"}</dd>
                         <dt>ID de MangaUpdates</dt>
-                        <dd>{catalog?.id ?? "Sin dato"}</dd>
+                        <dd>
+                          {catalog && !catalog.id.startsWith("mangadex:")
+                            ? catalog.id
+                            : "Sin dato"}
+                        </dd>
+                        {catalog?.mangaDexId && (
+                          <>
+                            <dt>ID de MangaDex</dt>
+                            <dd>{catalog.mangaDexId}</dd>
+                          </>
+                        )}
                         <dt>Fuente de metadata</dt>
-                        <dd>{catalog ? "MangaUpdates" : "Registro manual"}</dd>
+                        <dd>
+                          {catalog
+                            ? catalog.id.startsWith("mangadex:")
+                              ? "MangaDex"
+                              : catalog.mangaDexId
+                                ? "MangaUpdates · MangaDex (complemento)"
+                                : "MangaUpdates"
+                            : "Registro manual"}
+                        </dd>
                         <dt>Última actualización</dt>
                         <dd>
                           {catalog?.fetchedAt
@@ -1020,8 +1059,7 @@ export default function ManhwaWorkspace({
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (draftChapter !== null && chapterDirty)
-                      void saveChapter(draftChapter);
+                    e.currentTarget.querySelector("input")?.blur();
                   }}
                 >
                   <span>Último capítulo leído</span>
@@ -1040,6 +1078,20 @@ export default function ManhwaWorkspace({
                       inputMode="numeric"
                       value={chapter}
                       disabled={busy}
+                      onBlur={() => {
+                        if (!chapterDirty || busy) return;
+                        if (
+                          draftChapter === null ||
+                          draftChapter === selected.chapter
+                        ) {
+                          setChapter(String(selected.chapter));
+                          onDirty(notes !== selected.notes || locationDirty);
+                          if (draftChapter === null)
+                            setError(
+                              "Ingresá un capítulo entero entre 0 y 1.000.000.",
+                            );
+                        } else void saveChapter(draftChapter);
+                      }}
                       onChange={(e) => {
                         setChapter(e.target.value);
                         onDirty(
@@ -1061,27 +1113,6 @@ export default function ManhwaWorkspace({
                       +1
                     </button>
                   </div>
-                  {chapterDirty && (
-                    <div className="catalog-actions">
-                      <button
-                        className="primary"
-                        disabled={busy || draftChapter === null}
-                      >
-                        Guardar capítulo
-                      </button>
-                      <button
-                        type="button"
-                        className="quiet"
-                        disabled={busy}
-                        onClick={() => {
-                          setChapter(String(selected.chapter));
-                          onDirty(notes !== selected.notes || locationDirty);
-                        }}
-                      >
-                        Descartar
-                      </button>
-                    </div>
-                  )}
                 </form>
                 <RatingEditor
                   value={selected.rating}
@@ -1282,6 +1313,8 @@ export default function ManhwaWorkspace({
             </button>
           ) : view === "choices" ? (
             <ReadingChoices
+              facets={facets}
+              onFacets={setFacets}
               entries={ordered}
               terms={terms}
               onTerms={setTerms}
@@ -1317,17 +1350,9 @@ export default function ManhwaWorkspace({
                 className="novel-list-table manhwa-table"
                 aria-label="Listado de manhwa"
               >
-                <thead>
-                  <tr>
-                    <th scope="col">Título</th>
-                    <th scope="col">Autoría</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Progreso</th>
-                    <th scope="col">Puntaje personal</th>
-                  </tr>
-                </thead>
+                {list.headers}
                 <tbody>
-                  {visible.map((entry) => (
+                  {list.rows.map((entry) => (
                     <tr key={entry.id}>
                       <td>
                         <button

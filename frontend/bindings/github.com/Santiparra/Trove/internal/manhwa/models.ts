@@ -186,6 +186,8 @@ export class ReleaseCheck {
 export class Snapshot {
     "id": string;
     "title": string;
+    "mangaDexId"?: string;
+    "mangaUpdatesLink"?: string;
     "year"?: string;
     "url": string;
     "coverURL": string;
@@ -264,30 +266,30 @@ export class Snapshot {
      * Creates a new Snapshot instance from a string or object.
      */
     static createFrom($$source: any = {}): Snapshot {
-        const $$createField5_0 = $$createType4;
-        const $$createField6_0 = $$createType4;
         const $$createField7_0 = $$createType4;
-        const $$createField12_0 = $$createType5;
-        const $$createField15_0 = $$createType7;
-        const $$createField16_0 = $$createType7;
+        const $$createField8_0 = $$createType4;
+        const $$createField9_0 = $$createType4;
+        const $$createField14_0 = $$createType5;
+        const $$createField17_0 = $$createType7;
+        const $$createField18_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("alternativeTitles" in $$parsedSource) {
-            $$parsedSource["alternativeTitles"] = $$createField5_0($$parsedSource["alternativeTitles"]);
+            $$parsedSource["alternativeTitles"] = $$createField7_0($$parsedSource["alternativeTitles"]);
         }
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField6_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField8_0($$parsedSource["authors"]);
         }
         if ("artists" in $$parsedSource) {
-            $$parsedSource["artists"] = $$createField7_0($$parsedSource["artists"]);
+            $$parsedSource["artists"] = $$createField9_0($$parsedSource["artists"]);
         }
         if ("classification" in $$parsedSource) {
-            $$parsedSource["classification"] = $$createField12_0($$parsedSource["classification"]);
+            $$parsedSource["classification"] = $$createField14_0($$parsedSource["classification"]);
         }
         if ("official" in $$parsedSource) {
-            $$parsedSource["official"] = $$createField15_0($$parsedSource["official"]);
+            $$parsedSource["official"] = $$createField17_0($$parsedSource["official"]);
         }
         if ("groups" in $$parsedSource) {
-            $$parsedSource["groups"] = $$createField16_0($$parsedSource["groups"]);
+            $$parsedSource["groups"] = $$createField18_0($$parsedSource["groups"]);
         }
         return new Snapshot($$parsedSource as Partial<Snapshot>);
     }

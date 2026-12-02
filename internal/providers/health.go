@@ -191,6 +191,7 @@ func (m *monitor) finish(epoch, sequence uint64, duration time.Duration, err err
 // Health owns only bounded, explicit checks; it never periodically polls providers.
 type Health struct {
 	mangaUpdates *MangaUpdates
+	mangaDex     *MangaDex
 	ranobe       *RanobeDB
 	network      *NetworkPolicy
 	hardcover    *Hardcover
@@ -228,6 +229,11 @@ func (h *Health) IncludeMangaUpdates(provider *MangaUpdates) {
 	defer h.mu.Unlock()
 	h.mangaUpdates = provider
 }
+func (h *Health) IncludeMangaDex(provider *MangaDex) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.mangaDex = provider
+}
 func (h *Health) State() HealthReport {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -237,6 +243,9 @@ func (h *Health) State() HealthReport {
 	}
 	if h.mangaUpdates != nil {
 		report.Providers = append(report.Providers, h.mangaUpdates.health.snapshot())
+	}
+	if h.mangaDex != nil {
+		report.Providers = append(report.Providers, h.mangaDex.health.snapshot())
 	}
 	if h.network != nil {
 		report.LocalOnly = h.network.LocalOnly()
@@ -258,6 +267,7 @@ func (h *Health) Check() HealthReport {
 	h.next = time.Now().Add(checkInterval)
 	h.wg.Add(1)
 	mangaUpdates := h.mangaUpdates
+	mangaDex := h.mangaDex
 	h.mu.Unlock()
 	go func() {
 		defer h.wg.Done()
@@ -265,6 +275,9 @@ func (h *Health) Check() HealthReport {
 		defer cancel()
 		var probes sync.WaitGroup
 		checks := []func(context.Context) error{h.hardcover.check, h.openlibrary.check}
+		if mangaDex != nil {
+			checks = append(checks, mangaDex.check)
+		}
 		if mangaUpdates != nil {
 			checks = append(checks, mangaUpdates.check)
 		}

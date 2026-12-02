@@ -178,6 +178,7 @@ func (s *Service) Save(ctx context.Context, e Entry) (Entry, error) {
 			return Entry{}, err
 		}
 		e.Catalog, e.ReleaseCheck, e.TranslationGroupID = current.Catalog, current.ReleaseCheck, current.TranslationGroupID
+		applyStatusTransition(&e, current.Status, e.Status, time.Now().Format(time.DateOnly))
 		if e.TranslationLanguage != current.TranslationLanguage || e.TranslationSource != current.TranslationSource {
 			e.TranslationGroupID, e.ReleaseCheck = "", nil
 		}
@@ -201,8 +202,8 @@ func (s *Service) Link(ctx context.Context, e Entry, snapshot Snapshot) (Entry, 
 			return Entry{}, err
 		}
 		for _, item := range items {
-			if item.ID != e.ID && item.Catalog != nil && item.Catalog.ID == snapshot.ID {
-				return Entry{}, errors.New("esa obra de MangaUpdates ya está vinculada a otro manhwa")
+			if item.ID != e.ID && item.Catalog != nil && (item.Catalog.ID == snapshot.ID || (snapshot.MangaDexID != "" && item.Catalog.MangaDexID == snapshot.MangaDexID)) {
+				return Entry{}, errors.New("esa obra de catálogo ya está vinculada a otro manhwa")
 			}
 		}
 		e.TranslationGroupID, e.ReleaseCheck = "", nil
@@ -269,8 +270,34 @@ func (s *Service) SetStatus(ctx context.Context, id, status string) (Entry, erro
 	if err != nil {
 		return Entry{}, err
 	}
-	e.Status = status
+	applyStatusTransition(&e, e.Status, status, time.Now().Format(time.DateOnly))
 	return s.persist(ctx, e, false)
+}
+
+func applyStatusTransition(e *Entry, previous, status, today string) {
+	if previous != status {
+		if status == "reading" && e.StartedOn == "" && (e.FinishedOn == "" || today <= e.FinishedOn) {
+			e.StartedOn = today
+		}
+		if status == "read" {
+			if e.FinishedOn == "" && e.StartedOn <= today {
+				e.FinishedOn = today
+			}
+			state, total := e.PublicationStatus, e.OriginalChapters
+			if e.Catalog != nil {
+				if state == "" {
+					state = e.Catalog.PublicationStatus
+				}
+				if total == nil {
+					total = e.Catalog.OriginalChapters
+				}
+			}
+			if state == "completed" && total != nil && *total > 0 {
+				e.Chapter = *total
+			}
+		}
+	}
+	e.Status = status
 }
 func (s *Service) persist(ctx context.Context, e Entry, create bool) (Entry, error) {
 	if err := e.Validate(); err != nil {

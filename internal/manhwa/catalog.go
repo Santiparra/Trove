@@ -16,6 +16,13 @@ var catalogID = regexp.MustCompile(`^[1-9][0-9]{0,17}$`)
 
 func ValidCatalogID(id string) bool { return catalogID.MatchString(id) }
 
+var dexID = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
+
+func ValidDexID(id string) bool { return dexID.MatchString(id) }
+func IsDex(id string) bool {
+	return strings.HasPrefix(id, "mangadex:") && ValidDexID(strings.TrimPrefix(id, "mangadex:"))
+}
+
 type Source struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
@@ -31,6 +38,8 @@ type Candidate struct {
 
 type Snapshot struct {
 	Candidate
+	MangaDexID        string               `json:"mangaDexId,omitempty"`
+	MangaUpdatesLink  string               `json:"mangaUpdatesLink,omitempty"`
 	Year              string               `json:"year,omitempty"`
 	URL               string               `json:"url"`
 	CoverURL          string               `json:"coverURL"`
@@ -63,11 +72,11 @@ func ProviderURL(value string) string {
 }
 
 func (s Snapshot) Validate() error {
-	if !ValidCatalogID(s.ID) || strings.TrimSpace(s.Title) == "" || !catalog.ValidCoverURL(s.CoverURL) {
-		return errors.New("ficha de MangaUpdates inválida")
+	if (!ValidCatalogID(s.ID) && !IsDex(s.ID)) || strings.TrimSpace(s.Title) == "" || !catalog.ValidCoverURL(s.CoverURL) || (s.MangaDexID != "" && !ValidDexID(s.MangaDexID)) {
+		return errors.New("ficha de catálogo inválida")
 	}
-	if s.URL != "" && ProviderURL(s.URL) == "" {
-		return errors.New("enlace de MangaUpdates inválido")
+	if s.URL != "" && ((!IsDex(s.ID) && ProviderURL(s.URL) == "") || (IsDex(s.ID) && s.URL != "https://mangadex.org/title/"+strings.TrimPrefix(s.ID, "mangadex:"))) {
+		return errors.New("enlace de catálogo inválido")
 	}
 	if _, err := time.Parse(time.RFC3339Nano, s.FetchedAt); err != nil {
 		return errors.New("fecha de catálogo inválida")

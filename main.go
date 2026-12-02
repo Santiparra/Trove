@@ -71,6 +71,8 @@ func main() {
 	}
 	health := providers.NewHealth(hardcover, openlibrary, network, ranobe)
 	mangaUpdates := providers.NewMangaUpdates(network)
+	mangaDex := providers.NewMangaDex(network)
+	health.IncludeMangaDex(mangaDex)
 	health.IncludeMangaUpdates(mangaUpdates)
 	defer health.Close()
 	health.Check()
@@ -81,7 +83,7 @@ func main() {
 		Services: []application.Service{application.NewService(library), application.NewService(catalogService), application.NewService(desktop.NewNovels(novels.NewService(store), library, novelcatalog.New(ranobe, hardcover), network))},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
-	app.RegisterService(application.NewService(desktop.NewManhwa(manhwa.NewService(store), library, mangaUpdates, network)))
+	app.RegisterService(application.NewService(desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
 			return app.Dialog.OpenFile().SetTitle("Elegir carpeta raíz de respaldos de Trove").CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()

@@ -215,10 +215,11 @@ it("creates a local entry, keeps Al día when updating the chapter, and filters 
   fireEvent.change(within(tracking).getByLabelText("Último capítulo leído"), {
     target: { value: "41.5" },
   });
+  fireEvent.blur(within(tracking).getByLabelText("Último capítulo leído"));
+  expect(api.SetChapter).not.toHaveBeenCalled();
   expect(
-    within(tracking).getByRole("button", { name: "Guardar capítulo" }),
-  ).toHaveProperty("disabled", true);
-  fireEvent.click(within(tracking).getByRole("button", { name: "Descartar" }));
+    within(tracking).getByLabelText("Último capítulo leído"),
+  ).toHaveProperty("value", "41");
   fireEvent.click(
     within(tracking).getByRole("button", { name: "Sumar un capítulo" }),
   );
