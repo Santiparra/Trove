@@ -54,14 +54,77 @@ function synopsisParts(value: string) {
         sources: lines.slice(boundary).join("\n"),
       };
 }
-function CommunityRating({ snapshot }: { snapshot?: Snapshot | null }) {
+function CommunityRating({
+  snapshot,
+  localOnly,
+}: {
+  snapshot?: Snapshot | null;
+  localOnly: boolean;
+}) {
+  const [buckets, setBuckets] = useState<{ rating: number; count: number }[]>();
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const requested = useRef(false);
+  const canExpand = !!snapshot && /^\d+$/.test(snapshot.id) && !localOnly;
+  function load() {
+    if (!canExpand || !snapshot || requested.current) return;
+    requested.current = true;
+    void Manhwa.CatalogRatings(snapshot.id)
+      .then(setBuckets)
+      .catch(() => setFailed(true));
+  }
   return snapshot?.rating != null ? (
     <div
-      className="external-rating is-badge"
+      className="external-rating is-badge manhwa-rating-detail"
       aria-label="Puntaje de MangaUpdates"
+      onMouseEnter={load}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
+      data-open={open}
     >
-      <strong>{ratingLabel(snapshot.rating)}</strong>
+      {canExpand ? (
+        <button
+          type="button"
+          className="quiet"
+          aria-label="Desglose de calificaciones"
+          aria-expanded={open}
+          onFocus={load}
+          onClick={() => {
+            load();
+            setOpen(!open);
+          }}
+        >
+          <strong>{ratingLabel(snapshot.rating)}</strong>
+        </button>
+      ) : (
+        <strong>{ratingLabel(snapshot.rating)}</strong>
+      )}
       <small>MangaUpdates · {snapshot.votes} votos</small>
+      {canExpand && (
+        <div
+          className="manhwa-rating-popover"
+          role="group"
+          aria-label="Votos por puntaje"
+        >
+          {failed ? (
+            "Desglose no disponible."
+          ) : !buckets ? (
+            "Cargando desglose…"
+          ) : !buckets.length ? (
+            "Sin desglose disponible."
+          ) : (
+            <dl>
+              {buckets.map(({ rating, count }) => (
+                <div key={rating}>
+                  <dt>{rating}/10</dt>
+                  <dd>{count} votos</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      )}
     </div>
   ) : null;
 }
@@ -656,7 +719,11 @@ export default function ManhwaWorkspace({
                     <small role="status">Copiado</small>
                   )}
                 </div>
-                <CommunityRating snapshot={catalog} />
+                <CommunityRating
+                  key={catalog?.id ?? "manual"}
+                  snapshot={catalog}
+                  localOnly={localOnly}
+                />
               </div>
               <ProfileTabs
                 key={preview ? `catalog:${catalog?.id}` : selected.id}

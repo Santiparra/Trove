@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -101,6 +102,27 @@ type muGroup struct {
 	ID        int64 `json:"group_id"`
 	Name, URL string
 }
+
+func (m *MangaUpdates) Ratings(ctx context.Context, id string) ([]manhwa.RatingBucket, error) {
+	if !manhwa.ValidCatalogID(id) {
+		return nil, failure("request", "ID de MangaUpdates inválido")
+	}
+	var data struct{ Rainbow []manhwa.RatingBucket }
+	if err := m.request(ctx, "/series/"+id+"/ratingrainbow", nil, &data); err != nil {
+		return nil, err
+	}
+	result := []manhwa.RatingBucket{}
+	seen := map[int]bool{}
+	for _, bucket := range data.Rainbow {
+		if bucket.Rating >= 1 && bucket.Rating <= 10 && bucket.Count >= 0 && !seen[bucket.Rating] {
+			result = append(result, bucket)
+			seen[bucket.Rating] = true
+		}
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i].Rating < result[j].Rating })
+	return result, nil
+}
+
 type muRelease struct {
 	Chapter     string
 	Groups      []muGroup
@@ -252,18 +274,22 @@ func (m *MangaUpdates) Groups(ctx context.Context, id string) ([]manhwa.Source, 
 	if !manhwa.ValidCatalogID(id) {
 		return nil, failure("request", "obra de MangaUpdates inválida")
 	}
-	rows, err := m.releases(ctx, id, "")
+	var data struct {
+		GroupList []struct {
+			muGroup
+			Official bool `json:"official_publisher"`
+		} `json:"group_list"`
+	}
+	err := m.request(ctx, "/series/"+id+"/groups", nil, &data)
 	if err != nil {
 		return nil, err
 	}
 	seen := map[int64]bool{}
 	groups := []manhwa.Source{}
-	for _, row := range rows {
-		for _, item := range row.Record.Groups {
-			if item.ID > 0 && item.Name != "" && !seen[item.ID] {
-				seen[item.ID] = true
-				groups = append(groups, manhwa.Source{ID: strconv.FormatInt(item.ID, 10), Name: item.Name, URL: manhwa.ProviderURL(item.URL)})
-			}
+	for _, item := range data.GroupList {
+		if !item.Official && item.ID > 0 && item.Name != "" && !seen[item.ID] {
+			seen[item.ID] = true
+			groups = append(groups, manhwa.Source{ID: strconv.FormatInt(item.ID, 10), Name: item.Name, URL: manhwa.ProviderURL(item.URL)})
 		}
 	}
 	return groups, nil

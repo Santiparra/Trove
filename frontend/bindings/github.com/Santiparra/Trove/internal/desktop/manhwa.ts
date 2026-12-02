@@ -9,6 +9,12 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 // @ts-ignore: Unused imports
 import * as manhwa$0 from "../manhwa/models.js";
 
+export function CatalogRatings(id: string): $CancellablePromise<manhwa$0.RatingBucket[]> {
+    return $Call.ByID(3827487442, id).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
 export function CheckReleases(): $CancellablePromise<void> {
     return $Call.ByID(1003304165);
 }
@@ -19,61 +25,67 @@ export function Delete(id: string): $CancellablePromise<void> {
 
 export function FollowGroup(id: string, group: string): $CancellablePromise<manhwa$0.Entry> {
     return $Call.ByID(48942939, id, group).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType2($result);
     });
 }
 
 export function LinkCatalog(id: string, providerID: string): $CancellablePromise<manhwa$0.Entry> {
     return $Call.ByID(2578130076, id, providerID).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType2($result);
     });
 }
 
 export function List(): $CancellablePromise<manhwa$0.Entry[]> {
     return $Call.ByID(2786719401).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType3($result);
     });
+}
+
+export function MangaDexAvailability(id: string, language: string): $CancellablePromise<number | null> {
+    return $Call.ByID(2002353851, id, language);
 }
 
 export function PreviewCatalog(id: string): $CancellablePromise<manhwa$0.Snapshot> {
     return $Call.ByID(3322294402, id).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType4($result);
     });
 }
 
 export function RefreshCatalog(id: string): $CancellablePromise<manhwa$0.Entry> {
     return $Call.ByID(1466866083, id).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType2($result);
     });
 }
 
 export function Save(entry: manhwa$0.Entry): $CancellablePromise<manhwa$0.Entry> {
     return $Call.ByID(3909683504, entry).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType2($result);
     });
 }
 
 export function SearchCatalog(query: string): $CancellablePromise<manhwa$0.Candidate[]> {
     return $Call.ByID(3925462220, query).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType6($result);
     });
 }
 
 export function SetChapter(id: string, chapter: number): $CancellablePromise<manhwa$0.Entry> {
     return $Call.ByID(4175576588, id, chapter).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType2($result);
     });
 }
 
 export function SetStatus(id: string, status: string): $CancellablePromise<manhwa$0.Entry> {
     return $Call.ByID(3002735501, id, status).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType2($result);
     });
 }
 
 // Private type creation functions
-const $$createType0 = manhwa$0.Entry.createFrom;
+const $$createType0 = manhwa$0.RatingBucket.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = manhwa$0.Snapshot.createFrom;
-const $$createType3 = manhwa$0.Candidate.createFrom;
-const $$createType4 = $Create.Array($$createType3);
+const $$createType2 = manhwa$0.Entry.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = manhwa$0.Snapshot.createFrom;
+const $$createType5 = manhwa$0.Candidate.createFrom;
+const $$createType6 = $Create.Array($$createType5);

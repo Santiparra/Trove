@@ -91,7 +91,8 @@ export function ManhwaPortal({
   browse: (status: string) => void;
   explore: () => void;
 }) {
-  const upcoming = entries.filter(hasNewChapter).length;
+  const updates = entries.filter(hasNewChapter);
+  const favorites = entries.filter((entry) => entry.favorite);
   const counts = manhwaStatuses(
     entries.some((item) => item.status === "up-next"),
   ).map(([status, label]) => ({
@@ -172,13 +173,6 @@ export function ManhwaPortal({
                   Ver {title.toLowerCase()} ({shelf.length})
                 </button>
               </div>
-              {status === "caught-up" && upcoming > 0 && (
-                <p className="card-footnote">
-                  {upcoming === 1
-                    ? "1 obra con novedades"
-                    : `${upcoming} obras con novedades`}
-                </p>
-              )}
               {shelf.length ? (
                 <ul className="manhwa-list">
                   {shelf.slice(0, 5).map((entry) => (
@@ -202,7 +196,82 @@ export function ManhwaPortal({
             </section>
           );
         })}
+        <section
+          className="portal-card manhwa-updates"
+          aria-label="Novedades de tus lecturas"
+        >
+          <div className="card-heading">
+            <h2>Novedades de tus lecturas</h2>
+            {updates.length > 3 && (
+              <button className="quiet" onClick={() => browse("caught-up")}>
+                Ver al día
+              </button>
+            )}
+          </div>
+          {updates.length ? (
+            <ul className="manhwa-list">
+              {updates.slice(0, 3).map((entry) => (
+                <li key={entry.id}>
+                  <button className="quiet" onClick={() => open(entry)}>
+                    <strong>{entry.title}</strong>
+                    <span>
+                      <small>
+                        Leíste hasta el {entry.chapter} · Cap.{" "}
+                        {entry.releaseCheck?.chapter} registrado
+                      </small>
+                      {entry.translationSource && (
+                        <small>{entry.translationSource}</small>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="card-footnote">
+              No hay capítulos nuevos confirmados.
+            </p>
+          )}
+          {entries.some(
+            (entry) =>
+              entry.status === "caught-up" &&
+              (!entry.translationGroupId ||
+                entry.translationLanguage.toLowerCase() !== "en"),
+          ) && (
+            <p className="card-footnote">
+              Hay obras Al día sin seguimiento automático.
+            </p>
+          )}
+        </section>
       </div>
+      <section
+        className="portal-card book-favorites"
+        aria-label="Favoritos de todos los tiempos"
+      >
+        <div className="card-heading">
+          <h2>Favoritos de todos los tiempos</h2>
+          <span>{favorites.length}</span>
+        </div>
+        {favorites.length ? (
+          <div className="book-favorite-covers">
+            {favorites.map((entry) => (
+              <button
+                key={entry.id}
+                className="cover-button book-favorite-cover"
+                aria-label={`Abrir favorito ${entry.title}`}
+                title={entry.title}
+                onClick={() => open(entry)}
+              >
+                <Cover entry={entry} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="card-footnote">
+            Marcá un manhwa como favorito para verlo acá.
+          </p>
+        )}
+      </section>
     </section>
   );
 }

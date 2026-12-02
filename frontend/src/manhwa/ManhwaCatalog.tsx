@@ -166,6 +166,52 @@ export function CatalogSearch({
   );
 }
 
+function MangaDexAvailability({
+  id,
+  language,
+  blocked,
+}: {
+  id: string;
+  language: string;
+  blocked: boolean;
+}) {
+  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(false);
+  return (
+    <div className="manhwa-dex-availability">
+      <button
+        type="button"
+        className="secondary"
+        disabled={blocked || loading}
+        onClick={async () => {
+          setLoading(true);
+          setStatus("");
+          try {
+            const chapter = await Manhwa.MangaDexAvailability(id, language);
+            setStatus(
+              chapter == null
+                ? `Sin capítulos numerados en MangaDex (${language}).`
+                : `MangaDex (${language}) · hasta el cap. ${chapter} registrado.`,
+            );
+          } catch (err) {
+            setStatus(errorMessage(err));
+          } finally {
+            setLoading(false);
+          }
+        }}
+      >
+        {loading
+          ? "Consultando MangaDex…"
+          : "Consultar disponibilidad en MangaDex"}
+      </button>
+      {status && <p role="status">{status}</p>}
+      <small>
+        Disponibilidad en MangaDex por idioma, independiente del grupo seguido.
+      </small>
+    </div>
+  );
+}
+
 export function CatalogSources({
   entry,
   busy,
@@ -228,6 +274,14 @@ export function CatalogSources({
             ))}
           </ol>
         </div>
+      )}
+      {panel === "tracking" && catalog.mangaDexId && (
+        <MangaDexAvailability
+          key={`${catalog.mangaDexId}:${entry.translationLanguage || "en"}`}
+          id={catalog.mangaDexId}
+          language={entry.translationLanguage || "en"}
+          blocked={localOnly || busy}
+        />
       )}
       <div className="manhwa-source-columns">
         {panel === "official" && (

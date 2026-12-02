@@ -63,6 +63,11 @@ type ReleaseCheck struct {
 	CheckedAt string `json:"checkedAt"`
 }
 
+type RatingBucket struct {
+	Rating int `json:"rating"`
+	Count  int `json:"count"`
+}
+
 func ProviderURL(value string) string {
 	u, err := url.Parse(value)
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || !strings.EqualFold(u.Hostname(), "www.mangaupdates.com") {

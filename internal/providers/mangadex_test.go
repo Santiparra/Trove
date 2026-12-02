@@ -11,6 +11,22 @@ import (
 	"github.com/Santiparra/Trove/internal/manhwa"
 )
 
+func TestDexAvailabilityUsesSelectedLanguageAndIgnoresUnnumberedChapters(t *testing.T) {
+	id := "df83c30d-7214-4a1b-94ec-f3c002c672a1"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/manga/"+id+"/aggregate" || r.URL.Query().Get("translatedLanguage[]") != "es" {
+			t.Errorf("unexpected availability request: %s", r.URL)
+		}
+		_, _ = w.Write([]byte(`{"result":"ok","volumes":{"1":{"chapters":{"19.5":{"chapter":"19.5","count":1},"none":{"chapter":"none","count":1},"999":{"chapter":"999","count":0}}},"2":{"chapters":{"20":{"chapter":"20","count":2}}}}}`))
+	}))
+	defer server.Close()
+	p := NewManhwaCascade(nil, &MangaDex{http: server.Client(), endpoint: server.URL, health: newMonitor("mangadex", "MangaDex", true)})
+	latest, err := p.DexAvailability(context.Background(), id, "ES")
+	if err != nil || latest == nil || *latest != 20 {
+		t.Fatalf("unexpected availability: %v, %v", latest, err)
+	}
+}
+
 func TestManhwaCascadeFallsBackAndRequiresCrossReferenceForSupplement(t *testing.T) {
 	primary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unavailable", http.StatusServiceUnavailable)

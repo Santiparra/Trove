@@ -4,6 +4,7 @@
 export {
     Candidate,
     Entry,
+    RatingBucket,
     ReleaseCheck,
     Snapshot,
     Source

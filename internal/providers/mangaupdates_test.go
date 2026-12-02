@@ -19,6 +19,10 @@ func TestMangaUpdatesDistinguishesOriginalAndGroupReleases(t *testing.T) {
 				t.Errorf("release not scoped to the series and group: %v", payload)
 			}
 			_, _ = w.Write([]byte(`{"results":[{"record":{"chapter":"99","groups":[{"group_id":777}],"release_date":"2025-01-01"}},{"record":{"chapter":"42.5","groups":[{"group_id":456}],"release_date":"2025-01-01"}},{"record":{"chapter":"500","groups":[{"group_id":456}],"release_date":"9999-01-01"}}]}`))
+		case "/series/123/groups":
+			_, _ = w.Write([]byte(`{"group_list":[{"group_id":444,"name":"Earlier group"},{"group_id":789,"name":"Publisher","official_publisher":true}]}`))
+		case "/series/123/ratingrainbow":
+			_, _ = w.Write([]byte(`{"average_rating":8.2,"rainbow":[{"rating":9,"count":3},{"rating":7,"count":2}]}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -32,5 +36,13 @@ func TestMangaUpdatesDistinguishesOriginalAndGroupReleases(t *testing.T) {
 	latest, err := m.Latest(context.Background(), "123", "456")
 	if err != nil || latest == nil || *latest != 42 {
 		t.Fatalf("unexpected group chapter: %v, %v", latest, err)
+	}
+	groups, err := m.Groups(context.Background(), "123")
+	if err != nil || len(groups) != 1 || groups[0].ID != "444" {
+		t.Fatalf("unexpected scanlation groups: %+v, %v", groups, err)
+	}
+	ratings, err := m.Ratings(context.Background(), "123")
+	if err != nil || len(ratings) != 2 || ratings[0].Rating != 7 || ratings[1].Count != 3 {
+		t.Fatalf("unexpected rating buckets: %+v, %v", ratings, err)
 	}
 }

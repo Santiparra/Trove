@@ -334,3 +334,40 @@ func (p *ManhwaCascade) Groups(ctx context.Context, id string) ([]manhwa.Source,
 func (p *ManhwaCascade) Latest(ctx context.Context, id, group string) (*int, error) {
 	return p.primary.Latest(ctx, id, group)
 }
+
+func (p *ManhwaCascade) Ratings(ctx context.Context, id string) ([]manhwa.RatingBucket, error) {
+	return p.primary.Ratings(ctx, id)
+}
+
+func (p *ManhwaCascade) DexAvailability(ctx context.Context, id, language string) (*int, error) {
+	if !manhwa.ValidDexID(id) || strings.TrimSpace(language) == "" || len(language) > 35 {
+		return nil, failure("request", "ficha o idioma de MangaDex inválido")
+	}
+	query := url.Values{"translatedLanguage[]": {strings.ToLower(strings.TrimSpace(language))}}
+	var data struct {
+		Result  string
+		Volumes map[string]struct {
+			Chapters map[string]struct {
+				Chapter string
+				Count   int
+			}
+		}
+	}
+	if err := p.secondary.get(ctx, "/manga/"+id+"/aggregate?"+query.Encode(), &data); err != nil {
+		return nil, err
+	}
+	if data.Result != "ok" {
+		return nil, failure("response", "MangaDex no devolvió una disponibilidad válida")
+	}
+	var latest *int
+	for _, volume := range data.Volumes {
+		for _, chapter := range volume.Chapters {
+			if chapter.Count > 0 {
+				if n := chapterNumber(chapter.Chapter, releaseChapter); n != nil && (latest == nil || *n > *latest) {
+					latest = n
+				}
+			}
+		}
+	}
+	return latest, nil
+}

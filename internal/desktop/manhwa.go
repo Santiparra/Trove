@@ -25,6 +25,38 @@ type ManhwaCatalog interface {
 	Groups(context.Context, string) ([]manhwa.Source, error)
 	Latest(context.Context, string, string) (*int, error)
 }
+
+type manhwaCatalogExtras interface {
+	Ratings(context.Context, string) ([]manhwa.RatingBucket, error)
+	DexAvailability(context.Context, string, string) (*int, error)
+}
+
+func (m *Manhwa) CatalogRatings(id string) ([]manhwa.RatingBucket, error) {
+	if m.network.LocalOnly() {
+		return nil, errors.New("Modo solo local activo")
+	}
+	extra, ok := m.catalog.(manhwaCatalogExtras)
+	if !ok {
+		return nil, errors.New("desglose no disponible")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+	defer cancel()
+	return extra.Ratings(ctx, id)
+}
+
+func (m *Manhwa) MangaDexAvailability(id, language string) (*int, error) {
+	if m.network.LocalOnly() {
+		return nil, errors.New("Modo solo local activo")
+	}
+	extra, ok := m.catalog.(manhwaCatalogExtras)
+	if !ok {
+		return nil, errors.New("MangaDex no disponible")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+	defer cancel()
+	return extra.DexAvailability(ctx, id, language)
+}
+
 type manhwaSecondary interface {
 	Supplement(context.Context, *manhwa.Snapshot, *manhwa.Snapshot) error
 	RecoverDetail(context.Context, manhwa.Snapshot) (manhwa.Snapshot, error)

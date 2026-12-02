@@ -158,6 +158,31 @@ export class Entry {
     }
 }
 
+export class RatingBucket {
+    "rating": number;
+    "count": number;
+
+    /** Creates a new RatingBucket instance. */
+    constructor($$source: Partial<RatingBucket> = {}) {
+        if (!("rating" in $$source)) {
+            this["rating"] = 0;
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RatingBucket instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RatingBucket {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RatingBucket($$parsedSource as Partial<RatingBucket>);
+    }
+}
+
 export class ReleaseCheck {
     "chapter": number | null;
     "checkedAt": string;
