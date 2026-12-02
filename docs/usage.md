@@ -57,6 +57,13 @@ A missing preferred publication means that no matching language/format could be 
 
 Disambiguation checks RanobeDB series → main book → single complete release, then Hardcover ISBN/language/format and structured book category. Explicit manga annotations and incompatible categories are rejected. Community genre tags such as "Manga" or "Comics" are not authoritative: a real light novel may have them. Hardcover is never searched by approximate title to fill novel metadata.
 
+## Manhwa library
+
+- Add a work manually or open a MangaUpdates or MangaDex result and confirm that you want to add or link it. **Resumen**, **Notas**, and the source tabs separate personal information from optional catalog details.
+- Edit the last chapter you read directly; it saves when you leave the field. The `−1` and `+1` controls adjust it by one. Reading status and publication status are independent. Marking a work as **Completado** sets progress to the original chapter count only when publication is complete and the count is known.
+- In **Seguimiento**, record where you read, set your translation language and source, and optionally select a verified English-language group. Opening Manhwa checks eligible **Al día** entries that have not been checked successfully in the past six hours, unless local-only mode is active. A `!` marks a newer recorded chapter from the followed group; reaching it clears the alert. Trove does not change progress or reading status on its own.
+- **¿Qué leo ahora?** lists local **Por leer** works. Sort by column or combine genre, tag, publication status, original length, and ownership filters. Translation progress is shown separately from the original chapter count. The portal shows reading shelves, chapter alerts, and favorite covers.
+
 ## Provider health
 
 ### Local-only mode
@@ -173,4 +180,4 @@ If a damaged database prevents startup, open a new data root and restore there w
 
 Supported formats, limits, and relationships are documented in the [backup format](backup-format.md).
 
-The current SQLite schema and logical backup format are both version 8. Backups preserve earlier reading cycles, novel reread journeys, ratings, personal classification, and catalog snapshots. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; a novel metadata request started before restoration cannot write over the recovered snapshot afterwards.
+The current SQLite schema and logical backup format are both version 9. Backups preserve earlier reading cycles, novel reread journeys, Manhwa progress and manually attached covers, ratings, personal classification, and catalog snapshots. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; a novel or Manhwa metadata request started before restoration cannot write over the recovered snapshot afterwards.

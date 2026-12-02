@@ -4,11 +4,13 @@ A local multimedia library and personal activity journal for **Windows x64**. Yo
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release: Layouts v2**, with redesigned reading portals, profiles, and lists, plus rereading history, ratings, and local classification filters. See the [release notes](docs/releases/layouts-v2.md) for changes since v0.1.10.
+**This release: Manhwa.** Track chapters, follow translation updates, and pick your next read from your own backlog. See the [release notes](docs/releases/manhwa-library.md) for changes since v0.1.13.
 
 Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. The application currently uses a Spanish interface. Public documentation is maintained in English, with a short Spanish guide reviewed when preparing PRs to `main`.
 
 ## Available features
+
+- **Manhwa:** an independent library with chapter tracking, personal ratings and notes, optional MangaUpdates and MangaDex metadata, and a separate **Al día** status. The portal highlights new chapters from verified followed groups, while **¿Qué leo ahora?** helps you compare and filter your local backlog.
 
 - **Books:** unified search across the local library and Hardcover, with Open Library providing complementary metadata for a safely identified edition.
 - A shared local/catalog detail page with covers, descriptions, edition selection, and author/series navigation.
@@ -29,7 +31,7 @@ Trove is a personal project, publicly available for anyone who finds it useful o
 
 Hardcover requires a catalog access key; RanobeDB and Open Library do not. Light Novels can use RanobeDB without configuring Hardcover, with reduced complementary metadata. Manual entry creation and personal library management work without a key or connection. See the [user guide](docs/usage.md).
 
-Other media sections are under construction. External-service imports and ratings are not implemented. Lists, searches, series, and operations are scoped to the selected medium.
+Other media sections are under construction. Importing from external services is not implemented. Lists, searches, series, and operations are scoped to the selected medium.
 
 ## Download and run
 
@@ -85,7 +87,7 @@ English documentation is the day-to-day source of truth. Update the short [Spani
 
 ## Acknowledgments
 
-Thank you to the teams and communities behind [Hardcover](https://hardcover.app/), [RanobeDB](https://ranobedb.org/), and [Open Library](https://openlibrary.org/) for building and maintaining the catalogs Trove can draw from. If you find their work useful and can support it, visit their sites to learn how to contribute or help sustain their projects.
+Thank you to the teams and communities behind [Hardcover](https://hardcover.app/), [RanobeDB](https://ranobedb.org/), [Open Library](https://openlibrary.org/), [MangaUpdates](https://www.mangaupdates.com/), and [MangaDex](https://mangadex.org/) for building and maintaining the catalogs Trove can draw from. If you find their work useful and can support it, visit their sites to learn how to contribute or help sustain their projects.
 
 ## License
 

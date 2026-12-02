@@ -4,7 +4,8 @@
 
 | Release | User-facing changes |
 | --- | --- |
-| Next release; version assigned by Actions | [Layouts v2: a clearer view of your reading](layouts-v2.md) |
+| Next release; version assigned by Actions | [Manhwa comes to Trove](manhwa-library.md) |
+| [v0.1.13](https://github.com/Santiparra/Trove/releases/tag/v0.1.13) | [Layouts v2: a clearer view of your reading](layouts-v2.md) |
 | [v0.1.10](https://github.com/Santiparra/Trove/releases/tag/v0.1.10) | [Light novels, enriched and organized](novel-tracking-and-ranobedb.md) |
 | [v0.1.7](https://github.com/Santiparra/Trove/releases/tag/v0.1.7) | [Books catalog and Light Novels library](catalogo-libros-y-novelas.md) — original published notes in Spanish |
 | [v0.1.4](https://github.com/Santiparra/Trove/releases/tag/v0.1.4) | Earlier release; original notes remain on GitHub |
