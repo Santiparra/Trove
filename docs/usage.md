@@ -17,9 +17,15 @@ Light Novels displays one entry per novel, with its volumes inside the detail pa
 - Light Novels uses **Añadir novela**, with unified local/catalog search, publication selection, and volume editing available from its detail page.
 - Deletion requires confirmation and removes the entry's associated data, not other entries in its series.
 
+## Settings
+
+Open **Ajustes** in the sidebar to manage **Respaldos**, **Claves**, **Salud de proveedores**, and **Importadores**. The backup, key, and provider indicators in the header take you directly to their respective sections.
+
+In **Ajustes → Metadatos**, choose **Libros**, **Novelas ligeras**, **Manhwa**, or any combination, then select **Refrescar todo**. Trove refreshes linked entries in the background, including each linked Light Novel series and its already-linked volumes. You can leave the screen and return to see progress and results. **Cancelar pendientes** lets the current entry finish before stopping. Failed refreshes leave saved metadata in place; provider pauses can skip entries, and local-only mode prevents starting a batch.
+
 ## Optional Books catalog
 
-1. Configure a Hardcover catalog key from **Claves**, next to the backup indicator. Saving it does not query or synchronize your personal provider library.
+1. Configure a Hardcover catalog key in **Ajustes → Claves** or open the section from the header indicator. Saving it does not query or synchronize your personal provider library.
    **Obtener clave en Hardcover** opens the official key page in your browser. The indicator is yellow when setup is missing and neutral while its state is unknown. A saved key is not a guarantee that access has been validated.
 2. Use the main search by title, author, series, or ISBN. Selecting a result opens the shared detail page with cover, information, and management actions. Opening a work prefers a linked local edition; otherwise, the most informative edition among the provider's returned results is selected. A specific ISBN respects that edition.
 3. Use **Elegir otra edición** or **Cambiar edición vinculada** within the detail page to view up to 20 editions and search for another by ISBN. Searching and reviewing do not create library entries.

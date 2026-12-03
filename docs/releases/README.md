@@ -4,7 +4,8 @@
 
 | Release | User-facing changes |
 | --- | --- |
-| Next release; version assigned by Actions | [Import your StoryGraph library](storygraph-import.md) |
+| Next release; version assigned by Actions | [Settings and bulk metadata refresh](settings-and-metadata-refresh.md) |
+| [v0.1.19](https://github.com/Santiparra/Trove/releases/tag/v0.1.19) | [Import your StoryGraph library](storygraph-import.md) |
 | [v0.1.16](https://github.com/Santiparra/Trove/releases/tag/v0.1.16) | [Manhwa comes to Trove](manhwa-library.md) |
 | [v0.1.13](https://github.com/Santiparra/Trove/releases/tag/v0.1.13) | [Layouts v2: a clearer view of your reading](layouts-v2.md) |
 | [v0.1.10](https://github.com/Santiparra/Trove/releases/tag/v0.1.10) | [Light novels, enriched and organized](novel-tracking-and-ranobedb.md) |

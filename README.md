@@ -4,12 +4,13 @@ A local multimedia library and personal activity journal for **Windows x64**. Yo
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release: StoryGraph import.** Review a StoryGraph CSV, match its entries, and apply changes to Books or Light Novels. See the [release notes](docs/releases/storygraph-import.md) for changes since v0.1.16.
+**This release: Settings and bulk metadata refresh.** Manage backups, provider access, and importers in one place, and refresh catalog metadata by medium. See the [release notes](docs/releases/settings-and-metadata-refresh.md) for changes since v0.1.19.
 
 Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. The application currently uses a Spanish interface. Public documentation is maintained in English, with a short Spanish guide reviewed when preparing PRs to `main`.
 
 ## Available features
 
+- **Settings:** manage backups, provider keys and health, and importers. Refresh linked Books, Light Novels, and Manhwa in the background from one screen.
 - **StoryGraph import:** assign rows to Books, Light Novels, or both; review catalog matches and inspect the impact before applying changes. Unresolved rows can stay in the saved review while you import the resolved ones.
 - **Manhwa:** an independent library with chapter tracking, personal ratings and notes, optional MangaUpdates and MangaDex metadata, and a separate **Al día** status. The portal highlights new chapters from verified followed groups, while **¿Qué leo ahora?** helps you compare and filter your local backlog.
 
