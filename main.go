@@ -92,6 +92,7 @@ func main() {
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
 	app.RegisterService(application.NewService(manhwaDesktop))
+	app.RegisterService(application.NewService(desktop.NewLanguage(cfg.DataDir)))
 	story := desktop.NewStoryGraph(store, library, func() (string, error) {
 		return app.Dialog.OpenFile().SetTitle("Seleccionar exportación de StoryGraph").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("CSV de StoryGraph", "*.csv").PromptForSingleSelection()
 	})

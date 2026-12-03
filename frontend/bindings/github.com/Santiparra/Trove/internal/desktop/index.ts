@@ -3,6 +3,7 @@
 
 import * as Backups from "./backups.js";
 import * as Catalog from "./catalog.js";
+import * as Language from "./language.js";
 import * as Library from "./library.js";
 import * as Manhwa from "./manhwa.js";
 import * as MetadataRefresh from "./metadatarefresh.js";
@@ -11,6 +12,7 @@ import * as StoryGraph from "./storygraph.js";
 export {
     Backups,
     Catalog,
+    Language,
     Library,
     Manhwa,
     MetadataRefresh,

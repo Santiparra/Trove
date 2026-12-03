@@ -1,12 +1,14 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import "./settings.css";
+import { useLanguage } from "../i18n/LanguageProvider";
 
 const sections = [
-  ["backups", "Respaldos"],
-  ["keys", "Claves"],
-  ["providers", "Salud de proveedores"],
-  ["importers", "Importadores"],
-  ["metadata", "Metadatos"],
+  ["backups", "settings.backups"],
+  ["keys", "settings.keys"],
+  ["providers", "settings.providers"],
+  ["importers", "settings.importers"],
+  ["metadata", "settings.metadata"],
+  ["language", "language.title"],
 ] as const;
 
 export type SettingsSection = (typeof sections)[number][0];
@@ -22,12 +24,14 @@ export default function SettingsPage({
   disabled: boolean;
   children: ReactNode;
 }) {
+  const { t } = useLanguage();
+  const sectionLabel = sections.find(([id]) => id === section)?.[1];
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => content.current?.focus(), [section]);
   return (
     <section className="settings-page" aria-labelledby="settings-title">
-      <h1 id="settings-title">Ajustes</h1>
-      <nav className="settings-nav" aria-label="Secciones de Ajustes">
+      <h1 id="settings-title">{t("settings.title")}</h1>
+      <nav className="settings-nav" aria-label={t("settings.sections")}>
         {sections.map(([id, title]) => (
           <button
             key={id}
@@ -37,7 +41,7 @@ export default function SettingsPage({
             aria-current={section === id ? "page" : undefined}
             onClick={() => onSelect(id)}
           >
-            {title}
+            {t(title)}
           </button>
         ))}
       </nav>
@@ -45,7 +49,7 @@ export default function SettingsPage({
         ref={content}
         tabIndex={-1}
         role="region"
-        aria-label={sections.find(([id]) => section === id)?.[1]}
+        aria-label={sectionLabel && t(sectionLabel)}
       >
         {children}
       </div>

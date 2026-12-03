@@ -36,6 +36,18 @@ vi.mock(
   () => novelAPI,
 );
 import * as BackupService from "../bindings/github.com/Santiparra/Trove/internal/desktop/backups";
+import {
+  Current as currentLanguage,
+  Set as setLanguage,
+} from "../bindings/github.com/Santiparra/Trove/internal/desktop/language";
+
+vi.mock(
+  "../bindings/github.com/Santiparra/Trove/internal/desktop/language",
+  () => ({
+    Current: vi.fn().mockResolvedValue("es"),
+    Set: vi.fn().mockResolvedValue(undefined),
+  }),
+);
 const catalog = vi.hoisted(() => ({
   State: vi.fn(),
   ProviderHealth: vi.fn(),
@@ -144,6 +156,8 @@ function overview(withBook = false) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(currentLanguage).mockResolvedValue("es");
+  vi.mocked(setLanguage).mockResolvedValue(undefined);
   novelAPI.List.mockResolvedValue([]);
   novelAPI.Dashboard.mockImplementation(async () => {
     const items = await novelAPI.List("", "");
@@ -567,7 +581,7 @@ describe("Catálogo de Libros", () => {
     expect(screen.queryByLabelText("Clave de catálogo")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Claves ·/ }));
     expect(
-      screen.getByRole("heading", { name: "Ajustes", level: 1 }),
+      await screen.findByRole("heading", { name: "Ajustes", level: 1 }),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Claves", current: "page" }),
@@ -584,6 +598,22 @@ describe("Catálogo de Libros", () => {
     expect(catalog.SaveKey).toHaveBeenCalledWith("synthetic-key");
     expect(screen.getByRole("button", { name: "Claves · 1" })).toBeTruthy();
   });
+  it("changes Settings immediately and reads the saved language when reopened", async () => {
+    vi.mocked(currentLanguage).mockResolvedValueOnce("en");
+    const view = render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Language" }));
+    const selector = screen.getByRole("combobox", { name: "Language" });
+    await waitFor(() => expect(selector).toHaveProperty("disabled", false));
+    fireEvent.change(selector, { target: { value: "es" } });
+    expect(await screen.findByRole("heading", { name: "Idioma" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Idioma" })).toBe(selector);
+    expect(setLanguage).toHaveBeenCalledWith("es");
+    expect(document.documentElement.lang).toBe("es");
+    view.unmount();
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Ajustes" })).toBeTruthy();
+  });
   it("lleva los indicadores a su sección y agrupa StoryGraph en Importadores", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Respaldo y restauración" });
@@ -591,7 +621,7 @@ describe("Catálogo de Libros", () => {
       screen.getByRole("button", { name: "Respaldo y restauración" }),
     );
     expect(
-      screen.getByRole("button", { name: "Respaldos", current: "page" }),
+      await screen.findByRole("button", { name: "Respaldos", current: "page" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "Respaldo y restauración" }),

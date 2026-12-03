@@ -45,6 +45,8 @@ import NovelWorkspace from "./novels/NovelWorkspace";
 import ManhwaWorkspace from "./manhwa/ManhwaWorkspace";
 import StoryGraphReview from "./storygraph/StoryGraphReview";
 import SettingsPage, { type SettingsSection } from "./settings/SettingsPage";
+import LanguagePanel from "./settings/LanguagePanel";
+import { LanguageProvider, useLanguage } from "./i18n/LanguageProvider";
 import MetadataRefreshPanel from "./settings/MetadataRefreshPanel";
 import EditionPicker from "./catalog/EditionPicker";
 
@@ -67,6 +69,15 @@ type View =
   | "catalog";
 
 export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
+  );
+}
+
+function AppContent() {
+  const { t } = useLanguage();
   const [section, setSection] = useState("books");
   const reader = readingSection(section);
   const currentMedium = reader?.medium || "books";
@@ -541,7 +552,7 @@ export default function App() {
   }
   const activeLabel =
     section === "settings"
-      ? "Ajustes"
+      ? t("settings.title")
       : media.find((item) => item.key === section)?.label;
   const title =
     view === "series"
@@ -585,7 +596,7 @@ export default function App() {
           disabled={busy || !!deleteTarget}
           onClick={() => navigate("settings")}
         >
-          <Icon name="settings" /> Ajustes
+          <Icon name="settings" /> {t("settings.title")}
         </button>
         <div className="sidebar-bottom">
           <span className="connection-dot" />
@@ -716,6 +727,7 @@ export default function App() {
             {settingsSection === "metadata" && (
               <MetadataRefreshPanel localOnly={localOnly} />
             )}
+            {settingsSection === "language" && <LanguagePanel />}
           </SettingsPage>
         ) : section === "manhwa" ? (
           <ManhwaWorkspace
