@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
 import { Browser } from "@wailsio/runtime";
 import * as Catalog from "../../bindings/github.com/Santiparra/Trove/internal/desktop/catalog";
@@ -13,13 +14,16 @@ export function CatalogKeyIndicator({
   disabled: boolean;
   onOpen: () => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   return (
     <button
       className={`profile-tag ${state ? (state.configured ? "keys-configured" : "keys-pending") : "keys-unknown"}`}
       disabled={disabled}
       onClick={onOpen}
     >
-      Claves · {state?.configured ? "1" : "0"}
+      {translate("ui.catalog.catalogcontrol.keys")}{" "}
+      {state?.configured ? "1" : "0"}
     </button>
   );
 }
@@ -35,6 +39,8 @@ export default function CatalogControl({
   onState: (state: CatalogState) => void;
   onBusy: (value: boolean) => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -55,15 +61,19 @@ export default function CatalogControl({
   return (
     <section
       className="settings-card settings-keys"
-      aria-label="Claves de proveedores"
+      aria-label={translate("ui.catalog.catalogcontrol.provider-keys")}
     >
-      <h2>Claves de proveedores</h2>
+      <h2>{translate("ui.catalog.catalogcontrol.provider-keys")}</h2>
       <strong>
-        Hardcover · {state?.configured ? "Configurado" : "Sin clave"}
+        Hardcover ·{" "}
+        {state?.configured
+          ? translate("ui.catalog.catalogcontrol.configured")
+          : translate("ui.catalog.catalogcontrol.no-key")}
       </strong>
       <p className="management-hint">
-        La clave permite consultar el catálogo de Hardcover desde Trove. Se
-        obtiene en tu cuenta de Hardcover; no necesitás una cuenta de Trove.
+        {translate(
+          "ui.catalog.catalogcontrol.a-key-lets-trove-search-the-hardcover",
+        )}
       </p>
       <button
         className="text-action key-help-link"
@@ -72,15 +82,17 @@ export default function CatalogControl({
           setError("");
           void Browser.OpenURL("https://hardcover.app/account/api").catch(() =>
             setError(
-              "No se pudo abrir Hardcover. Entrá a hardcover.app/account/api desde tu navegador.",
+              translate(
+                "ui.catalog.catalogcontrol.could-not-open-hardcover-visit-hardcover-app",
+              ),
             ),
           );
         }}
       >
-        Obtener clave en Hardcover ↗
+        {translate("ui.catalog.catalogcontrol.get-a-hardcover-key")}
       </button>
       <label>
-        Clave de catálogo
+        {translate("ui.catalog.catalogcontrol.catalog-key")}
         <input
           type="password"
           autoComplete="off"
@@ -90,7 +102,9 @@ export default function CatalogControl({
         />
       </label>
       <p className="management-hint">
-        Protegida con Windows en este perfil. El acceso se comprueba al buscar.
+        {translate(
+          "ui.catalog.catalogcontrol.protected-by-windows-in-this-profile-access",
+        )}
       </p>
       <div className="catalog-actions">
         <button
@@ -98,18 +112,20 @@ export default function CatalogControl({
           disabled={busy || disabled || !key.trim()}
           onClick={() => void save(false)}
         >
-          Guardar clave
+          {translate("ui.catalog.catalogcontrol.save-key")}
         </button>
         <button
           className="quiet"
           disabled={busy || disabled || !state?.configured}
           onClick={() => void save(true)}
         >
-          Quitar clave
+          {translate("ui.catalog.catalogcontrol.remove-key")}
         </button>
       </div>
-      <p>Open Library · Sin clave</p>
-      <p>RanobeDB · Sin clave</p>
+      <p>
+        {translate("ui.catalog.catalogcontrol.open-library-no-key-required")}
+      </p>
+      <p>{translate("ui.catalog.catalogcontrol.ranobedb-no-key-required")}</p>
       {error && <p role="alert">{error}</p>}
     </section>
   );

@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState } from "react";
 import * as Catalog from "../../bindings/github.com/Santiparra/Trove/internal/desktop/catalog";
 import type {
@@ -24,6 +25,8 @@ export default function EditionPicker({
   onWork: (work: Work) => void;
   onClose: () => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   const [editions, setEditions] = useState<Edition[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -52,11 +55,14 @@ export default function EditionPicker({
     };
   }, [workID, localOnly]);
   return (
-    <section className="edition-picker" aria-label="Ediciones">
+    <section
+      className="edition-picker"
+      aria-label={translate("ui.catalog.editionpicker.editions")}
+    >
       <div className="card-heading">
-        <h2>Ediciones</h2>
+        <h2>{translate("ui.catalog.editionpicker.editions")}</h2>
         <button className="text-action" disabled={disabled} onClick={onClose}>
-          Cerrar ediciones
+          {translate("ui.catalog.editionpicker.close-editions")}
         </button>
       </div>
       <BookSearch
@@ -71,7 +77,11 @@ export default function EditionPicker({
         onWork={onWork}
         catalogOnly
       />
-      {loading && <p role="status">Cargando ediciones…</p>}
+      {loading && (
+        <p role="status">
+          {translate("ui.catalog.editionpicker.loading-editions")}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       <div className="edition-grid">
         {editions.map((edition) => (
@@ -83,12 +93,19 @@ export default function EditionPicker({
           >
             <strong>{edition.title}</strong>
             <span>
-              {edition.language || "Idioma no informado"} ·{" "}
-              {edition.format || "Formato no informado"}
+              {edition.language ||
+                translate("ui.catalog.editionpicker.language-unavailable")}{" "}
+              ·{" "}
+              {edition.format ||
+                translate("ui.catalog.editionpicker.format-unavailable")}
             </span>
             <span>
-              {edition.publisher || "Editorial no informada"} ·{" "}
-              {edition.pages ?? "?"} páginas
+              {edition.publisher ||
+                translate(
+                  "ui.catalog.editionpicker.publisher-unavailable",
+                )}{" "}
+              · {edition.pages ?? "?"}{" "}
+              {translate("ui.catalog.editionpicker.pages")}
             </span>
           </button>
         ))}

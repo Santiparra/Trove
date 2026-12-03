@@ -601,12 +601,19 @@ describe("Catálogo de Libros", () => {
   it("changes Settings immediately and reads the saved language when reopened", async () => {
     vi.mocked(currentLanguage).mockResolvedValueOnce("en");
     const view = render(<App />);
+    expect(screen.getByRole("button", { name: "Light Novels" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(
+      screen.getByRole("heading", { name: "Backup and restore" }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Language" }));
     const selector = screen.getByRole("combobox", { name: "Language" });
     await waitFor(() => expect(selector).toHaveProperty("disabled", false));
     fireEvent.change(selector, { target: { value: "es" } });
     expect(await screen.findByRole("heading", { name: "Idioma" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Novelas ligeras" }),
+    ).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Idioma" })).toBe(selector);
     expect(setLanguage).toHaveBeenCalledWith("es");
     expect(document.documentElement.lang).toBe("es");
@@ -746,7 +753,9 @@ describe("Novelas ligeras locales", () => {
     );
     novelAPI.List.mockResolvedValue([novel]);
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Novelas ligeras" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Novelas ligeras" }),
+    );
     await screen.findByRole("button", {
       name: "Abrir novela Novela sintética",
     });

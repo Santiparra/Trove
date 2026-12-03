@@ -1,3 +1,4 @@
+import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState, type FormEvent } from "react";
 import type {
   Volume,
@@ -27,6 +28,8 @@ export default function VolumeEditor({
   onCancel: () => void;
   onDirty: (value: boolean) => void;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   const [input, setInput] = useState<VolumeInput>({
     id: volume?.id || "",
     label: volume?.label || "",
@@ -51,21 +54,24 @@ export default function VolumeEditor({
     onSave(input);
   }
   return (
-    <section className="editor-page" aria-label="Editor de volumen">
+    <section
+      className="editor-page"
+      aria-label={translate("ui.novels.volumeeditor.volume-editor")}
+    >
       <button className="back-link" onClick={onCancel} disabled={busy}>
-        Volver a la novela
+        {translate("ui.novels.volumeeditor.back-to-novel")}
       </button>
       <div className="page-heading">
         <h1>
           {volume
             ? `Editar volumen ${volume.label || volume.catalog?.label || printedLabel(volume.catalog?.title || volume.title, volume.catalog?.originalTitle || "") || volume.number}`
-            : "Registrar volumen"}
+            : translate("ui.novels.volumeeditor.record-volume")}
         </h1>
       </div>
       <form className="form-card novel-form" onSubmit={submit}>
         <div className="novel-form-grid">
           <label>
-            Posición de lectura
+            {translate("ui.novels.volumeeditor.reading-position")}
             <input
               type="number"
               min={1}
@@ -80,26 +86,28 @@ export default function VolumeEditor({
             />
           </label>
           <label>
-            Etiqueta del volumen
+            {translate("ui.novels.volumeeditor.volume-label")}
             <input
-              aria-label="Etiqueta del volumen"
-              placeholder="Por ejemplo 6.5 o Parte 2 · 1"
+              aria-label={translate("ui.novels.volumeeditor.volume-label")}
+              placeholder={translate(
+                "ui.novels.volumeeditor.for-example-6-5-or-part-2",
+              )}
               value={input.label || ""}
               disabled={busy}
               onChange={(event) => change({ label: event.target.value })}
             />
           </label>
           <label>
-            Título del volumen
+            {translate("ui.novels.volumeeditor.volume-title")}
             <input
-              placeholder="Opcional"
+              placeholder={translate("ui.novels.volumeeditor.optional")}
               value={input.title}
               disabled={busy}
               onChange={(event) => change({ title: event.target.value })}
             />
           </label>
           <label>
-            Idioma
+            {translate("ui.novels.volumeeditor.language")}
             <input
               value={input.language}
               disabled={busy}
@@ -107,7 +115,7 @@ export default function VolumeEditor({
             />
           </label>
           <label>
-            Formato
+            {translate("ui.novels.volumeeditor.format")}
             <select
               value={input.format}
               disabled={busy}
@@ -115,13 +123,13 @@ export default function VolumeEditor({
             >
               {info.formats.map((option) => (
                 <option value={option.value} key={option.value}>
-                  {option.label}
+                  {choiceLabel(language, "format", option.value, option.label)}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            ISBN / identificador
+            {translate("ui.novels.volumeeditor.isbn-identifier")}
             <input
               value={input.identifier}
               disabled={busy}
@@ -129,7 +137,7 @@ export default function VolumeEditor({
             />
           </label>
           <label>
-            Inicio del volumen
+            {translate("ui.novels.volumeeditor.volume-start-date")}
             <input
               type="date"
               value={input.startedOn}
@@ -138,7 +146,7 @@ export default function VolumeEditor({
             />
           </label>
           <label>
-            Finalización del volumen
+            {translate("ui.novels.volumeeditor.volume-finish-date")}
             <input
               type="date"
               value={input.finishedOn}
@@ -153,7 +161,7 @@ export default function VolumeEditor({
               disabled={busy}
               onChange={(event) => change({ owned: event.target.checked })}
             />{" "}
-            En propiedad
+            {translate("ui.novels.volumeeditor.owned")}
           </label>
           <label className="novel-checkbox">
             <input
@@ -162,11 +170,11 @@ export default function VolumeEditor({
               disabled={busy}
               onChange={(event) => change({ favorite: event.target.checked })}
             />{" "}
-            Volumen favorito
+            {translate("ui.novels.volumeeditor.favorite-volume")}
           </label>
         </div>
         <label>
-          Sinopsis del volumen
+          {translate("ui.novels.volumeeditor.volume-synopsis")}
           <textarea
             rows={4}
             value={input.description}
@@ -175,7 +183,7 @@ export default function VolumeEditor({
           />
         </label>
         <label>
-          Notas del volumen
+          {translate("ui.novels.volumeeditor.volume-notes")}
           <textarea
             rows={4}
             value={input.notes}
@@ -190,7 +198,7 @@ export default function VolumeEditor({
         )}
         <div className="book-actions">
           <button className="primary" type="submit" disabled={busy}>
-            Guardar volumen
+            {translate("ui.novels.volumeeditor.save-volume")}
           </button>
           <button
             className="quiet"
@@ -198,7 +206,7 @@ export default function VolumeEditor({
             disabled={busy}
             onClick={onCancel}
           >
-            Cancelar
+            {translate("ui.novels.volumeeditor.cancel")}
           </button>
         </div>
       </form>

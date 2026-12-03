@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import type { Novel } from "../../bindings/github.com/Santiparra/Trove/internal/novels/models";
 import { novelColors, volumeLabel } from "./presentation";
 import { NovelCover } from "./NovelPortal";
@@ -15,6 +16,8 @@ export default function VolumeGallery({
   selected: number;
   onVolume: (number: number) => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   const numbers = [
     ...new Set([
       ...n.volumes.map((v) => v.number),
@@ -22,7 +25,10 @@ export default function VolumeGallery({
     ]),
   ].sort((a, b) => a - b);
   return (
-    <div className="volume-cover-gallery" aria-label="Volúmenes disponibles">
+    <div
+      className="volume-cover-gallery"
+      aria-label={translate("ui.novels.volumegallery.available-volumes")}
+    >
       {numbers.map((number) => {
         const v = n.volumes.find((v) => v.number === number);
         const ref = n.catalog?.books.find((b) => b.number === number);
@@ -41,7 +47,7 @@ export default function VolumeGallery({
             aria-current={number === selected ? "true" : undefined}
             disabled={busy}
             aria-label={`Abrir volumen ${label}`}
-            title={`${title} · ${v ? state : "No registrado"}`}
+            title={`${title} · ${v ? state : translate("ui.novels.volumegallery.not-recorded")}`}
             onClick={() => onVolume(number)}
           >
             <span className="volume-cover-image">
@@ -53,13 +59,19 @@ export default function VolumeGallery({
               <span
                 className={`volume-state-dot ${v ? "" : "unregistered"}`}
                 style={{ background: v ? novelColors[state] : undefined }}
-                aria-label={v ? `Estado: ${state}` : "No registrado"}
+                aria-label={
+                  v
+                    ? `Estado: ${state}`
+                    : translate("ui.novels.volumegallery.not-recorded")
+                }
               />
             </span>
             <span className="volume-cover-label">
               {label}
               {pending && (
-                <small className="volume-following-label">En seguimiento</small>
+                <small className="volume-following-label">
+                  {translate("ui.novels.volumegallery.tracked")}
+                </small>
               )}
             </span>
           </button>

@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState } from "react";
 import * as Backups from "../../bindings/github.com/Santiparra/Trove/internal/desktop/backups";
 import type { Status } from "../../bindings/github.com/Santiparra/Trove/internal/backup/models";
@@ -41,23 +42,26 @@ export default function BackupControl({
   disabled: boolean;
   onOpen: () => void;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   return (
     <button
       className={`backup-indicator backup-${unavailable ? "error" : state?.phase || "unconfigured"}`}
       disabled={disabled}
       onClick={onOpen}
-      aria-label="Respaldo y restauración"
+      aria-label={translate("ui.backup.backupcontrol.backup-and-restore")}
       title={
         unavailable
-          ? "No se pudo consultar el estado del respaldo"
-          : state?.lastError || phaseLabel(state?.phase || "unconfigured")
+          ? translate("ui.backup.backupcontrol.could-not-check-backup-status")
+          : state?.lastError ||
+            phaseLabel(state?.phase || "unconfigured", language)
       }
     >
       <Icon name="backup" size={15} />
       <span>
         {unavailable
-          ? "Respaldo no disponible"
-          : phaseLabel(state?.phase || "unconfigured")}
+          ? translate("ui.backup.backupcontrol.backup-unavailable")
+          : phaseLabel(state?.phase || "unconfigured", language)}
       </span>
     </button>
   );

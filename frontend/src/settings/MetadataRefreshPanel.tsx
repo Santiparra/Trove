@@ -1,27 +1,38 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Refresh from "../../bindings/github.com/Santiparra/Trove/internal/desktop/metadatarefresh";
 import type { MetadataRefreshStatus } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
 import { errorMessage } from "../books/presentation";
-
-const media = [
-  ["books", "Libros"],
-  ["light-novels", "Novelas ligeras"],
-  ["manhwa", "Manhwa"],
-] as const;
-const phases: Record<string, string> = {
-  running: "Refrescando metadatos…",
-  cancelling: "Terminando la obra actual…",
-  finished: "Refresco terminado.",
-  cancelled: "Refresco cancelado.",
-  interrupted: "Refresco interrumpido.",
-  failed: "No se pudo iniciar el refresco.",
-};
 
 export default function MetadataRefreshPanel({
   localOnly,
 }: {
   localOnly: boolean;
 }) {
+  const { t: translate } = useInterfaceLocale();
+  const media = [
+    ["books", translate("ui.settings.metadatarefreshpanel.books")],
+    [
+      "light-novels",
+      translate("ui.settings.metadatarefreshpanel.light-novels"),
+    ],
+    ["manhwa", "Manhwa"],
+  ] as const;
+  const phases: Record<string, string> = {
+    running: translate("ui.settings.metadatarefreshpanel.refreshing-metadata"),
+    cancelling: translate(
+      "ui.settings.metadatarefreshpanel.finishing-the-current-item",
+    ),
+    finished: translate("ui.settings.metadatarefreshpanel.refresh-complete"),
+    cancelled: translate("ui.settings.metadatarefreshpanel.refresh-canceled"),
+    interrupted: translate(
+      "ui.settings.metadatarefreshpanel.refresh-interrupted",
+    ),
+    failed: translate(
+      "ui.settings.metadatarefreshpanel.could-not-start-the-refresh",
+    ),
+  };
+
   const [selected, setSelected] = useState<string[]>([]);
   const [status, setStatus] = useState<MetadataRefreshStatus>();
   const [sending, setSending] = useState(false);
@@ -72,16 +83,19 @@ export default function MetadataRefreshPanel({
 
   return (
     <section className="settings-card" aria-labelledby="metadata-title">
-      <h2 id="metadata-title">Refrescar metadatos</h2>
+      <h2 id="metadata-title">
+        {translate("ui.settings.metadatarefreshpanel.refresh-metadata")}
+      </h2>
       <p>
-        Actualizá los datos de catálogo de tus obras vinculadas. En Novelas
-        ligeras se refrescan la serie y sus volúmenes vinculados.
+        {translate(
+          "ui.settings.metadatarefreshpanel.update-catalog-data-for-your-linked-entries",
+        )}
       </p>
       <fieldset
         className="settings-metadata-media"
         disabled={active || sending}
       >
-        <legend>Medios</legend>
+        <legend>{translate("ui.settings.metadatarefreshpanel.media")}</legend>
         {media.map(([id, label]) => (
           <label key={id}>
             <input
@@ -101,7 +115,11 @@ export default function MetadataRefreshPanel({
         ))}
       </fieldset>
       {localOnly && (
-        <p>Desactivá el modo solo local para iniciar el refresco.</p>
+        <p>
+          {translate(
+            "ui.settings.metadatarefreshpanel.turn-off-local-only-mode-to-start",
+          )}
+        </p>
       )}
       <div className="settings-nav">
         <button
@@ -112,7 +130,7 @@ export default function MetadataRefreshPanel({
           }
           onClick={() => void send(() => Refresh.Start(selected))}
         >
-          Refrescar todo
+          {translate("ui.settings.metadatarefreshpanel.refresh-all")}
         </button>
         {active && (
           <button
@@ -121,27 +139,45 @@ export default function MetadataRefreshPanel({
             disabled={sending || status.phase === "cancelling"}
             onClick={() => void send(Refresh.Cancel)}
           >
-            Cancelar pendientes
+            {translate("ui.settings.metadatarefreshpanel.cancel-pending-items")}
           </button>
         )}
       </div>
       {status && status.phase !== "idle" && (
         <div className="metadata-refresh-result" role="status">
           <strong>{phases[status.phase]}</strong>
-          {status.current && <p>En curso: {status.current}</p>}
+          {status.current && (
+            <p>
+              {translate("ui.settings.metadatarefreshpanel.in-progress")}{" "}
+              {status.current}
+            </p>
+          )}
           {status.total > 0 && (
             <progress
-              aria-label="Avance del refresco"
+              aria-label={translate(
+                "ui.settings.metadatarefreshpanel.refresh-progress",
+              )}
               value={status.total - status.pending}
               max={status.total}
             />
           )}
           <p>
-            {status.updated} actualizadas · {status.skipped} omitidas ·{" "}
-            {status.failed} fallidas · {status.pending} pendientes
+            {status.updated}{" "}
+            {translate("ui.settings.metadatarefreshpanel.updated")}{" "}
+            {status.skipped}{" "}
+            {translate("ui.settings.metadatarefreshpanel.skipped")}{" "}
+            {status.failed}{" "}
+            {translate("ui.settings.metadatarefreshpanel.failed")}{" "}
+            {status.pending}{" "}
+            {translate("ui.settings.metadatarefreshpanel.pending")}
           </p>
           {status.paused > 0 && (
-            <p>Omitidas por pausa del proveedor: {status.paused}.</p>
+            <p>
+              {translate(
+                "ui.settings.metadatarefreshpanel.skipped-because-the-provider-was-paused",
+              )}{" "}
+              {status.paused}.
+            </p>
           )}
           {status.detail && <p>{status.detail}</p>}
         </div>

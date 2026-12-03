@@ -1,3 +1,4 @@
+import { choiceLabel, useInterfaceLocale } from "./i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import type { BookOrder } from "./books/listOrder";
 import ClassificationFilters, {
@@ -50,15 +51,6 @@ import { LanguageProvider, useLanguage } from "./i18n/LanguageProvider";
 import MetadataRefreshPanel from "./settings/MetadataRefreshPanel";
 import EditionPicker from "./catalog/EditionPicker";
 
-const media: { key: string; label: string; icon: IconName }[] = [
-  { key: "books", label: "Libros", icon: "books" },
-  { key: "novels", label: "Novelas ligeras", icon: "novels" },
-  { key: "anime", label: "Anime", icon: "anime" },
-  { key: "manga", label: "Manga", icon: "manga" },
-  { key: "manhwa", label: "Manhwa", icon: "manhwa" },
-  { key: "tv", label: "Series de TV", icon: "tv" },
-  { key: "movies", label: "Películas", icon: "movies" },
-];
 type View =
   | "portal"
   | "list"
@@ -77,11 +69,22 @@ export default function App() {
 }
 
 function AppContent() {
+  const { t: translate, language } = useInterfaceLocale();
+  const media: { key: string; label: string; icon: IconName }[] = [
+    { key: "books", label: translate("ui.app.books"), icon: "books" },
+    { key: "novels", label: translate("ui.app.light-novels"), icon: "novels" },
+    { key: "anime", label: "Anime", icon: "anime" },
+    { key: "manga", label: "Manga", icon: "manga" },
+    { key: "manhwa", label: "Manhwa", icon: "manhwa" },
+    { key: "tv", label: translate("ui.app.tv-shows"), icon: "tv" },
+    { key: "movies", label: translate("ui.app.movies"), icon: "movies" },
+  ];
+
   const { t } = useLanguage();
   const [section, setSection] = useState("books");
   const reader = readingSection(section);
   const currentMedium = reader?.medium || "books";
-  const labels = readingLabels(currentMedium);
+  const labels = readingLabels(currentMedium, language);
   const [view, setView] = useState<View>("portal");
   const [catalogTarget, setCatalogTarget] = useState<Book | null>(null);
   const [catalogPreview, setCatalogPreview] = useState<CatalogPreview | null>(
@@ -264,7 +267,7 @@ function AppContent() {
 
   const canLeave = () =>
     !dirty ||
-    window.confirm("Tenés cambios sin guardar. ¿Querés descartarlos?");
+    window.confirm(translate("ui.app.you-have-unsaved-changes-discard-them"));
   function clearMessages() {
     setActionError("");
     setNotice("");
@@ -309,7 +312,7 @@ function AppContent() {
     setView("portal");
     setReturnTo("portal");
     setActionError("");
-    setNotice("Biblioteca restaurada desde el respaldo.");
+    setNotice(translate("ui.app.library-restored-from-backup"));
     setRevision((value) => value + 1);
   }
   function openList(value: string) {
@@ -434,7 +437,9 @@ function AppContent() {
       setDirty(false);
       setView("detail");
       setRevision((value) => value + 1);
-      setNotice(`${labels.itemName} guardado en la biblioteca local.`);
+      setNotice(
+        translate("ui.app.saved-to-the-local-library", labels.itemName),
+      );
     } catch (error) {
       setActionError(errorMessage(error));
     } finally {
@@ -453,7 +458,7 @@ function AppContent() {
       );
       if (selected?.id === result.id) setSelected(result);
       setRevision((current) => current + 1);
-      setNotice("Estado de lectura actualizado.");
+      setNotice(translate("ui.app.reading-status-updated"));
     } catch (error) {
       setActionError(errorMessage(error));
     } finally {
@@ -543,7 +548,7 @@ function AppContent() {
       }
       setDeleteTarget(null);
       setRevision((value) => value + 1);
-      setNotice(`${labels.itemName} eliminado de esta biblioteca.`);
+      setNotice(translate("ui.app.deleted-from-this-library", labels.itemName));
     } catch (error) {
       setActionError(errorMessage(error));
     } finally {
@@ -556,13 +561,13 @@ function AppContent() {
       : media.find((item) => item.key === section)?.label;
   const title =
     view === "series"
-      ? selectedSeries?.name || "Serie"
+      ? selectedSeries?.name || translate("ui.app.series")
       : view === "list"
         ? status && info
-          ? labelFor(info.statuses, status)
+          ? labelFor(info.statuses, status, language)
           : query
-            ? `Resultados para «${query}»`
-            : `Todos los ${labels.plural}`
+            ? translate("ui.app.results-for", query)
+            : translate("ui.app.all-2", labels.plural)
         : labels.title;
 
   return (
@@ -571,11 +576,11 @@ function AppContent() {
         <div className="brand">
           <span className="brand-mark">t.</span>
           <div>
-            Trove<small>TU UNIVERSO, EN ORDEN</small>
+            Trove<small>{translate("ui.app.your-universe-in-order")}</small>
           </div>
         </div>
-        <p className="nav-caption">BIBLIOTECA</p>
-        <nav aria-label="Medios">
+        <p className="nav-caption">{translate("ui.app.library")}</p>
+        <nav aria-label={translate("ui.app.media")}>
           {media.map((item) => (
             <button
               key={item.key}
@@ -600,7 +605,8 @@ function AppContent() {
         </button>
         <div className="sidebar-bottom">
           <span className="connection-dot" />
-          Todo queda en tu PC<small>Biblioteca local. Catálogo opcional.</small>
+          {translate("ui.app.everything-stays-on-your-pc")}
+          <small>{translate("ui.app.local-library-optional-catalog")}</small>
         </div>
       </aside>
       <main
@@ -608,7 +614,8 @@ function AppContent() {
       >
         <header className="topbar">
           <span>
-            Biblioteca <span className="breadcrumb">/</span>
+            {translate("ui.app.library-2")}{" "}
+            <span className="breadcrumb">/</span>
             <button
               className="breadcrumb-button"
               onClick={() => navigate(section)}
@@ -622,10 +629,10 @@ function AppContent() {
                 <strong>
                   {editing
                     ? view === "create"
-                      ? "Añadir"
-                      : "Editar"
+                      ? translate("ui.app.add")
+                      : translate("ui.app.edit")
                     : view === "catalog" || view === "detail"
-                      ? "Detalle"
+                      ? translate("ui.app.details")
                       : title}
                 </strong>
               </>
@@ -655,9 +662,9 @@ function AppContent() {
             >
               <span className="connection-dot" />
               {info?.profile === "habitual"
-                ? "Uso habitual"
+                ? translate("ui.app.regular-use")
                 : info?.profile === "test"
-                  ? "PRUEBA · no publicado"
+                  ? translate("ui.app.test-unpublished")
                   : "DESARROLLO"}
               <span aria-hidden="true"> ⓘ</span>
             </button>
@@ -665,13 +672,14 @@ function AppContent() {
         </header>
         {showStorage && (
           <div className="storage-panel">
-            <strong>Almacenamiento local</strong>
+            <strong>{translate("ui.app.local-storage")}</strong>
             <code>{info?.dataDir ?? "Cargando…"}</code>
             <span>
-              Versión: {info?.version ?? "…"} · Revisión:{" "}
+              {translate("ui.app.version")} {info?.version ?? "…"}{" "}
+              {translate("ui.app.revision")}{" "}
               {info?.revision?.slice(0, 12) ?? "…"} · Build:{" "}
-              {info?.buildID ?? "…"} · SQLite · Configuración de resguardo en
-              «Respaldo y restauración».
+              {info?.buildID ?? "…"}{" "}
+              {translate("ui.app.sqlite-configure-backups-in-settings-backups")}
             </span>
           </div>
         )}
@@ -679,7 +687,7 @@ function AppContent() {
           <div className="error-banner page-error" role="alert">
             {loadError}
             <button onClick={() => setRevision((value) => value + 1)}>
-              Reintentar
+              {translate("ui.app.retry")}
             </button>
           </div>
         )}
@@ -745,17 +753,17 @@ function AppContent() {
                 size={52}
               />
             </span>
-            <p className="eyebrow">PRÓXIMAMENTE EN TROVE</p>
+            <p className="eyebrow">{translate("ui.app.coming-to-trove")}</p>
             <h1>{activeLabel}</h1>
-            <h2>En construcción</h2>
+            <h2>{translate("ui.app.under-construction")}</h2>
             <p>
-              Este espacio ya tiene su lugar.
+              {translate("ui.app.this-section-is-reserved-for-future-use")}
               <br />
-              Por ahora, podés usar las bibliotecas locales de libros y novelas
-              ligeras.
+              {translate("ui.app.in-the-meantime-you-can-use-the")}
             </p>
             <button className="primary" onClick={() => navigate("books")}>
-              Ir a Libros <Icon name="chevron" size={16} />
+              {translate("ui.app.go-to-books")}{" "}
+              <Icon name="chevron" size={16} />
             </button>
           </section>
         ) : currentMedium === "light-novels" ? (
@@ -770,7 +778,9 @@ function AppContent() {
               onNotice={setNotice}
             />
           ) : (
-            <p role="status">Cargando biblioteca de novelas…</p>
+            <p role="status">
+              {translate("ui.app.loading-the-light-novels-library")}
+            </p>
           )
         ) : (
           <>
@@ -782,19 +792,20 @@ function AppContent() {
                       className="back-link list-back"
                       onClick={() => navigate(section)}
                     >
-                      <Icon name="arrow" size={17} /> Volver al portal
+                      <Icon name="arrow" size={17} />{" "}
+                      {translate("ui.app.back-to-overview")}
                     </button>
                     {view === "list" && !filtering && (
                       <nav
                         className="status-tabs"
-                        aria-label="Estados de lectura"
+                        aria-label={translate("ui.app.reading-statuses")}
                       >
                         <button
                           aria-pressed={status === ""}
                           onClick={() => setStatus("")}
                           disabled={busy}
                         >
-                          Todos
+                          {translate("ui.app.all")}
                         </button>
                         {info?.statuses.map((option) => (
                           <button
@@ -803,7 +814,12 @@ function AppContent() {
                             onClick={() => setStatus(option.value)}
                             disabled={busy}
                           >
-                            {option.label}
+                            {choiceLabel(
+                              language,
+                              "status",
+                              option.value,
+                              option.label,
+                            )}
                           </button>
                         ))}
                       </nav>
@@ -863,16 +879,17 @@ function AppContent() {
                     onClick={() => setRevision((value) => value + 1)}
                     disabled={loading || listLoading || busy}
                   >
-                    <Icon name="refresh" size={16} /> Actualizar
+                    <Icon name="refresh" size={16} />{" "}
+                    {translate("ui.app.refresh")}
                   </button>
                   <span className="library-count">
                     {view === "list" || view === "series"
                       ? listLoading
                         ? "Cargando…"
-                        : `${books.length} resultados`
+                        : translate("ui.app.results", books.length)
                       : loading
                         ? "Actualizando…"
-                        : "Vista general"}
+                        : translate("ui.app.overview")}
                   </span>
                 </div>
               </>
@@ -888,7 +905,7 @@ function AppContent() {
             )}
             {view === "portal" && !summary && !loadError && (
               <p className="loading-message" role="status">
-                Cargando tu biblioteca…
+                {translate("ui.app.loading-your-library")}
               </p>
             )}
             {(view === "list" || view === "series") && (
@@ -897,13 +914,13 @@ function AppContent() {
                   <div className="error-banner" role="alert">
                     {listError}
                     <button onClick={() => setRevision((value) => value + 1)}>
-                      Reintentar
+                      {translate("ui.app.retry")}
                     </button>
                   </div>
                 )}
                 {!listError && filtering && !listLoading && !books.length && (
                   <p className="empty-state">
-                    No hay libros que coincidan con estos filtros.
+                    {translate("ui.app.no-books-match-these-filters")}
                   </p>
                 )}
                 {!listError &&
@@ -932,10 +949,12 @@ function AppContent() {
                   !filtering && (
                     <section
                       className="catalog-results"
-                      aria-label="Resultados de catálogo"
+                      aria-label={translate("ui.app.catalog-results")}
                     >
                       {remoteLoading && (
-                        <p role="status">Buscando en Hardcover…</p>
+                        <p role="status">
+                          {translate("ui.app.searching-hardcover")}
+                        </p>
                       )}
                       {remoteError && <p role="alert">{remoteError}</p>}
                       {remoteWorks
@@ -1010,7 +1029,7 @@ function AppContent() {
                         currentMedium,
                         input,
                       ),
-                    "Lectura guardada sin modificar el resto del historial.",
+                    translate("ui.app.reading-saved-the-rest-of-your-history"),
                   )
                 }
                 onClassification={(input) =>
@@ -1021,13 +1040,15 @@ function AppContent() {
                         currentMedium,
                         input,
                       ),
-                    "Clasificación guardada.",
+                    translate("ui.app.classification-saved"),
                   )
                 }
                 onReread={() =>
                   void updatePersonal(
                     () => Library.RereadBook(selected.id, currentMedium),
-                    "Relectura iniciada. La lectura anterior se conserva en el historial.",
+                    translate(
+                      "ui.app.reread-started-the-previous-reading-remains-in",
+                    ),
                   )
                 }
                 onSearch={allSearchResults}
@@ -1035,19 +1056,19 @@ function AppContent() {
                   void updatePersonal(
                     () =>
                       Library.SetBookFavorite(book.id, value, currentMedium),
-                    "Favorito actualizado.",
+                    translate("ui.app.favorite-updated"),
                   )
                 }
                 onOwned={(book, value) =>
                   void updatePersonal(
                     () => Library.SetBookOwned(book.id, value, currentMedium),
-                    "Propiedad actualizada.",
+                    translate("ui.app.ownership-updated"),
                   )
                 }
                 onNotes={(book, notes) =>
                   updatePersonal(
                     () => Library.SaveBookNotes(book.id, notes, currentMedium),
-                    "Notas guardadas.",
+                    translate("ui.app.notes-saved"),
                   )
                 }
                 onDirty={setDirty}
@@ -1068,18 +1089,22 @@ function AppContent() {
                 onRefresh={() =>
                   void updatePersonal(
                     () => Catalog.Refresh(selected.id),
-                    "Metadata de catálogo actualizada.",
+                    translate("ui.app.catalog-metadata-refreshed"),
                   )
                 }
                 onUnlink={() => {
                   if (
                     window.confirm(
-                      "¿Quitar el vínculo y su metadata de catálogo? Tus datos personales se conservan.",
+                      translate(
+                        "ui.app.remove-the-catalog-link-and-its-metadata",
+                      ),
                     )
                   )
                     void updatePersonal(
                       () => Catalog.Unlink(selected.id),
-                      "Vínculo quitado. Tus datos personales se conservaron.",
+                      translate(
+                        "ui.app.link-removed-your-personal-data-was-kept",
+                      ),
                     );
                 }}
               />
@@ -1099,9 +1124,10 @@ function AppContent() {
               />
             )}
             <footer className="page-footer">
-              <span>Tu biblioteca es tuya.</span>
+              <span>{translate("ui.app.your-library-belongs-to-you")}</span>
               <span>
-                Guardado local en SQLite <span className="connection-dot" />
+                {translate("ui.app.stored-locally-in-sqlite")}{" "}
+                <span className="connection-dot" />
               </span>
             </footer>
           </>

@@ -1,3 +1,4 @@
+import { choiceLabel, useInterfaceLocale } from "../i18n/LanguageProvider";
 import { useEffect, useState } from "react";
 import type {
   Cycle,
@@ -26,8 +27,8 @@ export default function ReadingHistory({
   onDirty,
   onReread,
   canReread,
-  rereadLabel = "Releer",
-  title = "Historial de lecturas",
+  rereadLabel: rereadLabelOverride,
+  title: titleOverride,
   allowAdd = true,
   editableCurrent = true,
   labels = {},
@@ -46,6 +47,12 @@ export default function ReadingHistory({
   editableCurrent?: boolean;
   labels?: Record<string, string>;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+  const rereadLabel =
+    rereadLabelOverride ?? translate("ui.books.readinghistory.reread");
+  const title =
+    titleOverride ?? translate("ui.books.readinghistory.reading-history");
+
   const [draft, setDraft] = useState<ReadingInput | null>(null);
   const [baseline, setBaseline] = useState("");
   const [error, setError] = useState("");
@@ -99,9 +106,15 @@ export default function ReadingHistory({
       </div>
       <details open={!!draft || undefined}>
         <summary>
-          Historial · {count} {count === 1 ? "lectura" : "lecturas"}
+          {translate("ui.books.readinghistory.history")}{" "}
+          {new Intl.NumberFormat(language).format(count)}{" "}
+          {translate(
+            new Intl.PluralRules(language).select(count) === "one"
+              ? "common.reading"
+              : "common.readings",
+          )}
           {count > 1
-            ? ` · ${count - 1} ${count === 2 ? "relectura" : "relecturas"}`
+            ? ` · ${new Intl.NumberFormat(language).format(count - 1)} ${translate(new Intl.PluralRules(language).select(count - 1) === "one" ? "common.reread" : "common.rereads")}`
             : ""}
         </summary>
         <ol className="reading-history-list">
@@ -111,17 +124,26 @@ export default function ReadingHistory({
                 <strong>
                   {labels[c.id] ||
                     (index === 0
-                      ? "Lectura actual / más reciente"
-                      : "Lectura anterior")}
+                      ? translate(
+                          "ui.books.readinghistory.current-most-recent-reading",
+                        )
+                      : translate("ui.books.readinghistory.previous-reading"))}
                 </strong>
                 <span>
-                  {info.statuses.find((s) => s.value === c.status)?.label ||
-                    c.status}{" "}
-                  · {dateLabel(c.startedOn)} → {dateLabel(c.finishedOn)}
+                  {choiceLabel(
+                    language,
+                    "status",
+                    c.status,
+                    info.statuses.find((s) => s.value === c.status)?.label ??
+                      c.status,
+                  )}{" "}
+                  · {dateLabel(c.startedOn, language)} →{" "}
+                  {dateLabel(c.finishedOn, language)}
                 </span>
                 {c.rating != null && (
                   <span>
-                    Puntaje: {ratingLabel(c.rating)}
+                    {translate("ui.books.readinghistory.rating")}{" "}
+                    {ratingLabel(c.rating, language)}
                     {c.ratingAutomatic ? " · Auto (guardado)" : ""}
                   </span>
                 )}
@@ -145,7 +167,7 @@ export default function ReadingHistory({
                   onClick={() => edit(c)}
                   aria-label={`Corregir lectura ${index === 0 ? "actual" : c.id}`}
                 >
-                  Corregir
+                  {translate("ui.books.readinghistory.edit")}
                 </button>
               )}
             </li>
@@ -157,7 +179,7 @@ export default function ReadingHistory({
             disabled={busy || !!draft}
             onClick={() => edit()}
           >
-            Agregar lectura pasada
+            {translate("ui.books.readinghistory.add-past-reading")}
           </button>
         )}
         {draft && (
@@ -176,14 +198,19 @@ export default function ReadingHistory({
               }
             }}
           >
-            <h3>{draft.id ? "Corregir lectura" : "Agregar lectura pasada"}</h3>
+            <h3>
+              {draft.id
+                ? translate("ui.books.readinghistory.edit-reading")
+                : translate("ui.books.readinghistory.add-past-reading")}
+            </h3>
             <p className="management-hint">
-              Las fechas pueden quedar vacías. Corregir no inicia una relectura
-              ni completa fechas automáticamente.
+              {translate(
+                "ui.books.readinghistory.dates-may-be-left-blank-editing-a",
+              )}
             </p>
             <div className="reading-history-fields">
               <label>
-                Estado de esta lectura
+                {translate("ui.books.readinghistory.reading-status")}
                 <select
                   disabled={busy}
                   value={draft.status}
@@ -203,7 +230,7 @@ export default function ReadingHistory({
                 </select>
               </label>
               <label>
-                Inicio de esta lectura
+                {translate("ui.books.readinghistory.reading-start-date")}
                 <input
                   type="date"
                   disabled={busy}
@@ -212,7 +239,7 @@ export default function ReadingHistory({
                 />
               </label>
               <label>
-                Fin de esta lectura
+                {translate("ui.books.readinghistory.reading-finish-date")}
                 <input
                   type="date"
                   disabled={busy}
@@ -221,7 +248,7 @@ export default function ReadingHistory({
                 />
               </label>
               <label>
-                Puntaje de esta lectura
+                {translate("ui.books.readinghistory.reading-rating")}
                 <input
                   type="number"
                   min="1"
@@ -233,7 +260,7 @@ export default function ReadingHistory({
                       ? Number(draft.rating.toFixed(2))
                       : (draft.rating ?? "")
                   }
-                  placeholder="Sin puntaje"
+                  placeholder={translate("ui.books.readinghistory.unrated")}
                   onChange={(e) =>
                     field(
                       "rating",
@@ -245,7 +272,7 @@ export default function ReadingHistory({
               {allowAdd && (
                 <>
                   <label>
-                    Idioma leído
+                    {translate("ui.books.readinghistory.language-read")}
                     <input
                       disabled={busy}
                       value={draft.edition?.language || ""}
@@ -259,7 +286,7 @@ export default function ReadingHistory({
                     />
                   </label>
                   <label>
-                    Formato leído
+                    {translate("ui.books.readinghistory.format-read")}
                     <select
                       disabled={busy}
                       value={draft.edition?.format || ""}
@@ -279,7 +306,7 @@ export default function ReadingHistory({
                     </select>
                   </label>
                   <label>
-                    ISBN / identificador leído
+                    {translate("ui.books.readinghistory.isbn-identifier-read")}
                     <input
                       disabled={busy}
                       value={draft.edition?.identifier || ""}
@@ -298,7 +325,7 @@ export default function ReadingHistory({
             {error && <p role="alert">{error}</p>}
             <div className="catalog-actions">
               <button type="submit" className="primary" disabled={busy}>
-                Guardar lectura
+                {translate("ui.books.readinghistory.save-reading")}
               </button>
               <button
                 type="button"
@@ -309,7 +336,7 @@ export default function ReadingHistory({
                   onDirty(false);
                 }}
               >
-                Cancelar
+                {translate("ui.books.readinghistory.cancel")}
               </button>
             </div>
           </form>

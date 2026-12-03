@@ -1,11 +1,22 @@
+import {
+  formatNumber,
+  message,
+  useInterfaceLocale,
+  type Language,
+} from "../i18n/LanguageProvider";
 import type { Rating } from "../../bindings/github.com/Santiparra/Trove/internal/catalog/models";
 import { dateLabel } from "./presentation";
 import "./rating.css";
 
-const numberLabel = (value: number) =>
-  new Intl.NumberFormat("es", { maximumFractionDigits: 2 }).format(value);
-export const ratingLabel = (value: number | null | undefined) =>
-  value == null ? "Sin puntaje" : `${numberLabel(value)}/10`;
+const numberLabel = (value: number, language: Language) =>
+  formatNumber(language, value, { maximumFractionDigits: 2 });
+export const ratingLabel = (
+  value: number | null | undefined,
+  language: Language = "es",
+) =>
+  value == null
+    ? message(language, "common.unrated")
+    : `${numberLabel(value, language)}/10`;
 
 export function ExternalRating({
   rating,
@@ -20,19 +31,22 @@ export function ExternalRating({
   caption?: string;
   secondary?: boolean;
 }) {
-  const score = rating ? numberLabel((rating.value * 10) / rating.scale) : "—";
+  const { language, t } = useInterfaceLocale();
+  const score = rating
+    ? numberLabel((rating.value * 10) / rating.scale, language)
+    : "—";
   const votes = rating?.votes;
   const quantity =
     votes == null
-      ? "— valoraciones"
-      : `${new Intl.NumberFormat("es").format(votes)} ${votes === 1 ? "valoración" : "valoraciones"}`;
+      ? `— ${t("rating.votes")}`
+      : `${formatNumber(language, votes)} ${t(new Intl.PluralRules(language).select(votes) === "one" ? "rating.vote" : "rating.votes")}`;
   const detail = rating
-    ? `${provider} · ${ratingLabel((rating.value * 10) / rating.scale)}\nOriginal: ${rating.value}/${rating.scale}\nConsultado ${dateLabel(rating.fetchedAt.slice(0, 10))}`
-    : `${provider} · Sin puntaje disponible`;
+    ? `${provider} · ${ratingLabel((rating.value * 10) / rating.scale, language)}\n${t("rating.original")}: ${formatNumber(language, rating.value, { maximumFractionDigits: 20 })}/${rating.scale}\n${t("rating.retrieved")} ${dateLabel(rating.fetchedAt.slice(0, 10), language)}`
+    : `${provider} · ${t("rating.unavailable")}`;
   return (
     <div
       className={`external-rating ${compact ? "is-inline" : "is-badge"} ${secondary ? "is-secondary" : ""}`}
-      aria-label={`Puntaje externo de ${provider}: ${score}/10, ${quantity}`}
+      aria-label={`${t("rating.external")} ${provider}: ${score}/10, ${quantity}`}
       title={detail}
     >
       {caption && <small className="rating-caption">{caption}</small>}
@@ -47,7 +61,7 @@ export default function RatingEditor({
   value,
   mode,
   allowAuto = false,
-  title = "Puntaje personal",
+  title: titleOverride,
   label,
   busy,
   onSave,
@@ -60,6 +74,10 @@ export default function RatingEditor({
   busy: boolean;
   onSave: (mode: string, value: number | null) => Promise<boolean>;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+  const title =
+    titleOverride ?? translate("ui.books.ratingeditor.personal-rating");
+
   const selected =
     allowAuto && mode === "auto"
       ? "auto"
@@ -106,7 +124,7 @@ export default function RatingEditor({
           );
         }}
       >
-        <option value="">Sin puntuar</option>
+        <option value="">{translate("ui.books.ratingeditor.unrated")}</option>
         {allowAuto && <option value="auto">Auto</option>}
         {Array.from({ length: 10 }, (_, i) => 10 - i).map((score) => (
           <option key={score} value={String(score)}>
@@ -119,9 +137,9 @@ export default function RatingEditor({
           className="rating-auto-value"
           aria-label={`Resultado automático: ${title}`}
           aria-live="polite"
-          title={ratingLabel(value)}
+          title={ratingLabel(value, language)}
         >
-          {value == null ? "—" : numberLabel(value)}
+          {value == null ? "—" : numberLabel(value, language)}
         </output>
       ) : (
         <select

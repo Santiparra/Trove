@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import type { Dashboard } from "../../bindings/github.com/Santiparra/Trove/internal/novels/models";
 import type { Info } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
 import CatalogImage from "../catalog/CatalogImage";
@@ -41,18 +42,23 @@ export default function NovelPortal({
   onList: (status: string) => void;
   onNovel: (id: string, number?: number) => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   return (
     <div
       className="novel-portal novel-portal-annual-layout"
       role="region"
-      aria-label="Portal de novelas"
+      aria-label={translate("ui.novels.novelportal.novel-overview")}
     >
       <section className="portal-card novel-library-summary">
         <div className="card-heading">
-          <h2>Tu biblioteca</h2>
+          <h2>{translate("ui.novels.novelportal.your-library")}</h2>
           <strong className="novel-library-total">
             {d.total}
-            <small className="sr-only"> novelas</small>
+            <small className="sr-only">
+              {" "}
+              {translate("ui.novels.novelportal.novels")}
+            </small>
           </strong>
         </div>
         <div className="novel-state-counts">
@@ -78,7 +84,7 @@ export default function NovelPortal({
         </div>
         <div
           className="novel-distribution"
-          aria-label="Distribución de estados"
+          aria-label={translate("ui.novels.novelportal.status-breakdown")}
         >
           {d.counts
             .filter((count) => count.count > 0)
@@ -108,7 +114,7 @@ export default function NovelPortal({
           onClick={() => onList("")}
         >
           <Icon name="books" size={17} />
-          <span>Ver todas las novelas</span>
+          <span>{translate("ui.novels.novelportal.view-all-novels")}</span>
           <Icon name="chevron" size={15} />
         </button>
       </section>
@@ -116,27 +122,33 @@ export default function NovelPortal({
       <div className="novel-portal-shelves">
         <section
           className="portal-card novel-cover-shelf"
-          aria-label="Leyendo ahora"
+          aria-label={translate("ui.novels.novelportal.currently-reading")}
         >
           <div className="card-heading">
-            <h2>Leyendo ahora</h2>
+            <h2>{translate("ui.novels.novelportal.currently-reading")}</h2>
             <button
               className="text-action"
               disabled={busy}
               onClick={() => onList("reading")}
             >
-              Ver leyendo <Icon name="chevron" size={13} />
+              {translate("ui.novels.novelportal.view-current-reads")}{" "}
+              <Icon name="chevron" size={13} />
             </button>
           </div>
           {!d.reading.length && (
-            <p className="management-hint">No hay novelas en lectura.</p>
+            <p className="management-hint">
+              {translate("ui.novels.novelportal.no-novels-in-progress")}
+            </p>
           )}
           <div className="novel-cover-row">
             {d.reading.slice(0, 5).map((n) => (
               <button
                 key={n.id}
                 disabled={busy}
-                aria-label={`Abrir novela ${n.title}`}
+                aria-label={translate(
+                  "ui.novels.novelportal.open-novel",
+                  n.title,
+                )}
                 title={n.number ? `${n.title} · Volumen ${n.label}` : n.title}
                 onClick={() => onNovel(n.id, n.number || undefined)}
               >
@@ -147,13 +159,14 @@ export default function NovelPortal({
         </section>
         <section className="portal-card novel-cover-shelf">
           <div className="card-heading">
-            <h2>A continuación</h2>
+            <h2>{translate("ui.novels.novelportal.up-next")}</h2>
             <button
               className="text-action"
               disabled={busy}
               onClick={() => onList("up-next")}
             >
-              Ver A continuación <Icon name="chevron" size={13} />
+              {translate("ui.novels.novelportal.view-up-next")}{" "}
+              <Icon name="chevron" size={13} />
             </button>
           </div>
           <div className="novel-cover-row">
@@ -161,7 +174,7 @@ export default function NovelPortal({
               <button
                 key={n.id}
                 disabled={busy}
-                title={`${n.title} · ${n.number ? `Volumen ${n.label}` : "Progreso desconocido"}`}
+                title={`${n.title} · ${n.number ? `Volumen ${n.label}` : translate("ui.novels.novelportal.unknown-progress")}`}
                 aria-label={`Abrir siguiente ${n.title}`}
                 onClick={() => onNovel(n.id, n.number || undefined)}
               >
@@ -170,18 +183,23 @@ export default function NovelPortal({
             ))}
           </div>
           {!d.upNext.length && (
-            <p className="management-hint">Tu próxima lectura aparecerá acá.</p>
+            <p className="management-hint">
+              {translate(
+                "ui.novels.novelportal.your-next-read-will-appear-here",
+              )}
+            </p>
           )}
         </section>
         <section className="portal-card novel-cover-shelf">
           <div className="card-heading">
-            <h2>Últimos volúmenes leídos</h2>
+            <h2>{translate("ui.novels.novelportal.recently-read-volumes")}</h2>
             <button
               className="text-action"
               disabled={busy}
               onClick={() => onList("read")}
             >
-              Ver leídas <Icon name="chevron" size={13} />
+              {translate("ui.novels.novelportal.view-read-novels")}{" "}
+              <Icon name="chevron" size={13} />
             </button>
           </div>
           <div className="novel-cover-row">
@@ -199,17 +217,19 @@ export default function NovelPortal({
           </div>
           {!d.recent.length && (
             <p className="management-hint">
-              Las finalizaciones con fecha conocida aparecerán acá.
+              {translate(
+                "ui.novels.novelportal.completions-with-known-dates-will-appear-here",
+              )}
             </p>
           )}
         </section>
       </div>
       <section
         className="portal-card book-favorites"
-        aria-label="Favoritas de todos los tiempos"
+        aria-label={translate("ui.novels.novelportal.all-time-favorites")}
       >
         <div className="card-heading">
-          <h2>Favoritas de todos los tiempos</h2>
+          <h2>{translate("ui.novels.novelportal.all-time-favorites")}</h2>
           <span>{d.favorites?.length ?? 0}</span>
         </div>
         {d.favorites?.length ? (
@@ -219,7 +239,10 @@ export default function NovelPortal({
                 key={n.id}
                 type="button"
                 className="cover-button book-favorite-cover"
-                aria-label={`Abrir favorita ${n.title}`}
+                aria-label={translate(
+                  "ui.novels.novelportal.open-favorite",
+                  n.title,
+                )}
                 title={n.title}
                 disabled={busy}
                 onClick={() => onNovel(n.id)}
@@ -230,7 +253,7 @@ export default function NovelPortal({
           </div>
         ) : (
           <p className="card-footnote">
-            Marcá una novela como favorita para verla acá.
+            {translate("ui.novels.novelportal.mark-a-novel-as-a-favorite-to")}
           </p>
         )}
       </section>

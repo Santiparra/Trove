@@ -14,6 +14,47 @@ const catalogs = { en, es };
 export type MessageKey = keyof typeof en;
 export type Language = keyof typeof catalogs;
 const defaultLanguage: Language = "en";
+export function message(
+  language: Language,
+  key: MessageKey,
+  ...values: unknown[]
+) {
+  let index = 0;
+  return values.length
+    ? catalogs[language][key].replace(/\{\}/g, () => String(values[index++]))
+    : catalogs[language][key];
+}
+
+export function choiceLabel(
+  language: Language,
+  kind: "status" | "format",
+  value: string,
+  fallback: string,
+) {
+  if (language === "es") return fallback;
+  const key = `${kind}.${value || "unspecified"}`;
+  return Object.hasOwn(en, key)
+    ? message(language, key as MessageKey)
+    : fallback;
+}
+
+export function formatNumber(
+  language: Language,
+  value: number,
+  options?: Intl.NumberFormatOptions,
+) {
+  return new Intl.NumberFormat(language, options).format(value);
+}
+
+export function monthNames(language: Language) {
+  const formatter = new Intl.DateTimeFormat(language, {
+    month: "long",
+    timeZone: "UTC",
+  });
+  return Array.from({ length: 12 }, (_, month) =>
+    formatter.format(new Date(Date.UTC(2000, month, 1))),
+  );
+}
 export const languages = { en: "English", es: "Español" } satisfies Record<
   Language,
   string
@@ -38,6 +79,15 @@ export function useLanguage() {
   const value = useContext(LanguageContext);
   if (!value) throw new Error("Missing LanguageProvider");
   return value;
+}
+
+export function useInterfaceLocale(fallback: Language = defaultLanguage) {
+  const language = useContext(LanguageContext)?.language ?? fallback;
+  return {
+    language,
+    t: (key: MessageKey, ...values: unknown[]) =>
+      message(language, key, ...values),
+  };
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {

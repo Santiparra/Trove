@@ -1,3 +1,5 @@
+import type { Language } from "../i18n/LanguageProvider";
+
 // Presentation labels only. Go validates and enforces the medium for every operation.
 const books = {
   medium: "books",
@@ -21,9 +23,42 @@ const novels = {
   add: "Añadir volumen",
   edit: "Editar volumen",
 };
-export function readingSection(key: string) {
-  return key === "books" ? books : key === "novels" ? novels : null;
+const englishBooks = {
+  medium: "books",
+  title: "Books",
+  item: "book",
+  itemName: "Book",
+  plural: "books",
+  library: "Books library",
+  detail: "Book details",
+  add: "Add book",
+  edit: "Edit book",
+};
+const englishNovels = {
+  medium: "light-novels",
+  title: "Light Novels",
+  item: "volume",
+  itemName: "Volume",
+  plural: "volumes",
+  library: "Light Novels library",
+  detail: "Volume details",
+  add: "Add volume",
+  edit: "Edit volume",
+};
+
+export function readingSection(key: string, language: Language = "es") {
+  return key === "books"
+    ? readingLabels("books", language)
+    : key === "novels"
+      ? readingLabels("light-novels", language)
+      : null;
 }
-export function readingLabels(medium: string) {
-  return medium === novels.medium ? novels : books;
+export function readingLabels(medium: string, language: Language = "es") {
+  return language === "en"
+    ? medium === novels.medium
+      ? englishNovels
+      : englishBooks
+    : medium === novels.medium
+      ? novels
+      : books;
 }

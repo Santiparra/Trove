@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
 import type { Novel } from "../../bindings/github.com/Santiparra/Trove/internal/novels/models";
@@ -30,6 +31,8 @@ export default function NovelSearch({
   onAll: (query: string) => void;
   catalogOnly?: boolean;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   const [open, setOpen] = useState(false);
   const [locals, setLocals] = useState<Novel[] | null>(null);
   const [remote, setRemote] = useState<SearchResult | null>(null);
@@ -98,9 +101,9 @@ export default function NovelSearch({
       <Icon name="search" size={17} />
       <input
         type="search"
-        aria-label="Buscar novelas"
+        aria-label={translate("ui.novels.novelsearch.search-novels")}
         value={value}
-        placeholder="Título, autoría o ISBN…"
+        placeholder={translate("ui.novels.novelsearch.title-author-or-isbn")}
         disabled={disabled}
         onChange={(event) => {
           onChange(event.target.value);
@@ -120,7 +123,7 @@ export default function NovelSearch({
       {open && !!value.trim() && (
         <div
           className="search-popover"
-          aria-label="Resultados de búsqueda de novelas"
+          aria-label={translate("ui.novels.novelsearch.novel-search-results")}
         >
           {error && (
             <p className="search-feedback" role="alert">
@@ -128,11 +131,15 @@ export default function NovelSearch({
             </p>
           )}
           {locals === null && !error && (
-            <p className="search-feedback">Buscando en tu biblioteca…</p>
+            <p className="search-feedback">
+              {translate("ui.novels.novelsearch.searching-your-library")}
+            </p>
           )}
           {!!locals?.length && (
             <>
-              <p className="search-group-label">Tu biblioteca</p>
+              <p className="search-group-label">
+                {translate("ui.novels.novelsearch.your-library")}
+              </p>
               <ul>
                 {locals.slice(0, 5).map((n) => (
                   <li key={n.id}>
@@ -156,15 +163,19 @@ export default function NovelSearch({
             </>
           )}
           {locals?.length === 0 && !catalogOnly && (
-            <p className="search-feedback">Sin coincidencias locales.</p>
+            <p className="search-feedback">
+              {translate("ui.novels.novelsearch.no-local-matches")}
+            </p>
           )}
           {localOnly ? (
             <p className="search-feedback">
-              Modo solo local · Proveedores desactivados
+              {translate(
+                "ui.novels.novelsearch.local-only-mode-providers-disabled",
+              )}
             </p>
           ) : searching ? (
             <p className="search-feedback" role="status">
-              Buscando en RanobeDB…
+              {translate("ui.novels.novelsearch.searching-ranobedb")}
             </p>
           ) : null}
           {remoteError && (
@@ -199,7 +210,8 @@ export default function NovelSearch({
           )}
           {!catalogOnly && (
             <button className="search-all" disabled={disabled} onClick={all}>
-              Ver todos los resultados <Icon name="chevron" size={15} />
+              {translate("ui.novels.novelsearch.view-all-results")}{" "}
+              <Icon name="chevron" size={15} />
             </button>
           )}
         </div>

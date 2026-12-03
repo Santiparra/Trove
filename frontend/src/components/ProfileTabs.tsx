@@ -1,15 +1,18 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useId, useState, type ReactNode } from "react";
 
 export type ProfileTab = { label: string; content: ReactNode };
 
 export default function ProfileTabs({ tabs }: { tabs: ProfileTab[] }) {
+  const { t: translate } = useInterfaceLocale();
+
   const id = useId();
   const [active, setActive] = useState(0);
   return (
     <div className="novel-profile-tabs">
       <div
         role="tablist"
-        aria-label="Ficha de novela"
+        aria-label={translate("ui.components.profiletabs.novel-details")}
         onKeyDown={(event) => {
           const next =
             event.key === "ArrowRight"

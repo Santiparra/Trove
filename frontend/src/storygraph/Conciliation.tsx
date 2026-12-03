@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
 import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
 import type {
@@ -20,6 +21,8 @@ export default function Conciliation({
   busy: boolean;
   decide: (target: Target) => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(title);
   const [results, setResults] = useState<Target[]>([]);
@@ -37,39 +40,45 @@ export default function Conciliation({
     try {
       const items = await work();
       setResults(items);
-      if (!items.length) setError("No hay coincidencias.");
+      if (!items.length)
+        setError(translate("ui.storygraph.conciliation.no-matches"));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
   }
-  const label = medium === "books" ? "Libros" : "Novelas ligeras";
+  const label =
+    medium === "books"
+      ? translate("ui.storygraph.conciliation.books")
+      : translate("ui.storygraph.conciliation.light-novels");
   const state = match?.state;
   const validVolume = /^\d+$/.test(volume) && +volume >= 1 && +volume <= 10000;
   return (
     <section
       className="storygraph-match"
-      aria-label={`Conciliación en ${label}`}
+      aria-label={translate("ui.storygraph.conciliation.matching-in", label)}
     >
       <strong>
         {label} ·{" "}
         {state === "ready"
-          ? "Resuelta"
+          ? translate("ui.storygraph.conciliation.resolved")
           : state === "discarded"
-            ? "Descartada"
+            ? translate("ui.storygraph.conciliation.discarded")
             : state === "review"
-              ? "Necesita revisión"
+              ? translate("ui.storygraph.conciliation.needs-review")
               : state === "waiting"
-                ? "En espera"
-                : "En cola"}
+                ? translate("ui.storygraph.conciliation.waiting")
+                : translate("ui.storygraph.conciliation.queued")}
       </strong>
       {match?.detail && <small>{match.detail}</small>}
       {match?.target && (
         <small>
           {match.target.title || title}
           {match.target.volume ? ` · Vol. ${match.target.volume}` : ""}
-          {match.target.kind === "manual" ? " · Sin catálogo" : ""}
+          {match.target.kind === "manual"
+            ? translate("ui.storygraph.conciliation.no-catalog-link")
+            : ""}
         </small>
       )}
       <button
@@ -78,12 +87,15 @@ export default function Conciliation({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Revisar destino
+        {translate("ui.storygraph.conciliation.review-destination")}
       </button>
       {open && (
         <div className="storygraph-match-controls">
           <input
-            aria-label={`Buscar destino en ${label}`}
+            aria-label={translate(
+              "ui.storygraph.conciliation.search-for-a-destination-in",
+              label,
+            )}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -95,7 +107,7 @@ export default function Conciliation({
                 void search(() => API.FindTargets(medium, query, false))
               }
             >
-              Buscar en biblioteca
+              {translate("ui.storygraph.conciliation.search-library")}
             </button>
             <button
               className="secondary"
@@ -104,10 +116,14 @@ export default function Conciliation({
                 void search(() => API.FindTargets(medium, query, true))
               }
             >
-              Buscar en catálogo
+              {translate("ui.storygraph.conciliation.search-catalog")}
             </button>
           </div>
-          {loading && <small role="status">Buscando coincidencias…</small>}
+          {loading && (
+            <small role="status">
+              {translate("ui.storygraph.conciliation.searching-for-matches")}
+            </small>
+          )}
           {error && <small role="alert">{error}</small>}
           {[...(match?.choices ?? []), ...results].map((item, i) => (
             <div key={`${item.kind}:${item.id}:${item.volume}:${i}`}>
@@ -131,12 +147,16 @@ export default function Conciliation({
                   }}
                 >
                   {item.kind === "hardcover-work"
-                    ? "Ver ediciones"
+                    ? translate("ui.storygraph.conciliation.view-editions")
                     : item.kind === "ranobedb-series"
-                      ? "Ver volúmenes"
+                      ? translate("ui.storygraph.conciliation.view-volumes")
                       : item.kind === "local-novel"
-                        ? "Elegir volumen local"
-                        : "Confirmar vínculo"}{" "}
+                        ? translate(
+                            "ui.storygraph.conciliation.choose-local-volume",
+                          )
+                        : translate(
+                            "ui.storygraph.conciliation.confirm-link",
+                          )}{" "}
                   · {item.title}
                   {item.volume ? ` · Vol. ${item.volume}` : ""}
                 </button>
@@ -157,21 +177,23 @@ export default function Conciliation({
                 }
               }}
             >
-              Añadir sin catálogo
+              {translate(
+                "ui.storygraph.conciliation.add-without-a-catalog-link",
+              )}
             </button>
             <button
               className="quiet"
               disabled={busy || loading}
               onClick={() => decide({ kind: "discard", id: "", title: "" })}
             >
-              Descartar este destino
+              {translate("ui.storygraph.conciliation.discard-this-destination")}
             </button>
           </div>
           {(local || manual) && (
             <>
               {manual ? (
                 <label>
-                  Nombre de la novela local
+                  {translate("ui.storygraph.conciliation.local-novel-name")}
                   <input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -181,7 +203,7 @@ export default function Conciliation({
                 <small>{local?.title}</small>
               )}
               <label>
-                Número de volumen
+                {translate("ui.storygraph.conciliation.volume-number")}
                 <input
                   type="number"
                   min={1}
@@ -207,7 +229,9 @@ export default function Conciliation({
                   )
                 }
               >
-                Confirmar destino del volumen
+                {translate(
+                  "ui.storygraph.conciliation.confirm-volume-destination",
+                )}
               </button>
             </>
           )}

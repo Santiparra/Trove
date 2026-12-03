@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
 import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
 import type {
@@ -6,18 +7,6 @@ import type {
   Review,
 } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { errorMessage } from "../books/presentation";
-
-const destinations = [
-  ["books", "Libros"],
-  ["light-novels", "Novelas ligeras"],
-] as const;
-const actions: Record<string, string> = {
-  added: "Agregar",
-  updated: "Actualizar",
-  kept: "Conservar",
-  discarded: "Descartar",
-  pending: "Pendiente",
-};
 
 export default function ImportApplication({
   review,
@@ -28,6 +17,19 @@ export default function ImportApplication({
   busy: boolean;
   onBusy: (busy: boolean) => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+  const destinations = [
+    ["books", translate("ui.storygraph.importapplication.books")],
+    ["light-novels", translate("ui.storygraph.importapplication.light-novels")],
+  ] as const;
+  const actions: Record<string, string> = {
+    added: translate("ui.storygraph.importapplication.add"),
+    updated: translate("ui.storygraph.importapplication.refresh"),
+    kept: translate("ui.storygraph.importapplication.keep"),
+    discarded: translate("ui.storygraph.importapplication.discard"),
+    pending: translate("ui.storygraph.importapplication.pending-2"),
+  };
+
   const [impact, setImpact] = useState<Impact>();
   const [result, setResult] = useState<Applied>();
   const [error, setError] = useState("");
@@ -54,13 +56,15 @@ export default function ImportApplication({
   return (
     <section
       className="portal-card storygraph-application"
-      aria-label="Aplicación de StoryGraph"
+      aria-label={translate(
+        "ui.storygraph.importapplication.apply-storygraph-import",
+      )}
     >
-      <h2>Aplicar importación</h2>
+      <h2>{translate("ui.storygraph.importapplication.apply-import")}</h2>
       <p className="card-footnote">
-        Revisá el impacto de cada biblioteca antes de confirmar. Las políticas
-        de conservación permiten aplicar las filas resueltas y dejar las demás
-        pendientes.
+        {translate(
+          "ui.storygraph.importapplication.review-the-impact-on-each-library-before",
+        )}
       </p>
       <div className="storygraph-toolbar">
         {destinations.map(([medium, name]) => (
@@ -85,7 +89,8 @@ export default function ImportApplication({
               })
             }
           >
-            Revisar impacto en {name}
+            {translate("ui.storygraph.importapplication.review-impact-for")}{" "}
+            {name}
           </button>
         ))}
       </div>
@@ -97,47 +102,78 @@ export default function ImportApplication({
       {result && (
         <div role="status">
           <p>
-            Importación aplicada: {result.impact.added} altas,{" "}
-            {result.impact.updated} actualizaciones y {result.impact.pending}{" "}
-            pendientes.
+            {translate("ui.storygraph.importapplication.import-applied")}{" "}
+            {result.impact.added}{" "}
+            {translate("ui.storygraph.importapplication.additions")}{" "}
+            {result.impact.updated}{" "}
+            {translate("ui.storygraph.importapplication.updates-and")}{" "}
+            {result.impact.pending}{" "}
+            {translate("ui.storygraph.importapplication.pending")}
           </p>
           {result.backupPath && (
-            <small>Copia previa: {result.backupPath}</small>
+            <small>
+              {translate("ui.storygraph.importapplication.recovery-copy")}{" "}
+              {result.backupPath}
+            </small>
           )}
         </div>
       )}
       {impact && (
         <div>
-          <h3>Impacto en {label}</h3>
+          <h3>
+            {translate("ui.storygraph.importapplication.impact-on")} {label}
+          </h3>
           <p>
-            {impact.added} altas · {impact.updated} actualizaciones ·{" "}
-            {impact.kept} sin cambios · {impact.discarded} descartadas ·{" "}
-            {impact.pending} pendientes.
+            {impact.added}{" "}
+            {translate("ui.storygraph.importapplication.additions-2")}{" "}
+            {impact.updated}{" "}
+            {translate("ui.storygraph.importapplication.updates")} {impact.kept}{" "}
+            {translate("ui.storygraph.importapplication.unchanged")}{" "}
+            {impact.discarded}{" "}
+            {translate("ui.storygraph.importapplication.discarded")}{" "}
+            {impact.pending}{" "}
+            {translate("ui.storygraph.importapplication.pending")}
           </p>
           {impact.policy === "replace" && (
             <>
               <p>
-                Se quitarán {impact.removed} registros
+                {translate("ui.storygraph.importapplication.this-will-remove")}{" "}
+                {impact.removed}{" "}
+                {translate("ui.storygraph.importapplication.records")}
                 {impact.medium === "light-novels"
-                  ? ` y ${impact.removedVolumes} volúmenes`
+                  ? translate(
+                      "ui.storygraph.importapplication.and-volumes",
+                      impact.removedVolumes,
+                    )
                   : ""}
-                . Se guardará una copia previa de la biblioteca.
+                {translate(
+                  "ui.storygraph.importapplication.a-recovery-copy-of-the-library-will",
+                )}
               </p>
               {impact.clearsLibrary && (
                 <p>
                   <strong>
-                    Esta reconstrucción dejaría vacía la biblioteca de {label}.
+                    {translate(
+                      "ui.storygraph.importapplication.this-rebuild-would-empty-the-library-for",
+                    )}{" "}
+                    {label}.
                   </strong>
                 </p>
               )}
               {!impact.allowed && (
                 <p>
-                  Para reconstruir, asigná o desestimá las filas sin decidir y
-                  resolvé o descartá las pendientes de este destino.
+                  {translate(
+                    "ui.storygraph.importapplication.to-rebuild-assign-or-skip-undecided-rows",
+                  )}
                 </p>
               )}
               {impact.undecided > 0 && (
-                <p>{impact.undecided} filas todavía sin destino.</p>
+                <p>
+                  {impact.undecided}{" "}
+                  {translate(
+                    "ui.storygraph.importapplication.rows-still-have-no-destination",
+                  )}
+                </p>
               )}
               {impact.allowed && (
                 <label className="storygraph-replace-confirm">
@@ -147,13 +183,24 @@ export default function ImportApplication({
                     disabled={busy}
                     onChange={(e) => setConfirmed(e.target.checked)}
                   />
-                  Confirmo reconstruir la biblioteca de {label} con el contenido
-                  revisado.
+                  {translate(
+                    "ui.storygraph.importapplication.i-confirm-that-i-want-to-rebuild",
+                  )}{" "}
+                  {label}{" "}
+                  {translate(
+                    "ui.storygraph.importapplication.using-the-reviewed-entries",
+                  )}
                 </label>
               )}
             </>
           )}
-          {stale && <p>La política cambió. Volvé a revisar el impacto.</p>}
+          {stale && (
+            <p>
+              {translate(
+                "ui.storygraph.importapplication.the-policy-changed-review-the-impact-again",
+              )}
+            </p>
+          )}
           <button
             type="button"
             className="primary"
@@ -176,20 +223,26 @@ export default function ImportApplication({
             }
           >
             {impact.policy === "replace"
-              ? `Reconstruir ${label}`
+              ? translate("ui.storygraph.importapplication.rebuild", label)
               : impact.pending > 0
-                ? `Aplicar filas resueltas en ${label}`
-                : `Aplicar en ${label}`}
+                ? translate(
+                    "ui.storygraph.importapplication.apply-resolved-rows-in",
+                    label,
+                  )
+                : translate("ui.storygraph.importapplication.apply-in", label)}
           </button>
           <details className="storygraph-impact-details">
-            <summary>Ver impacto por fila</summary>
+            <summary>
+              {translate("ui.storygraph.importapplication.view-impact-by-row")}
+            </summary>
             <ul>
               {impact.rows
                 .slice(page * pageSize, (page + 1) * pageSize)
                 .map((row) => (
                   <li key={row.number}>
                     <strong>
-                      Fila {row.number} · {row.title} · {actions[row.action]}
+                      {translate("ui.storygraph.importapplication.row")}{" "}
+                      {row.number} · {row.title} · {actions[row.action]}
                     </strong>
                     {row.detail && <p>{row.detail}</p>}
                     {!!row.changes?.length && (
@@ -208,24 +261,30 @@ export default function ImportApplication({
             {impact.rows.length > pageSize && (
               <nav
                 className="storygraph-toolbar"
-                aria-label="Páginas de impacto"
+                aria-label={translate(
+                  "ui.storygraph.importapplication.impact-pages",
+                )}
               >
                 <button
                   className="secondary"
                   disabled={page === 0}
                   onClick={() => setPage(page - 1)}
                 >
-                  Anterior
+                  {translate("ui.storygraph.importapplication.previous")}
                 </button>
                 <span>
-                  {page + 1} de {Math.ceil(impact.rows.length / pageSize)}
+                  {translate(
+                    "common.pageCount",
+                    page + 1,
+                    Math.ceil(impact.rows.length / pageSize),
+                  )}
                 </span>
                 <button
                   className="secondary"
                   disabled={(page + 1) * pageSize >= impact.rows.length}
                   onClick={() => setPage(page + 1)}
                 >
-                  Siguiente
+                  {translate("ui.storygraph.importapplication.next")}
                 </button>
               </nav>
             )}

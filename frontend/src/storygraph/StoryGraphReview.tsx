@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
@@ -6,18 +7,6 @@ import Conciliation, { queueCounts } from "./Conciliation";
 import ImportApplication from "./ImportApplication";
 import "./storygraph.css";
 
-const destinations = [
-  ["", "Sin decidir"],
-  ["books", "Libros"],
-  ["light-novels", "Novelas ligeras"],
-  ["both", "Ambos"],
-  ["discard", "Desestimar"],
-] as const;
-const policies = [
-  ["add", "Conservar y agregar"],
-  ["update", "Conservar y actualizar coincidencias"],
-  ["replace", "Reconstruir"],
-] as const;
 const pageSize = 40;
 
 export default function StoryGraphReview({
@@ -25,6 +14,41 @@ export default function StoryGraphReview({
 }: {
   onBusy: (busy: boolean) => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+  const destinations = [
+    ["", translate("ui.storygraph.storygraphreview.undecided-2")],
+    ["books", translate("ui.storygraph.storygraphreview.books")],
+    ["light-novels", translate("ui.storygraph.storygraphreview.light-novels")],
+    ["both", translate("ui.storygraph.storygraphreview.both")],
+    ["discard", translate("ui.storygraph.storygraphreview.skip")],
+  ] as const;
+  const policies = [
+    ["add", translate("ui.storygraph.storygraphreview.keep-and-add")],
+    [
+      "update",
+      translate("ui.storygraph.storygraphreview.keep-and-update-matches"),
+    ],
+    ["replace", translate("ui.storygraph.storygraphreview.rebuild")],
+  ] as const;
+  const fieldLabels: Record<string, string> = {
+    "isbn/uid": "ISBN/UID",
+    contributors: translate("ui.storygraph.storygraphreview.contributors"),
+    format: translate("ui.storygraph.storygraphreview.format"),
+    "read status": translate("ui.storygraph.storygraphreview.status"),
+    "date added": translate(
+      "ui.storygraph.storygraphreview.added-in-storygraph",
+    ),
+    "last date read": translate("ui.storygraph.storygraphreview.last-read"),
+    "dates read": translate("ui.storygraph.storygraphreview.reading-dates"),
+    "read count": translate(
+      "ui.storygraph.storygraphreview.recorded-read-count",
+    ),
+    "star rating": translate("ui.storygraph.storygraphreview.original-rating"),
+    review: translate("ui.storygraph.storygraphreview.review"),
+    tags: translate("ui.storygraph.storygraphreview.tags"),
+    "owned?": translate("ui.storygraph.storygraphreview.owned"),
+  };
+
   const [review, setReview] = useState<Review | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -134,30 +158,43 @@ export default function StoryGraphReview({
   }
 
   return (
-    <section className="storygraph" aria-label="Revisión de StoryGraph">
+    <section
+      className="storygraph"
+      aria-label={translate("ui.storygraph.storygraphreview.storygraph-review")}
+    >
       <div className="page-heading">
-        <h1>Importar StoryGraph</h1>
+        <h1>{translate("ui.storygraph.storygraphreview.import-storygraph")}</h1>
         <button
           className="primary"
           disabled={loading || busy}
           onClick={() => {
             if (
               review &&
-              !window.confirm("¿Reemplazar la revisión guardada por otro CSV?")
+              !window.confirm(
+                translate(
+                  "ui.storygraph.storygraphreview.replace-the-saved-review-with-another-csv",
+                ),
+              )
             )
               return;
             void save(() => StoryGraph.OpenCSV(review?.id ?? ""), true);
           }}
         >
-          {review ? "Abrir otro CSV" : "Abrir CSV"}
+          {review
+            ? translate("ui.storygraph.storygraphreview.open-another-csv")
+            : translate("ui.storygraph.storygraphreview.open-csv")}
         </button>
       </div>
       <p className="card-footnote">
-        Asigná destinos y elegí una política por biblioteca. La revisión se
-        guarda en este perfil. Los cambios se escriben cuando confirmás el
-        impacto.
+        {translate(
+          "ui.storygraph.storygraphreview.assign-destinations-and-choose-a-policy-for",
+        )}
       </p>
-      {loading && <p role="status">Cargando revisión guardada…</p>}
+      {loading && (
+        <p role="status">
+          {translate("ui.storygraph.storygraphreview.loading-saved-review")}
+        </p>
+      )}
       {error && (
         <p className="error-banner" role="alert">
           {error}
@@ -165,7 +202,9 @@ export default function StoryGraphReview({
       )}
       {!loading && !review && (
         <p className="empty-state">
-          Elegí un CSV exportado desde StoryGraph para empezar.
+          {translate(
+            "ui.storygraph.storygraphreview.choose-a-csv-exported-from-storygraph-to",
+          )}
         </p>
       )}
       {review && (
@@ -173,10 +212,14 @@ export default function StoryGraphReview({
           {counts && (
             <section
               className="portal-card"
-              aria-label="Procesamiento de coincidencias"
+              aria-label={translate(
+                "ui.storygraph.storygraphreview.match-processing",
+              )}
             >
               <div className="storygraph-toolbar">
-                <strong>Conciliación</strong>
+                <strong>
+                  {translate("ui.storygraph.storygraphreview.matching")}
+                </strong>
                 <button
                   type="button"
                   className="secondary"
@@ -194,20 +237,30 @@ export default function StoryGraphReview({
                   }
                 >
                   {queue === "running"
-                    ? "Pausar"
+                    ? translate("ui.storygraph.storygraphreview.pause")
                     : queue === "paused"
-                      ? "Continuar"
-                      : "Buscar coincidencias"}
+                      ? translate("ui.storygraph.storygraphreview.resume")
+                      : translate(
+                          "ui.storygraph.storygraphreview.find-matches",
+                        )}
                 </button>
               </div>
               <p className="card-footnote">
-                {counts.pending} en cola · {counts.waiting} en espera ·{" "}
-                {counts.review} para revisar · {counts.ready} resueltas ·{" "}
-                {counts.discarded} descartadas. Las consultas se espacian y
-                pueden demorar.
+                {counts.pending}{" "}
+                {translate("ui.storygraph.storygraphreview.queued")}{" "}
+                {counts.waiting}{" "}
+                {translate("ui.storygraph.storygraphreview.waiting")}{" "}
+                {counts.review}{" "}
+                {translate("ui.storygraph.storygraphreview.to-review")}{" "}
+                {counts.ready}{" "}
+                {translate("ui.storygraph.storygraphreview.resolved")}{" "}
+                {counts.discarded}{" "}
+                {translate(
+                  "ui.storygraph.storygraphreview.discarded-requests-are-spaced-out-and-can",
+                )}
               </p>
               <label>
-                Estado de conciliación
+                {translate("ui.storygraph.storygraphreview.match-status")}
                 <select
                   value={matchFilter}
                   onChange={(e) => {
@@ -216,28 +269,44 @@ export default function StoryGraphReview({
                     setBulk(null);
                   }}
                 >
-                  <option value="">Todos</option>
-                  <option value="review">Necesita revisión</option>
-                  <option value="waiting">En espera</option>
-                  <option value="pending">En cola</option>
-                  <option value="ready">Resuelta</option>
-                  <option value="discarded">Descartada</option>
+                  <option value="">
+                    {translate("ui.storygraph.storygraphreview.all")}
+                  </option>
+                  <option value="review">
+                    {translate("ui.storygraph.storygraphreview.needs-review")}
+                  </option>
+                  <option value="waiting">
+                    {translate("ui.storygraph.storygraphreview.waiting-2")}
+                  </option>
+                  <option value="pending">
+                    {translate("ui.storygraph.storygraphreview.queued-2")}
+                  </option>
+                  <option value="ready">
+                    {translate("ui.storygraph.storygraphreview.resolved-2")}
+                  </option>
+                  <option value="discarded">
+                    {translate("ui.storygraph.storygraphreview.discarded")}
+                  </option>
                 </select>
               </label>
             </section>
           )}
           <section
             className="portal-card storygraph-policies"
-            aria-label="Políticas por biblioteca"
+            aria-label={translate(
+              "ui.storygraph.storygraphreview.policies-by-library",
+            )}
           >
             <div>
               <h2>{review.fileName}</h2>
               <p>
-                {review.rows.length} filas · {undecided} sin decidir
+                {review.rows.length}{" "}
+                {translate("ui.storygraph.storygraphreview.rows")} {undecided}{" "}
+                {translate("ui.storygraph.storygraphreview.undecided")}
               </p>
             </div>
             <label>
-              Política de Libros
+              {translate("ui.storygraph.storygraphreview.books-policy")}
               <select
                 disabled={busy}
                 value={review.booksPolicy}
@@ -259,7 +328,7 @@ export default function StoryGraphReview({
               </select>
             </label>
             <label>
-              Política de Novelas ligeras
+              {translate("ui.storygraph.storygraphreview.light-novels-policy")}
               <select
                 disabled={busy}
                 value={review.novelsPolicy}
@@ -283,8 +352,9 @@ export default function StoryGraphReview({
             {(review.booksPolicy === "replace" ||
               review.novelsPolicy === "replace") && (
               <small>
-                Reconstruir se aplicará solo al destino elegido y requerirá
-                revisar el impacto antes de reemplazarlo.
+                {translate(
+                  "ui.storygraph.storygraphreview.rebuild-applies-only-to-the-selected-destination",
+                )}
               </small>
             )}
           </section>
@@ -297,8 +367,12 @@ export default function StoryGraphReview({
           <div className="storygraph-toolbar">
             <input
               type="search"
-              aria-label="Buscar filas de StoryGraph"
-              placeholder="Título, autor o ISBN/UID…"
+              aria-label={translate(
+                "ui.storygraph.storygraphreview.search-storygraph-rows",
+              )}
+              placeholder={translate(
+                "ui.storygraph.storygraphreview.title-author-or-isbn-uid",
+              )}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -307,7 +381,7 @@ export default function StoryGraphReview({
               }}
             />
             <label>
-              Destino
+              {translate("ui.storygraph.storygraphreview.destination")}
               <select
                 value={destination}
                 onChange={(e) => {
@@ -316,7 +390,9 @@ export default function StoryGraphReview({
                   setBulk(null);
                 }}
               >
-                <option value="any">Todos</option>
+                <option value="any">
+                  {translate("ui.storygraph.storygraphreview.all")}
+                </option>
                 {destinations.map(([v, text]) => (
                   <option key={v} value={v}>
                     {text}
@@ -325,7 +401,7 @@ export default function StoryGraphReview({
               </select>
             </label>
             <label>
-              Destino en bloque
+              {translate("ui.storygraph.storygraphreview.bulk-destination")}
               <select
                 disabled={busy || !filtered.length}
                 value={bulk ?? "choose"}
@@ -333,7 +409,11 @@ export default function StoryGraphReview({
                   setBulk(e.target.value === "choose" ? null : e.target.value)
                 }
               >
-                <option value="choose">Elegí un destino…</option>
+                <option value="choose">
+                  {translate(
+                    "ui.storygraph.storygraphreview.choose-a-destination",
+                  )}
+                </option>
                 {destinations.map(([v, text]) => (
                   <option key={v} value={v}>
                     {text}
@@ -353,7 +433,9 @@ export default function StoryGraphReview({
                 setBulk(null);
               }}
             >
-              Asignar a {filtered.length} filas filtradas
+              {translate("ui.storygraph.storygraphreview.assign-to")}{" "}
+              {filtered.length}{" "}
+              {translate("ui.storygraph.storygraphreview.filtered-rows")}
             </button>
           </div>
           {filtered.length ? (
@@ -371,11 +453,18 @@ export default function StoryGraphReview({
                         <div>
                           <h3>{f.title}</h3>
                           <p>
-                            {f.authors || "Autoría sin dato"} · fila{" "}
+                            {f.authors ||
+                              translate(
+                                "ui.storygraph.storygraphreview.unknown-author",
+                              )}{" "}
+                            {translate("ui.storygraph.storygraphreview.row")}{" "}
                             {row.number}
                           </p>
                           <small>
-                            {f["read status"] || "Sin estado"}
+                            {f["read status"] ||
+                              translate(
+                                "ui.storygraph.storygraphreview.no-status",
+                              )}
                             {f["isbn/uid"] && (
                               <>
                                 {" "}
@@ -393,7 +482,9 @@ export default function StoryGraphReview({
                         </div>
                       </div>
                       <details>
-                        <summary>Datos del CSV</summary>
+                        <summary>
+                          {translate("ui.storygraph.storygraphreview.csv-data")}
+                        </summary>
                         <dl>
                           {Object.entries(f)
                             .filter(
@@ -435,7 +526,10 @@ export default function StoryGraphReview({
                       <div
                         className="storygraph-destinations"
                         role="group"
-                        aria-label={`Destino de la fila ${row.number}`}
+                        aria-label={translate(
+                          "ui.storygraph.storygraphreview.destination-for-row",
+                          row.number,
+                        )}
                       >
                         {destinations.map(([value, text]) => (
                           <button
@@ -462,30 +556,35 @@ export default function StoryGraphReview({
             </ul>
           ) : (
             <p className="empty-state">
-              No hay filas que coincidan con estos filtros.
+              {translate(
+                "ui.storygraph.storygraphreview.no-rows-match-these-filters",
+              )}
             </p>
           )}
           {pageCount > 1 && (
             <nav
               className="storygraph-toolbar"
-              aria-label="Páginas de revisión"
+              aria-label={translate(
+                "ui.storygraph.storygraphreview.review-pages",
+              )}
             >
               <button
                 className="secondary"
                 disabled={currentPage === 0}
                 onClick={() => setPage(currentPage - 1)}
               >
-                Anterior
+                {translate("ui.storygraph.storygraphreview.previous")}
               </button>
               <span>
-                {currentPage + 1} de {pageCount} páginas
+                {translate("common.pageCount", currentPage + 1, pageCount)}{" "}
+                {translate("ui.storygraph.storygraphreview.pages")}
               </span>
               <button
                 className="secondary"
                 disabled={currentPage + 1 >= pageCount}
                 onClick={() => setPage(currentPage + 1)}
               >
-                Siguiente
+                {translate("ui.storygraph.storygraphreview.next")}
               </button>
             </nav>
           )}
@@ -494,18 +593,3 @@ export default function StoryGraphReview({
     </section>
   );
 }
-
-const fieldLabels: Record<string, string> = {
-  "isbn/uid": "ISBN/UID",
-  contributors: "Colaboradores",
-  format: "Formato",
-  "read status": "Estado",
-  "date added": "Agregado en StoryGraph",
-  "last date read": "Última lectura",
-  "dates read": "Fechas de lectura",
-  "read count": "Cantidad de lecturas registrada",
-  "star rating": "Puntaje original",
-  review: "Reseña",
-  tags: "Etiquetas",
-  "owned?": "En propiedad",
-};

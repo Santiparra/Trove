@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { Book } from "../../bindings/github.com/Santiparra/Trove/internal/books/models";
 import Icon from "../components/Icon";
@@ -24,7 +25,9 @@ export default function DeleteDialog({
   confirmLabel?: string;
   danger?: boolean;
 }) {
-  const labels = readingLabels(book.medium);
+  const { t: translate, language } = useInterfaceLocale();
+
+  const labels = readingLabels(book.medium, language);
   const panel = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -70,13 +73,14 @@ export default function DeleteDialog({
         <span className={danger ? "delete-symbol" : "complete-symbol"}>
           <Icon name={danger ? "trash" : "check"} size={25} />
         </span>
-        <h2 id="delete-title">{heading || `¿Eliminar este ${labels.item}?`}</h2>
+        <h2 id="delete-title">
+          {heading || translate("books.delete.title", labels.item)}
+        </h2>
         <p id="delete-description">
           {description || (
             <>
-              <strong>{book.title}</strong> se quitará de esta biblioteca junto
-              con sus notas y registro de lectura. No se eliminarán otros{" "}
-              {labels.plural} de su serie. Esta acción no se puede deshacer.
+              <strong>{book.title}</strong>{" "}
+              {translate("books.delete.description", labels.plural)}
             </>
           )}
         </p>
@@ -92,14 +96,17 @@ export default function DeleteDialog({
             disabled={busy}
             onClick={onCancel}
           >
-            Cancelar
+            {translate("ui.books.deletedialog.cancel")}
           </button>
           <button
             className={danger ? "danger-button" : "primary"}
             disabled={busy}
             onClick={onConfirm}
           >
-            {busy ? "Procesando…" : confirmLabel || "Eliminar definitivamente"}
+            {busy
+              ? "Procesando…"
+              : confirmLabel ||
+                translate("ui.books.deletedialog.delete-permanently")}
           </button>
         </div>
       </div>

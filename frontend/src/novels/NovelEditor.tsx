@@ -1,3 +1,4 @@
+import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState, type FormEvent } from "react";
 import type {
   Input,
@@ -23,6 +24,8 @@ export default function NovelEditor({
   onCancel: () => void;
   onDirty: (value: boolean) => void;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   const [title, setTitle] = useState(novel?.title || "");
   const [authors, setAuthors] = useState(novel?.authors.join("; ") || "");
   const [status, setStatus] = useState(novel?.status || "to-read");
@@ -59,17 +62,24 @@ export default function NovelEditor({
     });
   }
   return (
-    <section className="editor-page" aria-label="Editor de novela">
+    <section
+      className="editor-page"
+      aria-label={translate("ui.novels.noveleditor.novel-editor")}
+    >
       <button className="back-link" disabled={busy} onClick={onCancel}>
-        Volver
+        {translate("ui.novels.noveleditor.back")}
       </button>
       <div className="page-heading">
-        <h1>{novel ? "Editar novela" : "Añadir novela"}</h1>
+        <h1>
+          {novel
+            ? translate("ui.novels.noveleditor.edit-novel")
+            : translate("ui.novels.noveleditor.add-novel")}
+        </h1>
       </div>
       <form className="form-card novel-form" onSubmit={submit}>
         <div className="novel-form-grid">
           <label>
-            Título de la novela
+            {translate("ui.novels.noveleditor.novel-title")}
             <input
               autoFocus
               required
@@ -79,16 +89,18 @@ export default function NovelEditor({
             />
           </label>
           <label>
-            Autoría
+            {translate("ui.novels.noveleditor.authors")}
             <input
               value={authors}
               disabled={busy}
-              placeholder="Separar con punto y coma"
+              placeholder={translate(
+                "ui.novels.noveleditor.separate-with-semicolons",
+              )}
               onChange={(event) => change(() => setAuthors(event.target.value))}
             />
           </label>
           <label>
-            Estado de la novela
+            {translate("ui.novels.noveleditor.novel-status")}
             <select
               value={status}
               disabled={busy}
@@ -96,13 +108,20 @@ export default function NovelEditor({
             >
               {info.statuses.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.value === "read" ? "Leída" : option.label}
+                  {option.value === "read"
+                    ? translate("ui.novels.noveleditor.read")
+                    : choiceLabel(
+                        language,
+                        "status",
+                        option.value,
+                        option.label,
+                      )}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Total de volúmenes
+            {translate("ui.novels.noveleditor.total-volumes")}
             <input
               type="number"
               min={1}
@@ -110,12 +129,12 @@ export default function NovelEditor({
               step={1}
               value={total}
               disabled={busy}
-              placeholder="Desconocido"
+              placeholder={translate("ui.novels.noveleditor.unknown")}
               onChange={(event) => change(() => setTotal(event.target.value))}
             />
           </label>
           <label>
-            Volúmenes completados
+            {translate("ui.novels.noveleditor.completed-volumes")}
             <input
               type="number"
               min={0}
@@ -123,7 +142,7 @@ export default function NovelEditor({
               step={1}
               value={completed}
               disabled={busy}
-              placeholder="Cantidad desconocida"
+              placeholder={translate("ui.novels.noveleditor.unknown-count")}
               onChange={(event) =>
                 change(() => {
                   setCompleted(event.target.value);
@@ -134,10 +153,10 @@ export default function NovelEditor({
             />
           </label>
           <label>
-            Voy por el volumen
+            {translate("ui.novels.noveleditor.current-volume")}
             {novel?.catalog ? (
               <select
-                aria-label="Voy por el volumen"
+                aria-label={translate("ui.novels.noveleditor.current-volume")}
                 disabled={busy || status === "read"}
                 value={
                   progressBookID ||
@@ -157,7 +176,9 @@ export default function NovelEditor({
                   })
                 }
               >
-                <option value="">Sin volumen identificado</option>
+                <option value="">
+                  {translate("ui.novels.noveleditor.no-volume-identified")}
+                </option>
                 {novel.catalog.books.map((ref) => (
                   <option value={ref.id} key={ref.id}>
                     {volumeLabel(novel, ref.number)} · {ref.title}
@@ -166,7 +187,7 @@ export default function NovelEditor({
               </select>
             ) : novel && novel.volumes.some((volume) => volume.label) ? (
               <select
-                aria-label="Voy por el volumen"
+                aria-label={translate("ui.novels.noveleditor.current-volume")}
                 disabled={busy || status === "read"}
                 value={
                   progressVolumeID ||
@@ -186,7 +207,9 @@ export default function NovelEditor({
                   })
                 }
               >
-                <option value="">Sin volumen identificado</option>
+                <option value="">
+                  {translate("ui.novels.noveleditor.no-volume-identified")}
+                </option>
                 {novel.volumes.map((volume) => (
                   <option value={volume.id} key={volume.id}>
                     {volumeLabel(novel, volume.number)} · {volume.title}
@@ -199,7 +222,7 @@ export default function NovelEditor({
                 min={1}
                 max={total || 10000}
                 step={1}
-                aria-label="Voy por el volumen"
+                aria-label={translate("ui.novels.noveleditor.current-volume")}
                 value={
                   completed === "" ||
                   status === "read" ||
@@ -225,7 +248,7 @@ export default function NovelEditor({
             )}
           </label>
           <label>
-            Fecha de alta
+            {translate("ui.novels.noveleditor.date-added")}
             <input
               type="date"
               value={addedOn}
@@ -242,19 +265,16 @@ export default function NovelEditor({
                 change(() => setFavorite(event.target.checked))
               }
             />{" "}
-            Favorita
+            {translate("ui.novels.noveleditor.favorite")}
           </label>
         </div>
         <p className="management-hint">
-          El progreso cuenta publicaciones terminadas, incluidos decimales. La
-          etiqueta del volumen se muestra aparte; con catálogo el atajo
-          identifica el libro, no calcula X−1 desde su nombre. Podés dejar la
-          cantidad vacía si no la conocés. Los terminados históricos conservan
-          sus datos y no reciben fechas inventadas. Con total conocido, marcar
-          Leída completa N/N.
+          {translate(
+            "ui.novels.noveleditor.progress-counts-completed-publications-including-fractional-volumes",
+          )}
         </p>
         <label>
-          Notas de la novela
+          {translate("ui.novels.noveleditor.novel-notes")}
           <textarea
             rows={4}
             value={notes}
@@ -269,7 +289,7 @@ export default function NovelEditor({
         )}
         <div className="book-actions">
           <button className="primary" disabled={busy} type="submit">
-            Guardar novela
+            {translate("ui.novels.noveleditor.save-novel")}
           </button>
           <button
             className="quiet"
@@ -277,7 +297,7 @@ export default function NovelEditor({
             type="button"
             onClick={onCancel}
           >
-            Cancelar
+            {translate("ui.novels.noveleditor.cancel")}
           </button>
         </div>
       </form>

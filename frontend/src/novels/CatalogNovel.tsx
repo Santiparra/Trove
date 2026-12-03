@@ -1,3 +1,4 @@
+import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
 import type {
@@ -32,21 +33,33 @@ export function PublicationSources({
 }: {
   publication: Publication;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   return (
     <>
       <p>
-        Novela ligera · RanobeDB · Serie {p.seriesID} · Libro {p.bookID}
+        {translate("ui.novels.catalognovel.light-novel-ranobedb-series")}{" "}
+        {p.seriesID} {translate("ui.novels.catalognovel.book")} {p.bookID}
         {p.releaseID
           ? ` · Publicación ${p.releaseID}`
-          : " · Sin publicación seleccionada"}
+          : translate("ui.novels.catalognovel.no-publication-selected")}
       </p>
       <p>
-        Orden original: {p.order} · Consultado:{" "}
-        {new Date(p.fetchedAt).toLocaleString("es")}
+        {translate("ui.novels.catalognovel.original-order")} {p.order}{" "}
+        {translate("ui.novels.catalognovel.retrieved")}{" "}
+        {new Date(p.fetchedAt).toLocaleString(language)}
       </p>
-      {p.releaseTitle && <p>Título de publicación: {p.releaseTitle}</p>}
+      {p.releaseTitle && (
+        <p>
+          {translate("ui.novels.catalognovel.publication-title")}{" "}
+          {p.releaseTitle}
+        </p>
+      )}
       {p.hardcoverCategory && (
-        <p>Categoría Hardcover verificada: {p.hardcoverCategory}</p>
+        <p>
+          {translate("ui.novels.catalognovel.verified-hardcover-category")}{" "}
+          {p.hardcoverCategory}
+        </p>
       )}
       {p.isbn && <p>ISBN-13: {p.isbn}</p>}
       {Object.entries(p.sources || {}).map(
@@ -84,6 +97,8 @@ export default function CatalogNovel({
   loadingSeries?: boolean;
   browseError?: string;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   const [preview, setPreview] = useState(initial);
   const [number, setNumber] = useState(initial.publication.number || 1);
   const [choices, setChoices] = useState<Release[]>([]);
@@ -248,13 +263,16 @@ export default function CatalogNovel({
         <div className="profile-classification-grid">
           <ClassificationEditor
             compact
-            title="Clasificación de novela"
+            title={translate("ui.novels.catalognovel.novel-classification")}
             effective={series.classification}
           />
           {ready && (
             <ClassificationEditor
               compact
-              title={`Clasificación del volumen ${label}`}
+              title={translate(
+                "ui.novels.catalognovel.classification-for-volume",
+                label,
+              )}
               effective={p.classification}
             />
           )}
@@ -284,21 +302,24 @@ export default function CatalogNovel({
                 secondary
                 caption={`Vol. ${label}`}
                 rating={p.rating}
-                provider={`RanobeDB · volumen ${label}`}
+                provider={translate(
+                  "ui.novels.catalognovel.ranobedb-volume",
+                  label,
+                )}
               />
             )}
           </div>
         ) : null
       }
       book={book}
-      ariaLabel="Detalle de novela de catálogo"
-      subtitle={`${loadingSeries ? "Consultando novela" : "Novela ligera"} · Volumen ${label}${p.title ? ` · ${p.title}` : ""}`}
+      ariaLabel={translate("ui.novels.catalognovel.catalog-novel-details")}
+      subtitle={`${loadingSeries ? translate("ui.novels.catalognovel.looking-up-novel") : translate("ui.novels.catalognovel.light-novel")} · Volumen ${label}${p.title ? ` · ${p.title}` : ""}`}
       description={ready ? p.description || series.description : undefined}
       coverURL={p.coverURL}
       editionInfo={ready ? p : undefined}
       formatLabel={
         p.releaseFormat === "print" && p.format === "other"
-          ? "Impreso"
+          ? translate("ui.novels.catalognovel.print")
           : undefined
       }
       sourceDetails={ready ? <PublicationSources publication={p} /> : undefined}
@@ -312,14 +333,16 @@ export default function CatalogNovel({
         <>
           <section
             className="management-group"
-            aria-label="Gestión de biblioteca"
+            aria-label={translate("ui.novels.catalognovel.library-management")}
           >
-            <h3>Tu biblioteca</h3>
+            <h3>{translate("ui.novels.catalognovel.your-library")}</h3>
             {local ? (
               <>
                 <p className="local-match">
-                  {target ? "Vincular con" : "Coincidencia local"}:{" "}
-                  <strong>{local.title}</strong>
+                  {target
+                    ? translate("ui.novels.catalognovel.link-to")
+                    : translate("ui.novels.catalognovel.local-match")}
+                  : <strong>{local.title}</strong>
                 </p>
                 {preview.match.message && (
                   <p className="management-hint">{preview.match.message}</p>
@@ -336,13 +359,15 @@ export default function CatalogNovel({
                       void action(async () =>
                         onDone(
                           await Novels.LinkCatalog(local.id, preview.token),
-                          "Publicación vinculada sin cambiar tu seguimiento.",
+                          translate(
+                            "ui.novels.catalognovel.publication-linked-without-changing-your-progress",
+                          ),
                           number,
                         ),
                       )
                     }
                   >
-                    Vincular publicación
+                    {translate("ui.novels.catalognovel.link-publication")}
                   </button>
                 )}
                 {preview.match.novel && (
@@ -351,7 +376,7 @@ export default function CatalogNovel({
                     disabled={busy}
                     onClick={() => onDone(preview.match.novel!, "", number)}
                   >
-                    Abrir registro existente
+                    {translate("ui.novels.catalognovel.open-existing-entry")}
                   </button>
                 )}
               </>
@@ -365,14 +390,16 @@ export default function CatalogNovel({
                     }
                     onClick={() => add(status)}
                   >
-                    Agregar ·{" "}
+                    {translate("ui.novels.catalognovel.add")}{" "}
                     {
                       info.statuses.find((option) => option.value === status)
                         ?.label
                     }
                   </button>
                   <select
-                    aria-label="Estado al agregar novela"
+                    aria-label={translate(
+                      "ui.novels.catalognovel.status-when-adding-the-novel",
+                    )}
                     disabled={
                       busy || !ready || metadataLoading || loadingSeries
                     }
@@ -381,50 +408,64 @@ export default function CatalogNovel({
                   >
                     {info.statuses.map((option) => (
                       <option key={option.value} value={option.value}>
-                        {option.value === "read" ? "Leída" : option.label}
+                        {option.value === "read"
+                          ? translate("ui.novels.catalognovel.read")
+                          : choiceLabel(
+                              language,
+                              "status",
+                              option.value,
+                              option.label,
+                            )}
                       </option>
                     ))}
                   </select>
                 </div>
                 <label className="catalog-series">
-                  Volúmenes completados
+                  {translate("ui.novels.catalognovel.completed-volumes")}
                   <input
-                    aria-label="Volúmenes completados al agregar"
+                    aria-label={translate(
+                      "ui.novels.catalognovel.completed-volumes-when-adding",
+                    )}
                     type="number"
                     min={0}
                     max={10000}
                     step={1}
-                    placeholder="Desconocidos"
+                    placeholder={translate("ui.novels.catalognovel.unknown")}
                     value={completed}
                     disabled={busy || loadingSeries}
                     onChange={(event) => setCompleted(event.target.value)}
                   />
                 </label>
                 <small className="management-hint">
-                  El catálogo no establece tu total ni marca volúmenes leídos
-                  automáticamente.
+                  {translate(
+                    "ui.novels.catalognovel.the-catalog-does-not-set-your-total",
+                  )}
                 </small>
               </>
             )}
           </section>
           <section
             className="management-group"
-            aria-label="Publicación del volumen"
+            aria-label={translate("ui.novels.catalognovel.volume-publication")}
           >
-            <h3>Volumen y publicación</h3>
+            <h3>
+              {translate("ui.novels.catalognovel.volume-and-publication")}
+            </h3>
             <strong className="management-hint">
               {ready
                 ? p.releaseID
                   ? `${p.language} · ${publicationFormat(p.releaseFormat)}`
-                  : "Sin publicación preferida verificada"
-                : "Consultando publicación…"}
+                  : translate(
+                      "ui.novels.catalognovel.no-verified-preferred-publication",
+                    )
+                : translate("ui.novels.catalognovel.looking-up-publication")}
             </strong>
             <button
               className="secondary"
               disabled={busy || localOnly || loadingSeries || !preview.token}
               onClick={() => setPicking((value) => !value)}
             >
-              Elegir volumen o publicación
+              {translate("ui.novels.catalognovel.choose-volume-or-publication")}
             </button>
           </section>
           {(error || browseError) && (
@@ -438,22 +479,24 @@ export default function CatalogNovel({
       {picking && (
         <section
           className="edition-picker"
-          aria-label="Publicaciones de novela"
+          aria-label={translate("ui.novels.catalognovel.novel-publications")}
         >
           <div className="card-heading">
-            <h2>Volumen y publicación</h2>
+            <h2>
+              {translate("ui.novels.catalognovel.volume-and-publication")}
+            </h2>
             <button
               className="quiet"
               disabled={busy}
               onClick={() => setPicking(false)}
             >
-              Cerrar publicaciones
+              {translate("ui.novels.catalognovel.close-publications")}
             </button>
           </div>
           <label className="catalog-series">
-            Orden de lectura
+            {translate("ui.novels.catalognovel.reading-order")}
             <select
-              aria-label="Volumen de catálogo"
+              aria-label={translate("ui.novels.catalognovel.catalog-volume")}
               value={number}
               disabled={busy || localOnly}
               onChange={(event) => void load(Number(event.target.value), "")}
@@ -468,7 +511,11 @@ export default function CatalogNovel({
               ))}
             </select>
           </label>
-          {choicesLoading && <p role="status">Consultando publicaciones…</p>}
+          {choicesLoading && (
+            <p role="status">
+              {translate("ui.novels.catalognovel.looking-up-publications")}
+            </p>
+          )}
           <div className="edition-grid">
             {choices.map((release) => (
               <button
@@ -483,30 +530,36 @@ export default function CatalogNovel({
                 <strong>{release.title}</strong>
                 <span>
                   {release.language} · {publicationFormat(release.format)} ·{" "}
-                  {release.publishedOn || "Fecha desconocida"}
+                  {release.publishedOn ||
+                    translate("ui.novels.catalognovel.unknown-date")}
                 </span>
                 <span>
-                  {release.isbn ? `ISBN ${release.isbn}` : "Sin ISBN"}
+                  {release.isbn
+                    ? `ISBN ${release.isbn}`
+                    : translate("ui.novels.catalognovel.no-isbn")}
                 </span>
               </button>
             ))}
           </div>
         </section>
       )}
-      <section className="novel-volumes" aria-label="Volúmenes de la novela">
+      <section
+        className="novel-volumes"
+        aria-label={translate("ui.novels.catalognovel.novel-volumes")}
+      >
         <div className="card-heading">
-          <h2>Volúmenes</h2>
+          <h2>{translate("ui.novels.catalognovel.volumes")}</h2>
           <span className="management-hint">
             {series.books.length
               ? `${series.books.length} disponibles en catálogo`
-              : "Consultando volúmenes…"}
+              : translate("ui.novels.catalognovel.looking-up-volumes")}
           </span>
         </div>
         {loadingSeries ? (
           <div
             className="gallery-loading-skeleton"
             role="status"
-            aria-label="Cargando volúmenes"
+            aria-label={translate("ui.novels.catalognovel.loading-volumes")}
           >
             <span />
             <span />

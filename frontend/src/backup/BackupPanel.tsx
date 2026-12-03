@@ -1,3 +1,9 @@
+import {
+  message,
+  useInterfaceLocale,
+  type Language,
+  type MessageKey,
+} from "../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Backups from "../../bindings/github.com/Santiparra/Trove/internal/desktop/backups";
 import type {
@@ -9,24 +15,21 @@ import type {
 import Icon from "../components/Icon";
 import { errorMessage } from "../books/presentation";
 
-export function phaseLabel(phase: string) {
-  return (
-    (
-      {
-        unconfigured: "Configurar respaldo",
-        pending: "Respaldo pendiente",
-        saving: "Respaldando…",
-        current: "Respaldo al día",
-        error: "Error de respaldo",
-      } as Record<string, string>
-    )[phase] || "Respaldo"
-  );
+export function phaseLabel(phase: string, language: Language) {
+  const keys: Record<string, MessageKey> = {
+    unconfigured: "backup.unconfigured",
+    pending: "backup.pending",
+    saving: "backup.saving",
+    current: "backup.current",
+    error: "backup.error",
+  };
+  return message(language, keys[phase] ?? "backup.label");
 }
 
-function timestamp(value: string) {
-  if (!value) return "Sin generación comprobada en esta sesión";
+function timestamp(value: string, language: Language) {
+  if (!value) return message(language, "backup.notVerified");
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("es");
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(language);
 }
 
 export default function BackupPanel({
@@ -42,6 +45,8 @@ export default function BackupPanel({
   onRestored: () => void;
   onNotice?: (message: string) => void;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPendingPreview] = useState<Preview | null>(null);
@@ -135,33 +140,37 @@ export default function BackupPanel({
       <header className="backup-heading">
         <div>
           <p className="eyebrow">
-            DATOS LOCALES · PERFIL {state?.profile || "ACTUAL"}
+            {translate("ui.backup.backuppanel.local-data-profile")}{" "}
+            {state?.profile || "ACTUAL"}
           </p>
-          <h2 id="backup-title">Respaldo y restauración</h2>
+          <h2 id="backup-title">
+            {translate("ui.backup.backuppanel.backup-and-restore")}
+          </h2>
         </div>
       </header>
       <section
         className={`backup-state-card backup-${state?.phase || "unconfigured"}`}
-        aria-label="Estado del respaldo"
+        aria-label={translate("ui.backup.backuppanel.backup-status")}
       >
-        <strong>{phaseLabel(state?.phase || "unconfigured")}</strong>
-        <span>{timestamp(state?.lastSavedAt || "")}</span>
+        <strong>{phaseLabel(state?.phase || "unconfigured", language)}</strong>
+        <span>{timestamp(state?.lastSavedAt || "", language)}</span>
         {state?.lastError && <p role="alert">{state.lastError}</p>}
       </section>
       <section className="backup-section">
-        <h3>Resguardo automático</h3>
+        <h3>{translate("ui.backup.backuppanel.automatic-backups")}</h3>
         <p>
-          Elegí una carpeta una vez. Trove guardará SQLite y JSON después de los
-          cambios y al cerrar normalmente, manteniendo la generación actual y
-          una anterior.
+          {translate(
+            "ui.backup.backuppanel.choose-a-folder-once-trove-saves-sqlite",
+          )}
         </p>
         <code className="backup-path">
-          {state?.folder || "Sin carpeta configurada"}
+          {state?.folder ||
+            translate("ui.backup.backuppanel.no-folder-configured")}
         </code>
         <p className="backup-help">
-          Se añade la subcarpeta del perfil para separar pruebas y uso habitual.
-          Drive/Dropbox sincronizan estos archivos por su cuenta; este estado
-          solo confirma el resguardo local.
+          {translate(
+            "ui.backup.backuppanel.trove-adds-a-profile-subfolder-to-separate",
+          )}
         </p>
         <div className="backup-actions">
           <button
@@ -172,7 +181,9 @@ export default function BackupPanel({
             }
           >
             <Icon name="folder" size={16} />
-            {state?.folder ? "Cambiar carpeta" : "Elegir carpeta"}
+            {state?.folder
+              ? translate("ui.backup.backuppanel.change-folder")
+              : translate("ui.backup.backuppanel.choose-folder")}
           </button>
           <button
             className="quiet"
@@ -180,37 +191,45 @@ export default function BackupPanel({
             onClick={() =>
               void action(async () => {
                 onState(await Backups.BackupNow());
-                onNotice?.("Respaldo completo y verificado.");
+                onNotice?.(
+                  translate(
+                    "ui.backup.backuppanel.backup-completed-and-verified",
+                  ),
+                );
               })
             }
           >
             <Icon name="backup" size={16} />
-            Respaldar ahora / reintentar
+            {translate("ui.backup.backuppanel.back-up-now-retry")}
           </button>
         </div>
       </section>
       <section className="backup-section">
-        <h3>Recuperar una biblioteca</h3>
+        <h3>{translate("ui.backup.backuppanel.recover-a-library")}</h3>
         {!preview && (
           <>
             <label className="restore-choice-label">
-              Respaldo
+              {translate("ui.backup.backuppanel.backup")}
               <select
-                aria-label="Generación a restaurar"
+                aria-label={translate(
+                  "ui.backup.backuppanel.backup-to-restore",
+                )}
                 disabled={busy || choicesLoading || !choices.length}
                 value={selectedGeneration}
                 onChange={(event) => setSelectedGeneration(event.target.value)}
               >
                 {choices.map((choice) => (
                   <option key={choice.generation} value={choice.generation}>
-                    {choice.label} · {timestamp(choice.createdAt)}
+                    {choice.label} · {timestamp(choice.createdAt, language)}
                   </option>
                 ))}
                 {!choices.length && (
                   <option value="">
                     {choicesLoading
-                      ? "Comprobando respaldos…"
-                      : "Sin generaciones válidas en la carpeta configurada"}
+                      ? translate("ui.backup.backuppanel.checking-backups")
+                      : translate(
+                          "ui.backup.backuppanel.no-valid-backups-in-the-configured-folder",
+                        )}
                   </option>
                 )}
               </select>
@@ -232,24 +251,19 @@ export default function BackupPanel({
                   })
                 }
               >
-                Revisar respaldo seleccionado
+                {translate("ui.backup.backuppanel.review-selected-backup")}
               </button>
               <button
                 className="quiet"
                 disabled={busy || choicesLoading}
                 onClick={() => setChoicesRevision((value) => value + 1)}
               >
-                Actualizar lista
+                {translate("ui.backup.backuppanel.refresh-list")}
               </button>
             </div>
           </>
         )}
-        <p>
-          Seleccioná un archivo <strong>trove.sqlite</strong> o{" "}
-          <strong>trove.json</strong> generado por Trove. Se validará y
-          preparará una copia antes de pedirte confirmación. No es una
-          importación de StoryGraph, MAL u otros servicios.
-        </p>
+        <p>{translate("backup.restoreFileHelp")}</p>
         <button
           className="quiet"
           disabled={busy}
@@ -271,11 +285,15 @@ export default function BackupPanel({
           }
         >
           <Icon name="refresh" size={16} />
-          Seleccionar respaldo para restaurar
+          {translate("ui.backup.backuppanel.select-a-backup-to-restore")}
         </button>
         {preview && (
           <div className="restore-preview">
-            <h4>Biblioteca validada para restaurar</h4>
+            <h4>
+              {translate(
+                "ui.backup.backuppanel.library-verified-for-restoration",
+              )}
+            </h4>
             <button
               className="quiet"
               disabled={busy}
@@ -288,30 +306,38 @@ export default function BackupPanel({
                 })
               }
             >
-              Cambiar selección
+              {translate("ui.backup.backuppanel.change-selection")}
             </button>
             <dl>
-              <dt>Archivo</dt>
+              <dt>{translate("ui.backup.backuppanel.file")}</dt>
               <dd>{preview.kind}</dd>
-              <dt>Generado</dt>
-              <dd>{timestamp(preview.createdAt)}</dd>
-              <dt>Contenido</dt>
+              <dt>{translate("ui.backup.backuppanel.created")}</dt>
+              <dd>{timestamp(preview.createdAt, language)}</dd>
+              <dt>{translate("ui.backup.backuppanel.contents")}</dt>
               <dd>
-                {preview.works} obras · {preview.editions} ediciones ·{" "}
-                {preview.cycles} ciclos
+                {translate(
+                  "backup.contents",
+                  preview.works,
+                  preview.editions,
+                  preview.cycles,
+                )}
               </dd>
-              <dt>Destino</dt>
-              <dd>Perfil {preview.profile}</dd>
+              <dt>{translate("ui.backup.backuppanel.destination")}</dt>
+              <dd>
+                {translate("ui.backup.backuppanel.profile")} {preview.profile}
+              </dd>
             </dl>
             <code className="backup-path">{preview.source}</code>
             <p className="restore-warning">
-              Se reemplazará la biblioteca completa de este perfil, no se
-              mezclarán registros. Cerrá otras instancias de Trove. Se
-              conservará una copia local de la biblioteca anterior.
+              {translate(
+                "ui.backup.backuppanel.this-replaces-the-entire-library-for-this",
+              )}
             </p>
             {preview.works === 0 && (
               <p className="restore-warning">
-                Esta copia contiene una biblioteca vacía.
+                {translate(
+                  "ui.backup.backuppanel.this-backup-contains-an-empty-library",
+                )}
               </p>
             )}
             <label className="restore-approval">
@@ -321,8 +347,7 @@ export default function BackupPanel({
                 disabled={busy}
                 onChange={(event) => setApproved(event.target.checked)}
               />
-              Entiendo que se reemplazará la biblioteca del perfil{" "}
-              {preview.profile}.
+              {translate("backup.restoreApproval", preview.profile)}
             </label>
             <div className="backup-actions">
               <button
@@ -336,22 +361,27 @@ export default function BackupPanel({
                   })
                 }
               >
-                Cancelar preparación
+                {translate("ui.backup.backuppanel.cancel-preparation")}
               </button>
               <button
                 className="danger-button"
                 disabled={busy || !approved}
                 onClick={() => void action(confirm)}
               >
-                Restaurar y reemplazar biblioteca
+                {translate("ui.backup.backuppanel.restore-and-replace-library")}
               </button>
             </div>
           </div>
         )}
         {result && (
           <div className="restore-success" role="status">
-            <strong>Biblioteca restaurada: {result.works} obras.</strong>
-            <p>Copia de la biblioteca anterior:</p>
+            <strong>
+              {translate("ui.backup.backuppanel.library-restored")}{" "}
+              {result.works} obras.
+            </strong>
+            <p>
+              {translate("ui.backup.backuppanel.copy-of-the-previous-library")}
+            </p>
             <code className="backup-path">{result.safetyCopy}</code>
           </div>
         )}
@@ -363,13 +393,15 @@ export default function BackupPanel({
       )}
       {busy && (
         <p className="backup-working" role="status">
-          Procesando… Esperá a que termine la operación.
+          {translate(
+            "ui.backup.backuppanel.processing-wait-for-the-operation-to-finish",
+          )}
         </p>
       )}
       <p className="backup-help">
-        Los respaldos son legibles, sin cifrado propio. Se excluyen portadas,
-        cachés, logs y credenciales. El JSON conserva identidades y relaciones
-        sin depender del motor SQLite.
+        {translate(
+          "ui.backup.backuppanel.backups-are-readable-and-unencrypted-they-exclude",
+        )}
       </p>
     </section>
   );

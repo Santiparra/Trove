@@ -3,5 +3,9 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
-  test: { environment: "jsdom", clearMocks: true },
+  test: {
+    environment: "jsdom",
+    clearMocks: true,
+    setupFiles: ["./src/i18n/testLocale.ts"],
+  },
 });
