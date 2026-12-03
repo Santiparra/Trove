@@ -199,6 +199,7 @@ export class MetadataRefreshStatus {
     "total": number;
     "updated": number;
     "skipped": number;
+    "paused": number;
     "failed": number;
     "pending": number;
     "current": string;
@@ -217,6 +218,9 @@ export class MetadataRefreshStatus {
         }
         if (!("skipped" in $$source)) {
             this["skipped"] = 0;
+        }
+        if (!("paused" in $$source)) {
+            this["paused"] = 0;
         }
         if (!("failed" in $$source)) {
             this["failed"] = 0;

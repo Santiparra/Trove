@@ -148,6 +148,7 @@ func (s *Service) RefreshPublication(ctx context.Context, id string, expected no
 		return Novel{}, errors.New("el vínculo cambió durante la consulta; no se reemplazó metadata")
 	}
 	fresh.Language, fresh.Format = n.Catalog.Language, n.Catalog.Format
+	fresh = novelcatalog.KeepMissingSeries(*n.Catalog, fresh)
 	for _, v := range n.Volumes {
 		if v.Number == pub.Number && v.Catalog != nil && v.Catalog.ReleaseID == pub.ReleaseID && v.Catalog.ISBN != "" && pub.ISBN != "" && v.Catalog.ISBN != pub.ISBN {
 			return Novel{}, errors.New("el ISBN de la publicación cambió; revisá el vínculo antes de reemplazar metadata")
@@ -183,6 +184,7 @@ func (s *Service) RefreshLinkedCatalog(ctx context.Context, before Novel, fresh 
 		return Novel{}, errors.New("cambiaron los volúmenes vinculados")
 	}
 	fresh.Language, fresh.Format = n.Catalog.Language, n.Catalog.Format
+	fresh = novelcatalog.KeepMissingSeries(*n.Catalog, fresh)
 	for _, pub := range publications {
 		v, ok := current[pub.Number]
 		prior := old[pub.Number]

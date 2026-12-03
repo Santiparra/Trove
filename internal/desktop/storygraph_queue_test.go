@@ -9,11 +9,61 @@ import (
 	"time"
 
 	"github.com/Santiparra/Trove/internal/books"
+	cat "github.com/Santiparra/Trove/internal/catalog"
 	"github.com/Santiparra/Trove/internal/novels"
 	"github.com/Santiparra/Trove/internal/providers"
 	"github.com/Santiparra/Trove/internal/storage/sqlite"
 	"github.com/Santiparra/Trove/internal/storygraph"
 )
+
+func TestStoryGraphRebuildInvalidatesMetadataWorkEvenWhenIDsSurvive(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	store, err := sqlite.Open(filepath.Join(dir, "library.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	service := books.NewService(store)
+	library := NewLibrary(service, "test", dir, "")
+	remote := &catalogRemote{}
+	adapter := NewCatalog(cat.New(remote, nil), nil, nil, library, nil)
+	snapshot, err := adapter.service.Resolve(ctx, "20")
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := service.AddCatalog(ctx, snapshot, "", "to-read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	book := created.Book
+	review, err := storygraph.Parse(strings.NewReader("Title,Authors,Read Status\nExample,Author,read\n"), "sample.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	review.BooksPolicy = "replace"
+	review.Rows[0].Destination = "books"
+	review.Rows[0].Matches = map[string]storygraph.Match{"books": {State: "ready", Target: &storygraph.Target{Kind: "local", ID: book.ID}}}
+	if _, err = store.ChangeStoryGraphReview(ctx, func(*storygraph.Review) (*storygraph.Review, error) { return &review, nil }); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStoryGraph(store, library, nil)
+	impact, err := s.InspectImpact(review.ID, "books")
+	if err != nil || !impact.Allowed {
+		t.Fatalf("invalid replacement impact: %+v, %v", impact, err)
+	}
+	oldEpoch := library.dataEpoch
+	if _, err = s.Apply(review.ID, "books", impact.Token); err != nil {
+		t.Fatal(err)
+	}
+	current, err := service.Get(ctx, book.ID)
+	if err != nil || current.Edition.Catalog == nil || current.Edition.ID != book.Edition.ID {
+		t.Fatalf("the test requires a preserved link: %v", err)
+	}
+	if _, err = adapter.refresh(ctx, book.ID, &oldEpoch); !errors.Is(err, errRefreshInterrupted) {
+		t.Fatalf("queued work accepted an obsolete library: %v", err)
+	}
+}
 
 func TestStoryGraphResumesSavedQueueWithoutChangingLibrary(t *testing.T) {
 	ctx := context.Background()

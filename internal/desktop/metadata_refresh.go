@@ -19,6 +19,7 @@ type MetadataRefreshStatus struct {
 	Total   int    `json:"total"`
 	Updated int    `json:"updated"`
 	Skipped int    `json:"skipped"`
+	Paused  int    `json:"paused"`
 	Failed  int    `json:"failed"`
 	Pending int    `json:"pending"`
 	Current string `json:"current"`
@@ -201,6 +202,9 @@ func (r *MetadataRefresh) run(selected map[string]bool) {
 		switch {
 		case job.refresh == nil:
 			r.state.Skipped++
+		case providers.CatalogPaused(err):
+			r.state.Skipped++
+			r.state.Paused++
 		case err != nil:
 			r.state.Failed++
 			r.state.Detail = job.title + ": " + err.Error()

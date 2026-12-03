@@ -60,6 +60,8 @@ func TestMetadataRefreshUpdatesSeriesAndLinkedVolumeOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	series.Description = "Previously saved series synopsis"
+	series.CoverURL = "https://images.ranobedb.org/cover.jpg"
 	pub, err := novelcatalog.New(base, nil).Resolve(ctx, series, 1, "30")
 	if err != nil {
 		t.Fatal(err)
@@ -81,7 +83,8 @@ func TestMetadataRefreshUpdatesSeriesAndLinkedVolumeOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	if state := r.State(); state.Updated != 1 || len(fixture.requested) != 1 || fixture.requested[0] != "20" ||
-		updated.Catalog.Title != "Refreshed series" || len(updated.Volumes) != 1 || updated.Volumes[0].Catalog.Description != "Refreshed volume" || updated.Status != entry.Novel.Status {
+		updated.Catalog.Title != "Refreshed series" || updated.Catalog.Description != series.Description || updated.Catalog.CoverURL != series.CoverURL ||
+		len(updated.Volumes) != 1 || updated.Volumes[0].Catalog.Description != "Refreshed volume" || updated.Status != entry.Novel.Status {
 		t.Fatalf("unexpected series or volume refresh: %+v, requested %v", state, fixture.requested)
 	}
 }

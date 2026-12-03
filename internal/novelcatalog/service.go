@@ -206,6 +206,33 @@ func (s *Service) resolve(ctx context.Context, series Series, number int, releas
 	}
 	return base, nil
 }
+
+// KeepMissingSeries retains optional metadata when a refresh only returns part of the snapshot.
+func KeepMissingSeries(old, fresh Series) Series {
+	if old.ID != fresh.ID {
+		return fresh
+	}
+	if fresh.OriginalTitle == "" {
+		fresh.OriginalTitle = old.OriginalTitle
+	}
+	if fresh.Description == "" {
+		fresh.Description = old.Description
+	}
+	if fresh.CoverURL == "" {
+		fresh.CoverURL = old.CoverURL
+	}
+	if len(fresh.Authors) == 0 {
+		fresh.Authors = old.Authors
+	}
+	if fresh.Classification == nil {
+		fresh.Classification = old.Classification
+	}
+	if fresh.Rating == nil {
+		fresh.Rating = old.Rating
+	}
+	return fresh
+}
+
 func KeepMissing(old, fresh Publication) Publication {
 	if old.BookID != fresh.BookID || old.ReleaseID != fresh.ReleaseID {
 		return fresh

@@ -140,6 +140,9 @@ export default function MetadataRefreshPanel({
             {status.updated} actualizadas · {status.skipped} omitidas ·{" "}
             {status.failed} fallidas · {status.pending} pendientes
           </p>
+          {status.paused > 0 && (
+            <p>Omitidas por pausa del proveedor: {status.paused}.</p>
+          )}
           {status.detail && <p>{status.detail}</p>}
         </div>
       )}

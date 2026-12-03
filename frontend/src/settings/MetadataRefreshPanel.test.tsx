@@ -19,6 +19,27 @@ vi.mock(
 );
 afterEach(cleanup);
 
+it("distinguishes paused-provider skips from failures in the result", async () => {
+  api.State.mockResolvedValue({
+    phase: "finished",
+    total: 3,
+    updated: 0,
+    skipped: 2,
+    paused: 1,
+    failed: 1,
+    pending: 0,
+    current: "",
+    detail: "Synthetic provider failure",
+  });
+  render(<MetadataRefreshPanel localOnly={false} />);
+  expect(
+    await screen.findByText("Omitidas por pausa del proveedor: 1."),
+  ).toBeTruthy();
+  expect(
+    screen.getByText("0 actualizadas · 2 omitidas · 1 fallidas · 0 pendientes"),
+  ).toBeTruthy();
+});
+
 it("starts only the selected media and reconnects to an active batch after leaving Settings", async () => {
   const idle = {
     phase: "idle",
