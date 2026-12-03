@@ -47,6 +47,10 @@ func (s *Service) Releases(ctx context.Context, series Series, number int) ([]Re
 	return book.Releases, nil
 }
 func (s *Service) Resolve(ctx context.Context, series Series, number int, releaseID string) (Publication, error) {
+	return s.resolve(ctx, series, number, releaseID, true)
+}
+
+func (s *Service) resolve(ctx context.Context, series Series, number int, releaseID string, pickPreferred bool) (Publication, error) {
 	explicitRelease := releaseID != ""
 	if err := series.Validate(); err != nil {
 		return Publication{}, err
@@ -78,6 +82,8 @@ func (s *Service) Resolve(ctx context.Context, series Series, number int, releas
 		if base.Label == "" {
 			base.Label = PrintedLabel(book.Title, book.OriginalTitle)
 		}
+	}
+	if releaseID == "" && pickPreferred {
 		lang := series.Language
 		if lang == "" {
 			lang = "en"
@@ -185,7 +191,7 @@ func (s *Service) Resolve(ctx context.Context, series Series, number int, releas
 			publication.Sources["cover"] = bookSource
 		}
 		base = publication
-	} else {
+	} else if pickPreferred {
 		language, format := series.Language, series.Format
 		if language == "" {
 			language = "en"

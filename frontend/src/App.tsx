@@ -45,6 +45,7 @@ import NovelWorkspace from "./novels/NovelWorkspace";
 import ManhwaWorkspace from "./manhwa/ManhwaWorkspace";
 import StoryGraphReview from "./storygraph/StoryGraphReview";
 import SettingsPage, { type SettingsSection } from "./settings/SettingsPage";
+import MetadataRefreshPanel from "./settings/MetadataRefreshPanel";
 import EditionPicker from "./catalog/EditionPicker";
 
 const media: { key: string; label: string; icon: IconName }[] = [
@@ -711,6 +712,9 @@ export default function App() {
             )}
             {settingsSection === "importers" && (
               <StoryGraphReview key={revision} onBusy={setBusy} />
+            )}
+            {settingsSection === "metadata" && (
+              <MetadataRefreshPanel localOnly={localOnly} />
             )}
           </SettingsPage>
         ) : section === "manhwa" ? (

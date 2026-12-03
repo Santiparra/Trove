@@ -81,13 +81,17 @@ func main() {
 	novelCatalog := novelcatalog.New(ranobe, hardcover)
 	novelService := novels.NewService(store)
 	catalogService := desktop.NewCatalog(bookCatalog, vault, providers.NewCovers(filepath.Join(cfg.DataDir, "catalog-covers"), network), library, health)
+	novelDesktop := desktop.NewNovels(novelService, library, novelCatalog, network)
+	manhwaDesktop := desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)
+	metadataRefresh := desktop.NewMetadataRefresh(library, catalogService, novelDesktop, manhwaDesktop, network)
+	defer desktop.StopMetadataRefresh(metadataRefresh)
 	app := application.New(application.Options{
 		Name: "Trove", Description: "Biblioteca personal multimedia local",
 		Windows:  application.WindowsOptions{WebviewUserDataPath: filepath.Join(cfg.DataDir, "webview")},
-		Services: []application.Service{application.NewService(library), application.NewService(catalogService), application.NewService(desktop.NewNovels(novelService, library, novelCatalog, network))},
+		Services: []application.Service{application.NewService(library), application.NewService(catalogService), application.NewService(novelDesktop), application.NewService(metadataRefresh)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
-	app.RegisterService(application.NewService(desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)))
+	app.RegisterService(application.NewService(manhwaDesktop))
 	story := desktop.NewStoryGraph(store, library, func() (string, error) {
 		return app.Dialog.OpenFile().SetTitle("Seleccionar exportación de StoryGraph").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("CSV de StoryGraph", "*.csv").PromptForSingleSelection()
 	})

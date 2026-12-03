@@ -43,3 +43,15 @@
 .backup-settings > header {
   width: 100%;
 }
+.settings-metadata-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  border: 1px solid #41534b;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.metadata-refresh-result {
+  display: grid;
+  gap: 6px;
+}

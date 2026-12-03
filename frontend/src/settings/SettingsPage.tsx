@@ -6,6 +6,7 @@ const sections = [
   ["keys", "Claves"],
   ["providers", "Salud de proveedores"],
   ["importers", "Importadores"],
+  ["metadata", "Metadatos"],
 ] as const;
 
 export type SettingsSection = (typeof sections)[number][0];

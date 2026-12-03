@@ -65,3 +65,8 @@ func (s *Service) book(ctx context.Context, seriesID, bookID string) (Book, erro
 func (s *Service) ResolveFresh(ctx context.Context, series Series, number int, releaseID string) (Publication, error) {
 	return s.Resolve(context.WithValue(ctx, freshBookKey{}, true), series, number, releaseID)
 }
+
+// RefreshLinkedVolume keeps the existing release choice, including a volume-only link.
+func (s *Service) RefreshLinkedVolume(ctx context.Context, series Series, number int, releaseID string) (Publication, error) {
+	return s.resolve(context.WithValue(ctx, freshBookKey{}, true), series, number, releaseID, false)
+}

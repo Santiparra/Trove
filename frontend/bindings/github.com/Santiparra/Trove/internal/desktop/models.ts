@@ -194,6 +194,55 @@ export class Info {
     }
 }
 
+export class MetadataRefreshStatus {
+    "phase": string;
+    "total": number;
+    "updated": number;
+    "skipped": number;
+    "failed": number;
+    "pending": number;
+    "current": string;
+    "detail": string;
+
+    /** Creates a new MetadataRefreshStatus instance. */
+    constructor($$source: Partial<MetadataRefreshStatus> = {}) {
+        if (!("phase" in $$source)) {
+            this["phase"] = "";
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("updated" in $$source)) {
+            this["updated"] = 0;
+        }
+        if (!("skipped" in $$source)) {
+            this["skipped"] = 0;
+        }
+        if (!("failed" in $$source)) {
+            this["failed"] = 0;
+        }
+        if (!("pending" in $$source)) {
+            this["pending"] = 0;
+        }
+        if (!("current" in $$source)) {
+            this["current"] = "";
+        }
+        if (!("detail" in $$source)) {
+            this["detail"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MetadataRefreshStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MetadataRefreshStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MetadataRefreshStatus($$parsedSource as Partial<MetadataRefreshStatus>);
+    }
+}
+
 export class NovelPreview {
     "token": string;
     "series": novelcatalog$0.Series;

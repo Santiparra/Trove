@@ -93,13 +93,19 @@ func (m *Manhwa) RefreshCatalog(id string) (manhwa.Entry, error) {
 }
 
 func (m *Manhwa) loadCatalog(id, providerID string, refresh bool) (manhwa.Entry, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	return m.loadCatalogContext(context.Background(), id, providerID, refresh, nil)
+}
+
+func (m *Manhwa) loadCatalogContext(parent context.Context, id, providerID string, refresh bool, expectedEpoch *uint64) (manhwa.Entry, error) {
+	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
 	defer cancel()
 	m.library.gate.RLock()
 	epoch := m.library.dataEpoch
 	var expected manhwa.Entry
 	var err error
-	if id != "" || refresh {
+	if expectedEpoch != nil && (epoch != *expectedEpoch || m.library.closing) {
+		err = errRefreshInterrupted
+	} else if id != "" || refresh {
 		expected, err = m.service.Get(ctx, id)
 	}
 	m.library.gate.RUnlock()
@@ -138,7 +144,10 @@ func (m *Manhwa) loadCatalog(id, providerID string, refresh bool) (manhwa.Entry,
 			_ = secondary.Supplement(ctx, &snapshot, expected.Catalog)
 		}
 	}
-	return m.mutate(func(ctx context.Context) (manhwa.Entry, error) {
+	return m.mutate(func(_ context.Context) (manhwa.Entry, error) {
+		if err := ctx.Err(); err != nil {
+			return manhwa.Entry{}, err
+		}
 		if m.library.dataEpoch != epoch || m.network.LocalOnly() {
 			return manhwa.Entry{}, errors.New("cambió la biblioteca o el modo de red; repetí la consulta")
 		}
