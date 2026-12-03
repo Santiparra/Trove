@@ -1,6 +1,6 @@
 # Usage and local data
 
-The application currently uses Spanish UI labels, which are preserved below so you can find the actual controls. For a shorter introduction in Spanish, see [Cómo empezar y usar Trove](es/guia.md).
+Trove defaults to English and also supports Spanish. Set your preference under **Settings → Language**. Some library instructions below use the Spanish labels; for a shorter introduction in Spanish, see [Cómo empezar y usar Trove](es/guia.md).
 
 ## Books and Light Novels libraries
 
@@ -19,13 +19,13 @@ Light Novels displays one entry per novel, with its volumes inside the detail pa
 
 ## Settings
 
-Open **Ajustes** in the sidebar to manage **Respaldos**, **Claves**, **Salud de proveedores**, and **Importadores**. The backup, key, and provider indicators in the header take you directly to their respective sections.
+Open **Settings** at the bottom of the sidebar to manage **Backups**, **Keys**, **Provider health**, and **Importers**. The backup, key, and provider indicators in the header take you directly to their respective sections.
 
-In **Ajustes → Metadatos**, choose **Libros**, **Novelas ligeras**, **Manhwa**, or any combination, then select **Refrescar todo**. Trove refreshes linked entries in the background, including each linked Light Novel series and its already-linked volumes. You can leave the screen and return to see progress and results. **Cancelar pendientes** lets the current entry finish before stopping. Failed refreshes leave saved metadata in place; provider pauses can skip entries, and local-only mode prevents starting a batch.
+In **Settings → Metadata**, choose **Books**, **Light Novels**, **Manhwa**, or any combination, then select **Refresh all**. Trove refreshes linked entries in the background, including each linked Light Novel series and its already-linked volumes. You can leave the screen and return to see progress and results. **Cancel pending items** lets the current entry finish before stopping. Failed refreshes leave saved metadata in place; provider pauses can skip entries, and local-only mode prevents starting a batch.
 
 ## Optional Books catalog
 
-1. Configure a Hardcover catalog key in **Ajustes → Claves** or open the section from the header indicator. Saving it does not query or synchronize your personal provider library.
+1. Configure a Hardcover catalog key in **Settings → Keys** or open the section from the header indicator. Saving it does not query or synchronize your personal provider library.
    **Obtener clave en Hardcover** opens the official key page in your browser. The indicator is yellow when setup is missing and neutral while its state is unknown. A saved key is not a guarantee that access has been validated.
 2. Use the main search by title, author, series, or ISBN. Selecting a result opens the shared detail page with cover, information, and management actions. Opening a work prefers a linked local edition; otherwise, the most informative edition among the provider's returned results is selected. A specific ISBN respects that edition.
 3. Use **Elegir otra edición** or **Cambiar edición vinculada** within the detail page to view up to 20 editions and search for another by ISBN. Searching and reviewing do not create library entries.
@@ -65,11 +65,11 @@ Disambiguation checks RanobeDB series → main book → single complete release,
 
 ## StoryGraph import
 
-1. Export your library as a CSV from StoryGraph. In Trove, open **Ajustes → Importadores** and choose **Abrir CSV** in the StoryGraph section.
-2. Assign rows to **Libros**, **Novelas ligeras**, **Ambos**, or **Desestimar**. Choose a policy for each library: keep existing records and add new ones, update matches, or rebuild that library.
-3. Select **Buscar coincidencias**. Trove checks local ISBNs first, then uses available catalog matches. The queue can be paused and resumed and survives a restart. In **Modo solo local**, remote lookups wait; local searches and manual decisions still work.
-4. Use **Revisar destino** to resolve ambiguous rows. You can pick a local or catalog match, choose **Añadir sin catálogo**, or discard that destination. Light Novel entries need a specific volume number.
-5. Select **Revisar impacto** for the library you want to apply. Review additions, updates, removals, and pending rows. Keep policies can apply resolved rows on their own. Rebuilding requires all rows to be assigned or excluded, and all rows selected for that destination to be resolved or discarded. It requires confirmation and creates a SQLite safety copy first.
+1. Export your library as a CSV from StoryGraph. In Trove, open **Settings → Importers** and choose **Open CSV** in the StoryGraph section.
+2. Assign destinations individually, to checked rows across pages, or to all filtered rows. Choose a policy for each library: keep and add, keep and update matches, or rebuild.
+3. In **Matching**, select **Find matches**. Trove checks local ISBNs first, then uses available catalog matches. The queue survives a restart and can be paused. Use the status counters to filter the list, inspect a candidate before confirming the link, or add unresolved entries without catalog links in a batch. Light Novel entries need a series name and volume number when creating a manual destination.
+4. In **Apply import**, review the impact before confirming. Keep policies allow partial application. Rebuilding requires resolving or discarding every selected row for that destination and creates a SQLite safety copy first.
+5. Use **Cancel import** to discard the draft, or **Finish review** after applying changes. Closing a review does not undo changes already written to the library.
 
 For updates, empty CSV values keep existing data. StoryGraph reviews are kept in a labeled note block, personal tags are merged, and an explicit ownership value can change the local flag. Trove imports identifiable reading dates without turning a read count into extra cycles. If a date could refer to a local reading without a completion date, the destination stays pending until you clarify the local history or discard it. A volume marked as read does not complete its novel. Reimporting the same entries uses their saved identity when applicable; a newly confirmed catalog target takes precedence.
 
@@ -171,7 +171,7 @@ Success messages float above the page without shifting its content. They close a
 ## Automatic backups
 
 1. Open **Respaldo y restauración**.
-2. Choose a folder separate from active data. The profile name is appended.
+2. Choose a folder separate from active data. Trove adds `regular`, `test`, or `development` and uses dated folders for new backup generations. Existing `habitual` backups remain available for recovery.
 3. An initial backup is created. Later changes are grouped for two seconds and backed up automatically.
 
 Two complete generations are retained, each containing `trove.sqlite`, `trove.json`, and `complete.json`. Unchanged content does not create a duplicate generation. Normal shutdown waits for accepted writes and completes pending backups. Forced termination may leave changes only in the active database; content is checked again on startup.

@@ -1,8 +1,8 @@
 # Cómo empezar y usar Trove
 
-Trove es una biblioteca y bitácora multimedia local para Windows x64. Es un proyecto personal abierto a quien quiera usarlo o contribuir. La interfaz sigue en español; la [documentación pública principal](../../README.md) se mantiene en inglés.
+Trove es una biblioteca y bitácora multimedia local para Windows x64. La interfaz arranca en inglés si todavía no elegiste un idioma. Para seguir esta guía, abrí **Settings → Language**, elegí **Español** y seguí usando Trove sin reiniciarlo. La preferencia se guarda por perfil. La [documentación pública principal](../../README.md) se mantiene en inglés.
 
-Guía revisada para la publicación de Ajustes. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
+Guía revisada para la publicación de Ajustes y la interfaz bilingüe. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
 
 ## 1. Descargar, ejecutar o desarrollar
 

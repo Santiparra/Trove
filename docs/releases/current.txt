@@ -1,1 +1,1 @@
-settings-and-metadata-refresh.md
+settings-and-everyday-use.md

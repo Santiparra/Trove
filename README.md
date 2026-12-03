@@ -1,12 +1,12 @@
-# Trove
+# <img src="docs/assets/trove-icon.svg" width="40" height="40" alt=""> Trove
 
 A local multimedia library and personal activity journal for **Windows x64**. Your reading history and personal records belong to the local library; external catalogs are optional.
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release: Settings and bulk metadata refresh.** Manage backups, provider access, and importers in one place, and refresh catalog metadata by medium. See the [release notes](docs/releases/settings-and-metadata-refresh.md) for changes since v0.1.19.
+**This release: Settings, language support, and easier imports.** Switch between English and Spanish, refresh catalog metadata by medium, and review StoryGraph imports in clearer steps. See the [release notes](docs/releases/settings-and-everyday-use.md) for changes since v0.1.19.
 
-Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. The application currently uses a Spanish interface. Public documentation is maintained in English, with a short Spanish guide reviewed when preparing PRs to `main`.
+Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. English is the default interface language; choose Español under **Settings → Language**. The choice is saved per profile.
 
 ## Available features
 
