@@ -559,13 +559,19 @@ describe("Catálogo de Libros", () => {
     expect(notes).toHaveProperty("value", "Borrador sin guardar");
     expect(confirm).not.toHaveBeenCalled();
   });
-  it("gestiona claves desde el encabezado sin ocupar la ficha", async () => {
+  it("abre Claves en Ajustes desde el indicador y actualiza su contador", async () => {
     catalog.State.mockResolvedValue({ configured: false });
     catalog.SaveKey.mockResolvedValue({ configured: true });
     render(<App />);
     await enterCatalog();
     expect(screen.queryByLabelText("Clave de catálogo")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Claves ·/ }));
+    expect(
+      screen.getByRole("heading", { name: "Ajustes", level: 1 }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Claves", current: "page" }),
+    ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Clave de catálogo"), {
       target: { value: "synthetic-key" },
     });
@@ -576,6 +582,38 @@ describe("Catálogo de Libros", () => {
       "",
     );
     expect(catalog.SaveKey).toHaveBeenCalledWith("synthetic-key");
+    expect(screen.getByRole("button", { name: "Claves · 1" })).toBeTruthy();
+  });
+  it("lleva los indicadores a su sección y agrupa StoryGraph en Importadores", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "Respaldo y restauración" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Respaldo y restauración" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Respaldos", current: "page" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Respaldo y restauración" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Proveedores ·/ }));
+    expect(
+      screen.getByRole("button", {
+        name: "Salud de proveedores",
+        current: "page",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: "Respaldo y restauración" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Importadores" }));
+    expect(
+      await screen.findByRole("button", { name: /Abrir CSV/ }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Importar StoryGraph" }),
+    ).toBeNull();
   });
   it("permite seguir con alta manual sin clave y no ofrece catálogo en Novelas ligeras", async () => {
     catalog.State.mockResolvedValue({ configured: false });

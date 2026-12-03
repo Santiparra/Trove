@@ -32,6 +32,7 @@ const paths = {
   chart: ["M4 4v16h17M8 16v-4m5 4V7m5 9v-6"],
   chevron: ["m9 5 7 7-7 7"],
   list: ["M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"],
+  settings: ["M4 6h16M4 12h16M4 18h16", "M8 4v4m8 2v4m-6 2v4"],
 } as const;
 
 export type IconName = keyof typeof paths;

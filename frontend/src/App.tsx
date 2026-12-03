@@ -30,16 +30,21 @@ import {
   labelFor,
   representedInLibrary,
 } from "./books/presentation";
-import BackupControl from "./backup/BackupControl";
+import BackupControl, { useBackupStatus } from "./backup/BackupControl";
+import BackupPanel from "./backup/BackupPanel";
 import { readingSection, readingLabels } from "./books/readingMedia";
 import CatalogPage from "./catalog/CatalogPage";
 import * as Catalog from "../bindings/github.com/Santiparra/Trove/internal/desktop/catalog";
-import CatalogControl from "./catalog/CatalogControl";
-import ProviderHealth from "./catalog/ProviderHealth";
+import CatalogControl, { CatalogKeyIndicator } from "./catalog/CatalogControl";
+import ProviderHealth, {
+  ProviderHealthIndicator,
+  useProviderHealth,
+} from "./catalog/ProviderHealth";
 import SuccessToast from "./components/SuccessToast";
 import NovelWorkspace from "./novels/NovelWorkspace";
 import ManhwaWorkspace from "./manhwa/ManhwaWorkspace";
 import StoryGraphReview from "./storygraph/StoryGraphReview";
+import SettingsPage, { type SettingsSection } from "./settings/SettingsPage";
 import EditionPicker from "./catalog/EditionPicker";
 
 const media: { key: string; label: string; icon: IconName }[] = [
@@ -108,6 +113,14 @@ export default function App() {
     setNoticeValue(message ? { id: ++noticeSequence.current, message } : null);
   }
   const [localOnly, setLocalOnly] = useState(false);
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection>("backups");
+  const backup = useBackupStatus();
+  const providerHealth = useProviderHealth(!!catalogState?.configured);
+  const reportedLocalOnly = providerHealth.report?.localOnly;
+  useEffect(() => {
+    if (reportedLocalOnly !== undefined) setLocalOnly(!!reportedLocalOnly);
+  }, [reportedLocalOnly]);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<Book | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -244,8 +257,10 @@ export default function App() {
     setActionError("");
     setNotice("");
   }
-  function navigate(key: string) {
+  function navigate(key: string, target?: SettingsSection) {
     if (busy || deleteTarget || !canLeave()) return;
+    if (target) setSettingsSection(target);
+    if (key === "settings" && section === "settings") return;
     setSection(key);
     setTerms(emptyTerms);
     setSummary(null);
@@ -264,6 +279,26 @@ export default function App() {
     setStatus("");
     setDirty(false);
     clearMessages();
+  }
+  function backupRestored() {
+    setSummary(null);
+    setBooks([]);
+    setSeries([]);
+    setLoading(true);
+    setDirty(false);
+    setSelected(null);
+    setCatalogPreview(null);
+    setCatalogTarget(null);
+    setShowEditions(false);
+    setSelectedSeries(null);
+    setQuery("");
+    setSearchText("");
+    setStatus("");
+    setView("portal");
+    setReturnTo("portal");
+    setActionError("");
+    setNotice("Biblioteca restaurada desde el respaldo.");
+    setRevision((value) => value + 1);
   }
   function openList(value: string) {
     if (busy || !canLeave()) return;
@@ -504,8 +539,8 @@ export default function App() {
     }
   }
   const activeLabel =
-    section === "storygraph"
-      ? "StoryGraph"
+    section === "settings"
+      ? "Ajustes"
       : media.find((item) => item.key === section)?.label;
   const title =
     view === "series"
@@ -544,12 +579,12 @@ export default function App() {
           ))}
         </nav>
         <button
-          className={`nav-item ${section === "storygraph" ? "active" : ""}`}
-          aria-current={section === "storygraph" ? "page" : undefined}
+          className={`nav-item ${section === "settings" ? "active" : ""}`}
+          aria-current={section === "settings" ? "page" : undefined}
           disabled={busy || !!deleteTarget}
-          onClick={() => navigate("storygraph")}
+          onClick={() => navigate("settings")}
         >
-          <Icon name="list" /> Importar StoryGraph
+          <Icon name="settings" /> Ajustes
         </button>
         <div className="sidebar-bottom">
           <span className="connection-dot" />
@@ -585,50 +620,21 @@ export default function App() {
             )}
           </span>
           <div className="topbar-actions">
-            <ProviderHealth
-              disabled={!!deleteTarget}
-              configured={!!catalogState?.configured}
-              onLocalOnly={setLocalOnly}
+            <ProviderHealthIndicator
+              disabled={busy || !!deleteTarget}
+              report={providerHealth.report}
+              onOpen={() => navigate("settings", "providers")}
             />
-            <CatalogControl
+            <CatalogKeyIndicator
               state={catalogState}
               disabled={busy || !!deleteTarget}
-              onState={setCatalogState}
+              onOpen={() => navigate("settings", "keys")}
             />
             <BackupControl
-              onNotice={setNotice}
+              state={backup.state}
+              unavailable={backup.unavailable}
               disabled={busy || !!deleteTarget}
-              canOpen={() => {
-                if (busy || deleteTarget || !canLeave()) return false;
-                if (dirty) {
-                  setDirty(false);
-                  setView("portal");
-                  setSelected(null);
-                  setRevision((value) => value + 1);
-                }
-                return true;
-              }}
-              onRestored={() => {
-                setSummary(null);
-                setBooks([]);
-                setSeries([]);
-                setLoading(true);
-                setDirty(false);
-                setSelected(null);
-                setCatalogPreview(null);
-                setCatalogTarget(null);
-                setShowEditions(false);
-                setSelectedSeries(null);
-                setQuery("");
-                setSearchText("");
-                setStatus("");
-                setSection("books");
-                setView("portal");
-                setReturnTo("portal");
-                setActionError("");
-                setNotice("Biblioteca restaurada desde el respaldo.");
-                setRevision((value) => value + 1);
-              }}
+              onOpen={() => navigate("settings", "backups")}
             />
             <button
               className="profile-tag"
@@ -677,8 +683,36 @@ export default function App() {
             {actionError}
           </div>
         )}
-        {section === "storygraph" ? (
-          <StoryGraphReview key={revision} onBusy={setBusy} />
+        {section === "settings" ? (
+          <SettingsPage
+            section={settingsSection}
+            disabled={busy}
+            onSelect={(target) => navigate("settings", target)}
+          >
+            {settingsSection === "backups" && (
+              <BackupPanel
+                state={backup.state}
+                onState={backup.setState}
+                onBusy={setBusy}
+                onRestored={backupRestored}
+                onNotice={setNotice}
+              />
+            )}
+            {settingsSection === "keys" && (
+              <CatalogControl
+                state={catalogState}
+                onState={setCatalogState}
+                disabled={busy}
+                onBusy={setBusy}
+              />
+            )}
+            {settingsSection === "providers" && (
+              <ProviderHealth health={providerHealth} disabled={busy} />
+            )}
+            {settingsSection === "importers" && (
+              <StoryGraphReview key={revision} onBusy={setBusy} />
+            )}
+          </SettingsPage>
         ) : section === "manhwa" ? (
           <ManhwaWorkspace
             localOnly={localOnly}

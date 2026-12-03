@@ -74,7 +74,7 @@ describe("restauración confirmada", () => {
       <BackupPanel
         state={state}
         onState={vi.fn()}
-        onClose={vi.fn()}
+        onBusy={vi.fn()}
         onRestored={vi.fn()}
       />,
     );
@@ -108,7 +108,7 @@ describe("restauración confirmada", () => {
       <BackupPanel
         state={state}
         onState={vi.fn()}
-        onClose={vi.fn()}
+        onBusy={vi.fn()}
         onRestored={restored}
       />,
     );
@@ -135,7 +135,7 @@ describe("restauración confirmada", () => {
       <BackupPanel
         state={state}
         onState={vi.fn()}
-        onClose={vi.fn()}
+        onBusy={vi.fn()}
         onRestored={vi.fn()}
       />,
     );
@@ -162,7 +162,7 @@ describe("restauración confirmada", () => {
       <BackupPanel
         state={state}
         onState={vi.fn()}
-        onClose={vi.fn()}
+        onBusy={vi.fn()}
         onRestored={restored}
       />,
     );
