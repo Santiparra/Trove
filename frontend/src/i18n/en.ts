@@ -2,6 +2,14 @@ import messages from "./interface-en";
 
 export default {
   ...messages,
+  "storygraph.steps": "Import steps",
+  "storygraph.assignDestinations": "Assign destinations",
+  "storygraph.searchMatches": "Search matches",
+  "storygraph.matchPages": "Matching pages",
+  "storygraph.matchHelp":
+    "Assign destinations above, then find matches here. Rows assigned to both libraries have a separate match for each. Catalog lookups may take a while.",
+  "storygraph.noMatches":
+    "Nothing to match here. Assign destinations above or clear the matching filters.",
   "common.notRecorded": "Not recorded",
   "common.unrated": "Unrated",
   "common.readings": "readings",

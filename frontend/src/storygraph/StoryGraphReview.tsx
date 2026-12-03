@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { errorMessage } from "../books/presentation";
-import Conciliation, { queueCounts } from "./Conciliation";
+import MatchingList from "./MatchingList";
 import ImportApplication from "./ImportApplication";
 import "./storygraph.css";
 
@@ -62,7 +62,6 @@ export default function StoryGraphReview({
   const [bulk, setBulk] = useState<string | null>(null);
   const writing = useRef(false);
   const generation = useRef(0);
-  const [matchFilter, setMatchFilter] = useState("");
   const queue = review?.queue;
   useEffect(() => {
     if (queue !== "running") return;
@@ -135,24 +134,17 @@ export default function StoryGraphReview({
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     return (review?.rows ?? []).filter(
-      ({ destination: value, fields, isbn, matches }) =>
+      ({ destination: value, fields, isbn }) =>
         (destination === "any" || destination === value) &&
-        (!matchFilter ||
-          ["books", "light-novels"].some(
-            (medium) =>
-              (value === medium || value === "both") &&
-              (matches?.[medium]?.state || "pending") === matchFilter,
-          )) &&
         (!needle ||
           [fields.title, fields.authors, fields["isbn/uid"], isbn].some(
             (field) => field?.toLocaleLowerCase().includes(needle),
           )),
     );
-  }, [review, query, destination, matchFilter]);
+  }, [review, query, destination]);
   const pageCount = Math.ceil(filtered.length / pageSize);
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
   const undecided = review?.rows.filter((row) => !row.destination).length ?? 0;
-  const counts = review ? queueCounts(review) : null;
   function applicationBusy(value: boolean) {
     writing.current = value;
     generation.current++;
@@ -212,385 +204,314 @@ export default function StoryGraphReview({
       )}
       {review && (
         <>
-          {counts && (
+          <nav
+            className="storygraph-step-links"
+            aria-label={translate("storygraph.steps")}
+          >
+            <a href="#storygraph-destinations">
+              1. {translate("storygraph.assignDestinations")}
+            </a>
+            <a href="#storygraph-matching">
+              2. {translate("ui.storygraph.storygraphreview.matching")}
+            </a>
+            <a href="#storygraph-apply">
+              3. {translate("ui.storygraph.importapplication.apply-import")}
+            </a>
+          </nav>
+          <section
+            id="storygraph-destinations"
+            className="storygraph-step"
+            aria-labelledby="storygraph-destinations-title"
+          >
+            <h2 id="storygraph-destinations-title">
+              1. {translate("storygraph.assignDestinations")}
+            </h2>
             <section
-              className="portal-card"
+              className="portal-card storygraph-policies"
               aria-label={translate(
-                "ui.storygraph.storygraphreview.match-processing",
+                "ui.storygraph.storygraphreview.policies-by-library",
               )}
             >
-              <div className="storygraph-toolbar">
-                <strong>
-                  {translate("ui.storygraph.storygraphreview.matching")}
-                </strong>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={
-                    busy ||
-                    (!counts.pending && !counts.waiting && queue !== "running")
-                  }
-                  onClick={() =>
+              <div>
+                <h2>{review.fileName}</h2>
+                <p>
+                  {review.rows.length}{" "}
+                  {translate("ui.storygraph.storygraphreview.rows")} {undecided}{" "}
+                  {translate("ui.storygraph.storygraphreview.undecided")}
+                </p>
+              </div>
+              <label>
+                {translate("ui.storygraph.storygraphreview.books-policy")}
+                <select
+                  disabled={busy}
+                  value={review.booksPolicy}
+                  onChange={(e) =>
                     void save(() =>
-                      StoryGraph.SetQueue(
+                      StoryGraph.SetPolicies(
                         review.id,
-                        queue === "running" ? "paused" : "running",
+                        e.target.value,
+                        review.novelsPolicy,
                       ),
                     )
                   }
                 >
-                  {queue === "running"
-                    ? translate("ui.storygraph.storygraphreview.pause")
-                    : queue === "paused"
-                      ? translate("ui.storygraph.storygraphreview.resume")
-                      : translate(
-                          "ui.storygraph.storygraphreview.find-matches",
-                        )}
-                </button>
-              </div>
-              <p className="card-footnote">
-                {counts.pending}{" "}
-                {translate("ui.storygraph.storygraphreview.queued")}{" "}
-                {counts.waiting}{" "}
-                {translate("ui.storygraph.storygraphreview.waiting")}{" "}
-                {counts.review}{" "}
-                {translate("ui.storygraph.storygraphreview.to-review")}{" "}
-                {counts.ready}{" "}
-                {translate("ui.storygraph.storygraphreview.resolved")}{" "}
-                {counts.discarded}{" "}
-                {translate(
-                  "ui.storygraph.storygraphreview.discarded-requests-are-spaced-out-and-can",
-                )}
-              </p>
+                  {policies.map(([v, text]) => (
+                    <option key={v} value={v}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label>
-                {translate("ui.storygraph.storygraphreview.match-status")}
+                {translate(
+                  "ui.storygraph.storygraphreview.light-novels-policy",
+                )}
                 <select
-                  value={matchFilter}
+                  disabled={busy}
+                  value={review.novelsPolicy}
+                  onChange={(e) =>
+                    void save(() =>
+                      StoryGraph.SetPolicies(
+                        review.id,
+                        review.booksPolicy,
+                        e.target.value,
+                      ),
+                    )
+                  }
+                >
+                  {policies.map(([v, text]) => (
+                    <option key={v} value={v}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(review.booksPolicy === "replace" ||
+                review.novelsPolicy === "replace") && (
+                <small>
+                  {translate(
+                    "ui.storygraph.storygraphreview.rebuild-applies-only-to-the-selected-destination",
+                  )}
+                </small>
+              )}
+            </section>
+            <div className="storygraph-toolbar">
+              <input
+                type="search"
+                aria-label={translate(
+                  "ui.storygraph.storygraphreview.search-storygraph-rows",
+                )}
+                placeholder={translate(
+                  "ui.storygraph.storygraphreview.title-author-or-isbn-uid",
+                )}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(0);
+                  setBulk(null);
+                }}
+              />
+              <label>
+                {translate("ui.storygraph.storygraphreview.destination")}
+                <select
+                  value={destination}
                   onChange={(e) => {
-                    setMatchFilter(e.target.value);
+                    setDestination(e.target.value);
                     setPage(0);
                     setBulk(null);
                   }}
                 >
-                  <option value="">
+                  <option value="any">
                     {translate("ui.storygraph.storygraphreview.all")}
                   </option>
-                  <option value="review">
-                    {translate("ui.storygraph.storygraphreview.needs-review")}
-                  </option>
-                  <option value="waiting">
-                    {translate("ui.storygraph.storygraphreview.waiting-2")}
-                  </option>
-                  <option value="pending">
-                    {translate("ui.storygraph.storygraphreview.queued-2")}
-                  </option>
-                  <option value="ready">
-                    {translate("ui.storygraph.storygraphreview.resolved-2")}
-                  </option>
-                  <option value="discarded">
-                    {translate("ui.storygraph.storygraphreview.discarded")}
-                  </option>
+                  {destinations.map(([v, text]) => (
+                    <option key={v} value={v}>
+                      {text}
+                    </option>
+                  ))}
                 </select>
               </label>
-            </section>
-          )}
-          <section
-            className="portal-card storygraph-policies"
-            aria-label={translate(
-              "ui.storygraph.storygraphreview.policies-by-library",
-            )}
-          >
-            <div>
-              <h2>{review.fileName}</h2>
-              <p>
-                {review.rows.length}{" "}
-                {translate("ui.storygraph.storygraphreview.rows")} {undecided}{" "}
-                {translate("ui.storygraph.storygraphreview.undecided")}
-              </p>
+              <label>
+                {translate("ui.storygraph.storygraphreview.bulk-destination")}
+                <select
+                  disabled={busy || !filtered.length}
+                  value={bulk ?? "choose"}
+                  onChange={(e) =>
+                    setBulk(e.target.value === "choose" ? null : e.target.value)
+                  }
+                >
+                  <option value="choose">
+                    {translate(
+                      "ui.storygraph.storygraphreview.choose-a-destination",
+                    )}
+                  </option>
+                  {destinations.map(([v, text]) => (
+                    <option key={v} value={v}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="secondary"
+                disabled={busy || bulk === null || !filtered.length}
+                onClick={() => {
+                  if (bulk === null) return;
+                  const numbers = filtered.map((row) => row.number);
+                  void save(() =>
+                    StoryGraph.SetDestinations(review.id, bulk, numbers),
+                  );
+                  setBulk(null);
+                }}
+              >
+                {translate("ui.storygraph.storygraphreview.assign-to")}{" "}
+                {filtered.length}{" "}
+                {translate("ui.storygraph.storygraphreview.filtered-rows")}
+              </button>
             </div>
-            <label>
-              {translate("ui.storygraph.storygraphreview.books-policy")}
-              <select
-                disabled={busy}
-                value={review.booksPolicy}
-                onChange={(e) =>
-                  void save(() =>
-                    StoryGraph.SetPolicies(
-                      review.id,
-                      e.target.value,
-                      review.novelsPolicy,
-                    ),
-                  )
-                }
-              >
-                {policies.map(([v, text]) => (
-                  <option key={v} value={v}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {translate("ui.storygraph.storygraphreview.light-novels-policy")}
-              <select
-                disabled={busy}
-                value={review.novelsPolicy}
-                onChange={(e) =>
-                  void save(() =>
-                    StoryGraph.SetPolicies(
-                      review.id,
-                      review.booksPolicy,
-                      e.target.value,
-                    ),
-                  )
-                }
-              >
-                {policies.map(([v, text]) => (
-                  <option key={v} value={v}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {(review.booksPolicy === "replace" ||
-              review.novelsPolicy === "replace") && (
-              <small>
+            {filtered.length ? (
+              <ul className="storygraph-grid">
+                {filtered
+                  .slice(currentPage * pageSize, (currentPage + 1) * pageSize)
+                  .map((row) => {
+                    const f = row.fields;
+                    return (
+                      <li
+                        className="portal-card storygraph-row"
+                        key={row.number}
+                      >
+                        <div className="storygraph-work">
+                          <span className="storygraph-cover" aria-hidden="true">
+                            ▤
+                          </span>
+                          <div>
+                            <h3>{f.title}</h3>
+                            <p>
+                              {f.authors ||
+                                translate(
+                                  "ui.storygraph.storygraphreview.unknown-author",
+                                )}{" "}
+                              {translate("ui.storygraph.storygraphreview.row")}{" "}
+                              {row.number}
+                            </p>
+                            <small>
+                              {f["read status"] ||
+                                translate(
+                                  "ui.storygraph.storygraphreview.no-status",
+                                )}
+                              {f["isbn/uid"] && (
+                                <>
+                                  {" "}
+                                  · {row.isbn ? "ISBN" : "UID"}: {f["isbn/uid"]}
+                                </>
+                              )}{" "}
+                              {row.rating != null && (
+                                <>
+                                  {" "}
+                                  · {f["star rating"]}/5 → {row.rating}/10
+                                  {row.ratingAdjusted && " (ajustado)"}
+                                </>
+                              )}
+                            </small>
+                          </div>
+                        </div>
+                        <details>
+                          <summary>
+                            {translate(
+                              "ui.storygraph.storygraphreview.csv-data",
+                            )}
+                          </summary>
+                          <dl>
+                            {Object.entries(f)
+                              .filter(
+                                ([key]) => key !== "title" && key !== "authors",
+                              )
+                              .map(([key, value]) => (
+                                <div key={key}>
+                                  <dt>{fieldLabels[key] ?? key}</dt>
+                                  <dd>{value}</dd>
+                                </div>
+                              ))}
+                          </dl>
+                        </details>
+                        <div
+                          className="storygraph-destinations"
+                          role="group"
+                          aria-label={translate(
+                            "ui.storygraph.storygraphreview.destination-for-row",
+                            row.number,
+                          )}
+                        >
+                          {destinations.map(([value, text]) => (
+                            <button
+                              type="button"
+                              className="secondary"
+                              key={value}
+                              aria-pressed={row.destination === value}
+                              disabled={busy || row.destination === value}
+                              onClick={() =>
+                                void save(() =>
+                                  StoryGraph.SetDestinations(review.id, value, [
+                                    row.number,
+                                  ]),
+                                )
+                              }
+                            >
+                              {text}
+                            </button>
+                          ))}
+                        </div>
+                      </li>
+                    );
+                  })}
+              </ul>
+            ) : (
+              <p className="empty-state">
                 {translate(
-                  "ui.storygraph.storygraphreview.rebuild-applies-only-to-the-selected-destination",
+                  "ui.storygraph.storygraphreview.no-rows-match-these-filters",
                 )}
-              </small>
+              </p>
+            )}
+            {pageCount > 1 && (
+              <nav
+                className="storygraph-toolbar"
+                aria-label={translate(
+                  "ui.storygraph.storygraphreview.review-pages",
+                )}
+              >
+                <button
+                  className="secondary"
+                  disabled={currentPage === 0}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  {translate("ui.storygraph.storygraphreview.previous")}
+                </button>
+                <span>
+                  {translate("common.pageCount", currentPage + 1, pageCount)}{" "}
+                  {translate("ui.storygraph.storygraphreview.pages")}
+                </span>
+                <button
+                  className="secondary"
+                  disabled={currentPage + 1 >= pageCount}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  {translate("ui.storygraph.storygraphreview.next")}
+                </button>
+              </nav>
             )}
           </section>
+          <MatchingList
+            key={`matching:${review.id}`}
+            review={review}
+            busy={busy}
+            save={save}
+          />
           <ImportApplication
-            key={review.id}
+            key={`apply:${review.id}`}
             review={review}
             busy={busy}
             onBusy={applicationBusy}
           />
-          <div className="storygraph-toolbar">
-            <input
-              type="search"
-              aria-label={translate(
-                "ui.storygraph.storygraphreview.search-storygraph-rows",
-              )}
-              placeholder={translate(
-                "ui.storygraph.storygraphreview.title-author-or-isbn-uid",
-              )}
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(0);
-                setBulk(null);
-              }}
-            />
-            <label>
-              {translate("ui.storygraph.storygraphreview.destination")}
-              <select
-                value={destination}
-                onChange={(e) => {
-                  setDestination(e.target.value);
-                  setPage(0);
-                  setBulk(null);
-                }}
-              >
-                <option value="any">
-                  {translate("ui.storygraph.storygraphreview.all")}
-                </option>
-                {destinations.map(([v, text]) => (
-                  <option key={v} value={v}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {translate("ui.storygraph.storygraphreview.bulk-destination")}
-              <select
-                disabled={busy || !filtered.length}
-                value={bulk ?? "choose"}
-                onChange={(e) =>
-                  setBulk(e.target.value === "choose" ? null : e.target.value)
-                }
-              >
-                <option value="choose">
-                  {translate(
-                    "ui.storygraph.storygraphreview.choose-a-destination",
-                  )}
-                </option>
-                {destinations.map(([v, text]) => (
-                  <option key={v} value={v}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="secondary"
-              disabled={busy || bulk === null || !filtered.length}
-              onClick={() => {
-                if (bulk === null) return;
-                const numbers = filtered.map((row) => row.number);
-                void save(() =>
-                  StoryGraph.SetDestinations(review.id, bulk, numbers),
-                );
-                setBulk(null);
-              }}
-            >
-              {translate("ui.storygraph.storygraphreview.assign-to")}{" "}
-              {filtered.length}{" "}
-              {translate("ui.storygraph.storygraphreview.filtered-rows")}
-            </button>
-          </div>
-          {filtered.length ? (
-            <ul className="storygraph-grid">
-              {filtered
-                .slice(currentPage * pageSize, (currentPage + 1) * pageSize)
-                .map((row) => {
-                  const f = row.fields;
-                  return (
-                    <li className="portal-card storygraph-row" key={row.number}>
-                      <div className="storygraph-work">
-                        <span className="storygraph-cover" aria-hidden="true">
-                          ▤
-                        </span>
-                        <div>
-                          <h3>{f.title}</h3>
-                          <p>
-                            {f.authors ||
-                              translate(
-                                "ui.storygraph.storygraphreview.unknown-author",
-                              )}{" "}
-                            {translate("ui.storygraph.storygraphreview.row")}{" "}
-                            {row.number}
-                          </p>
-                          <small>
-                            {f["read status"] ||
-                              translate(
-                                "ui.storygraph.storygraphreview.no-status",
-                              )}
-                            {f["isbn/uid"] && (
-                              <>
-                                {" "}
-                                · {row.isbn ? "ISBN" : "UID"}: {f["isbn/uid"]}
-                              </>
-                            )}{" "}
-                            {row.rating != null && (
-                              <>
-                                {" "}
-                                · {f["star rating"]}/5 → {row.rating}/10
-                                {row.ratingAdjusted && " (ajustado)"}
-                              </>
-                            )}
-                          </small>
-                        </div>
-                      </div>
-                      <details>
-                        <summary>
-                          {translate("ui.storygraph.storygraphreview.csv-data")}
-                        </summary>
-                        <dl>
-                          {Object.entries(f)
-                            .filter(
-                              ([key]) => key !== "title" && key !== "authors",
-                            )
-                            .map(([key, value]) => (
-                              <div key={key}>
-                                <dt>{fieldLabels[key] ?? key}</dt>
-                                <dd>{value}</dd>
-                              </div>
-                            ))}
-                        </dl>
-                      </details>
-                      {(["books", "light-novels"] as const)
-                        .filter(
-                          (medium) =>
-                            row.destination === medium ||
-                            row.destination === "both",
-                        )
-                        .map((medium) => (
-                          <Conciliation
-                            key={`${review.id}:${medium}`}
-                            medium={medium}
-                            title={f.title ?? ""}
-                            match={row.matches?.[medium]}
-                            busy={busy}
-                            decide={(target) =>
-                              void save(() =>
-                                StoryGraph.Decide(
-                                  review.id,
-                                  row.number,
-                                  medium,
-                                  target,
-                                ),
-                              )
-                            }
-                          />
-                        ))}
-                      <div
-                        className="storygraph-destinations"
-                        role="group"
-                        aria-label={translate(
-                          "ui.storygraph.storygraphreview.destination-for-row",
-                          row.number,
-                        )}
-                      >
-                        {destinations.map(([value, text]) => (
-                          <button
-                            type="button"
-                            className="secondary"
-                            key={value}
-                            aria-pressed={row.destination === value}
-                            disabled={busy || row.destination === value}
-                            onClick={() =>
-                              void save(() =>
-                                StoryGraph.SetDestinations(review.id, value, [
-                                  row.number,
-                                ]),
-                              )
-                            }
-                          >
-                            {text}
-                          </button>
-                        ))}
-                      </div>
-                    </li>
-                  );
-                })}
-            </ul>
-          ) : (
-            <p className="empty-state">
-              {translate(
-                "ui.storygraph.storygraphreview.no-rows-match-these-filters",
-              )}
-            </p>
-          )}
-          {pageCount > 1 && (
-            <nav
-              className="storygraph-toolbar"
-              aria-label={translate(
-                "ui.storygraph.storygraphreview.review-pages",
-              )}
-            >
-              <button
-                className="secondary"
-                disabled={currentPage === 0}
-                onClick={() => setPage(currentPage - 1)}
-              >
-                {translate("ui.storygraph.storygraphreview.previous")}
-              </button>
-              <span>
-                {translate("common.pageCount", currentPage + 1, pageCount)}{" "}
-                {translate("ui.storygraph.storygraphreview.pages")}
-              </span>
-              <button
-                className="secondary"
-                disabled={currentPage + 1 >= pageCount}
-                onClick={() => setPage(currentPage + 1)}
-              >
-                {translate("ui.storygraph.storygraphreview.next")}
-              </button>
-            </nav>
-          )}
         </>
       )}
     </section>

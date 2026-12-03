@@ -211,7 +211,11 @@ it("changes only filtered rows in bulk and restores saved decisions after leavin
 
   const view = render(<StoryGraphReview onBusy={vi.fn()} />);
   await screen.findByText("synthetic.csv");
-  fireEvent.change(screen.getByRole("searchbox"), {
+  const destinations = screen.getByRole("region", {
+    name: "1. Asignar destinos",
+  });
+  const matching = screen.getByRole("region", { name: "2. Conciliación" });
+  fireEvent.change(within(destinations).getByRole("searchbox"), {
     target: { value: "Series" },
   });
   fireEvent.change(screen.getByLabelText("Destino en bloque"), {
@@ -226,6 +230,18 @@ it("changes only filtered rows in bulk and restores saved decisions after leavin
     Array.from({ length: 41 }, (_, i) => i + 2),
   );
   await screen.findByText("42 filas · 1 sin decidir");
+  fireEvent.change(within(matching).getByRole("searchbox"), {
+    target: { value: "Series 40" },
+  });
+  expect(
+    within(matching).getAllByRole("button", { name: "Revisar destino" }),
+  ).toHaveLength(2);
+  expect(
+    within(destinations).queryByRole("button", { name: "Revisar destino" }),
+  ).toBeNull();
+  expect(
+    within(destinations).getByRole("button", { name: "Siguiente" }),
+  ).toHaveProperty("disabled", false);
   fireEvent.change(screen.getByLabelText("Política de Novelas ligeras"), {
     target: { value: "update" },
   });
@@ -250,7 +266,11 @@ it("changes only filtered rows in bulk and restores saved decisions after leavin
   expect(
     within(first).getByRole("button", { name: "Ambos", pressed: true }),
   ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(
+    within(
+      screen.getByRole("region", { name: "1. Asignar destinos" }),
+    ).getByRole("button", { name: "Siguiente" }),
+  );
   const last = screen.getByRole("group", { name: "Destino de la fila 43" });
   expect(
     within(last).getByRole("button", { name: "Sin decidir", pressed: true }),

@@ -58,12 +58,13 @@ export default function ImportApplication({
 
   return (
     <section
-      className="portal-card storygraph-application"
+      id="storygraph-apply"
+      className="portal-card storygraph-step storygraph-application"
       aria-label={translate(
         "ui.storygraph.importapplication.apply-storygraph-import",
       )}
     >
-      <h2>{translate("ui.storygraph.importapplication.apply-import")}</h2>
+      <h2>3. {translate("ui.storygraph.importapplication.apply-import")}</h2>
       <p className="card-footnote">
         {translate(
           "ui.storygraph.importapplication.review-the-impact-on-each-library-before",
@@ -186,13 +187,15 @@ export default function ImportApplication({
                     disabled={busy}
                     onChange={(e) => setConfirmed(e.target.checked)}
                   />
-                  {translate(
-                    "ui.storygraph.importapplication.i-confirm-that-i-want-to-rebuild",
-                  )}{" "}
-                  {label}{" "}
-                  {translate(
-                    "ui.storygraph.importapplication.using-the-reviewed-entries",
-                  )}
+                  <span>
+                    {translate(
+                      "ui.storygraph.importapplication.i-confirm-that-i-want-to-rebuild",
+                    )}{" "}
+                    {label}{" "}
+                    {translate(
+                      "ui.storygraph.importapplication.using-the-reviewed-entries",
+                    )}
+                  </span>
                 </label>
               )}
             </>

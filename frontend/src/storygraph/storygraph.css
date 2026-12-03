@@ -119,10 +119,37 @@
   font-size: 15px;
 }
 .storygraph .storygraph-replace-confirm {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
   margin: 12px 0;
+}
+.storygraph-replace-confirm input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+}
+.storygraph-replace-confirm span {
+  line-height: 20px;
+}
+.storygraph-step {
+  margin-top: 20px;
+  scroll-margin-top: 20px;
+}
+.storygraph-step h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.storygraph-step-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 14px;
+}
+.storygraph-step-links a {
+  color: #c2e4cf;
+  text-underline-offset: 3px;
 }
 .storygraph-impact-details {
   margin-top: 12px;

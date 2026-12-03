@@ -3,6 +3,14 @@ import messages from "./interface-es";
 
 export default {
   ...messages,
+  "storygraph.steps": "Pasos de importación",
+  "storygraph.assignDestinations": "Asignar destinos",
+  "storygraph.searchMatches": "Buscar coincidencias en el listado",
+  "storygraph.matchPages": "Páginas de conciliación",
+  "storygraph.matchHelp":
+    "Asigná los destinos arriba y después buscá las coincidencias acá. Las filas asignadas a ambas bibliotecas se revisan por separado. Las consultas al catálogo pueden demorar.",
+  "storygraph.noMatches":
+    "No hay coincidencias para mostrar. Asigná destinos arriba o limpiá los filtros de conciliación.",
   "common.notRecorded": "Sin registrar",
   "common.unrated": "Sin puntaje",
   "common.readings": "lecturas",
