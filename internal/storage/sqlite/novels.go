@@ -11,11 +11,17 @@ import (
 	"github.com/Santiparra/Trove/internal/novels"
 )
 
-func readNovels(ctx context.Context, db interface {
+type novelReader interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
-}) ([]novels.Novel, error) {
+}
+
+func readNovels(ctx context.Context, db novelReader) ([]novels.Novel, error) {
+	return queryNovels(ctx, db, "SELECT id,data_json FROM novels ORDER BY id")
+}
+
+func queryNovels(ctx context.Context, db novelReader, query string, args ...any) ([]novels.Novel, error) {
 	items := []novels.Novel{}
-	rows, err := db.QueryContext(ctx, "SELECT id,data_json FROM novels ORDER BY id")
+	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -139,14 +145,14 @@ func (s *Store) ListNovels(ctx context.Context, query string) ([]novels.Novel, e
 	return result, nil
 }
 func (s *Store) GetNovel(ctx context.Context, id string) (novels.Novel, error) {
-	items, err := s.ListNovels(ctx, "")
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	items, err := queryNovels(ctx, s.db, "SELECT id,data_json FROM novels WHERE id=?", id)
 	if err != nil {
 		return novels.Novel{}, err
 	}
-	for _, n := range items {
-		if n.ID == id {
-			return n, nil
-		}
+	if len(items) != 0 {
+		return items[0], nil
 	}
 	return novels.Novel{}, novels.ErrNotFound
 }

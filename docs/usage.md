@@ -59,7 +59,7 @@ Disambiguation checks RanobeDB series → main book → single complete release,
 
 ## StoryGraph import
 
-1. Export your library as a CSV from StoryGraph. In Trove, open **StoryGraph** and choose **Abrir CSV**.
+1. Export your library as a CSV from StoryGraph. In Trove, open **Ajustes → Importadores** and choose **Abrir CSV** in the StoryGraph section.
 2. Assign rows to **Libros**, **Novelas ligeras**, **Ambos**, or **Desestimar**. Choose a policy for each library: keep existing records and add new ones, update matches, or rebuild that library.
 3. Select **Buscar coincidencias**. Trove checks local ISBNs first, then uses available catalog matches. The queue can be paused and resumed and survives a restart. In **Modo solo local**, remote lookups wait; local searches and manual decisions still work.
 4. Use **Revisar destino** to resolve ambiguous rows. You can pick a local or catalog match, choose **Añadir sin catálogo**, or discard that destination. Light Novel entries need a specific volume number.
