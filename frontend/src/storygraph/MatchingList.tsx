@@ -3,6 +3,7 @@ import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { useInterfaceLocale } from "../i18n/LanguageProvider";
 import Conciliation, { queueCounts } from "./Conciliation";
+import ManualBatch from "./ManualBatch";
 
 const pageSize = 12;
 const media = ["books", "light-novels"] as const;
@@ -90,6 +91,7 @@ export default function MatchingList({
           {states.map(([key, label]) => `${counts[key]} ${label}`).join(" · ")}
         </span>
       </div>
+      <ManualBatch review={review} busy={busy} save={save} />
       <div
         className="storygraph-toolbar"
         role="search"

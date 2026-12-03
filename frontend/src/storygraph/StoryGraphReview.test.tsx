@@ -20,6 +20,9 @@ const api = vi.hoisted(() => ({
   SetDestinations: vi.fn(),
   SetPolicies: vi.fn(),
   Decide: vi.fn(),
+  DecideManualBatch: vi.fn(),
+  FindTargets: vi.fn(),
+  PreviewTarget: vi.fn(),
   InspectImpact: vi.fn(),
   Apply: vi.fn(),
 }));
@@ -31,6 +34,103 @@ vi.mock(
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+});
+
+it("sorts titles and applies the destination only to checked rows", async () => {
+  const review: Review = {
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "add",
+    novelsPolicy: "add",
+    rows: ["Series 12", "Series 2", "Other"].map((title, i) => ({
+      number: i + 2,
+      fields: { title },
+      destination: "",
+      rating: null,
+    })),
+  };
+  api.Current.mockResolvedValue(review);
+  api.SetDestinations.mockResolvedValue(review);
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  const destinations = within(
+    await screen.findByRole("region", { name: "1. Asignar destinos" }),
+  );
+  const checks = destinations.getAllByRole("checkbox");
+  expect(checks.map((box) => box.getAttribute("aria-label"))).toEqual([
+    "Seleccionar Other (fila 4)",
+    "Seleccionar Series 2 (fila 3)",
+    "Seleccionar Series 12 (fila 2)",
+  ]);
+  fireEvent.click(checks[1]);
+  fireEvent.click(checks[2]);
+  fireEvent.change(destinations.getByLabelText("Destino en bloque"), {
+    target: { value: "light-novels" },
+  });
+  fireEvent.click(
+    destinations.getByRole("button", {
+      name: "Asignar a 2 filas seleccionadas",
+    }),
+  );
+  await waitFor(() =>
+    expect(api.SetDestinations).toHaveBeenCalledExactlyOnceWith(
+      "review",
+      "light-novels",
+      [2, 3],
+    ),
+  );
+});
+
+it("fetches details only after choosing a candidate and confirms the link separately", async () => {
+  const candidate = {
+    kind: "hardcover",
+    id: "123",
+    title: "Edition candidate",
+  };
+  const review: Review = {
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "add",
+    novelsPolicy: "add",
+    rows: [
+      {
+        number: 2,
+        fields: { title: "Fixture" },
+        destination: "books",
+        rating: null,
+      },
+    ],
+  };
+  api.Current.mockResolvedValue(review);
+  api.FindTargets.mockResolvedValue([candidate]);
+  api.PreviewTarget.mockResolvedValue({
+    target: candidate,
+    authors: ["Synthetic author"],
+    publishedOn: "2020",
+    isbn: "9780140328721",
+  });
+  api.Decide.mockResolvedValue(review);
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Revisar destino" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Buscar en catálogo" }));
+  const result = await screen.findByRole("button", {
+    name: /Edition candidate/,
+  });
+  expect(api.PreviewTarget).not.toHaveBeenCalled();
+  fireEvent.click(result);
+  expect(await screen.findByText("Synthetic author")).toBeTruthy();
+  expect(api.PreviewTarget).toHaveBeenCalledExactlyOnceWith("books", candidate);
+  expect(api.Decide).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar vínculo" }));
+  await waitFor(() =>
+    expect(api.Decide).toHaveBeenCalledExactlyOnceWith(
+      "review",
+      2,
+      "books",
+      candidate,
+    ),
+  );
 });
 
 it("blocks a pending reconstruction and requires confirmation after reviewing its new impact", async () => {
@@ -270,6 +370,17 @@ it("changes only filtered rows in bulk and restores saved decisions after leavin
     within(
       screen.getByRole("region", { name: "1. Asignar destinos" }),
     ).getByRole("button", { name: "Siguiente" }),
+  );
+  expect(
+    screen.getByRole("group", { name: "Destino de la fila 42" }),
+  ).toBeTruthy();
+  fireEvent.change(
+    within(
+      screen.getByRole("region", { name: "1. Asignar destinos" }),
+    ).getByRole("searchbox"),
+    {
+      target: { value: "Other work" },
+    },
   );
   const last = screen.getByRole("group", { name: "Destino de la fila 43" });
   expect(

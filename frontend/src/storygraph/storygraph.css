@@ -151,6 +151,55 @@
   color: #c2e4cf;
   text-underline-offset: 3px;
 }
+.storygraph-work input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.storygraph-link-preview {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #526d62;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.storygraph-link-preview p {
+  margin: 4px 0;
+}
+.storygraph-preview-cover {
+  display: grid;
+  place-items: center;
+  height: 88px;
+  background: #233630;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.storygraph-preview-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.storygraph-batch-fields {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  overflow: auto;
+}
+.storygraph-batch-fields > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.storygraph-batch-fields strong {
+  flex-basis: 100%;
+}
+.storygraph-batch {
+  grid-template-columns: minmax(0, 1fr);
+}
 .storygraph-impact-details {
   margin-top: 12px;
 }

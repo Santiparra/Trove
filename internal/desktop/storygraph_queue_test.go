@@ -16,6 +16,49 @@ import (
 	"github.com/Santiparra/Trove/internal/storygraph"
 )
 
+func TestStoryGraphManualBatchPreservesExistingMatches(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	store, err := sqlite.Open(filepath.Join(dir, "library.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	review, err := storygraph.Parse(strings.NewReader("Title,Authors,Read Status\nPending,Author,read\nAlready linked,Author,read\n"), "sample.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, second := &review.Rows[0], &review.Rows[1]
+	first.Destination, second.Destination = "both", "books"
+	first.Matches = map[string]storygraph.Match{"light-novels": {State: "discarded"}}
+	second.Matches = map[string]storygraph.Match{"books": ready(storygraph.Target{Kind: "local", ID: "fixture"})}
+	if _, err = store.ChangeStoryGraphReview(ctx, func(*storygraph.Review) (*storygraph.Review, error) { return &review, nil }); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStoryGraph(store, NewLibrary(books.NewService(store), "test", dir, ""), nil)
+	if _, err := s.DecideManualBatch(review.ID, "books", []StoryManualChoice{{Number: first.Number}, {Number: second.Number}}); !errors.Is(err, staleStoryTarget) {
+		t.Fatalf("expected stale target, got %v", err)
+	}
+	current, err := s.Current()
+	if err != nil || current.Rows[0].Matches["books"].State != "" {
+		t.Fatalf("stale batch partially applied: %v", err)
+	}
+	current, err = s.DecideManualBatch(review.ID, "books", []StoryManualChoice{{Number: first.Number}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target := current.Rows[0].Matches["books"].Target; target == nil || target.Kind != "manual" || target.Title != "Pending" {
+		t.Fatalf("unexpected manual target: %+v", target)
+	}
+	if current.Rows[0].Matches["light-novels"].State != "discarded" || current.Rows[1].Matches["books"].Target.ID != "fixture" {
+		t.Fatal("batch changed other matches")
+	}
+	items, err := books.NewService(store).List(ctx, "")
+	if err != nil || len(items) != 0 {
+		t.Fatalf("matching changed the library: %v", err)
+	}
+}
+
 func TestStoryGraphRebuildInvalidatesMetadataWorkEvenWhenIDsSurvive(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()

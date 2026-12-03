@@ -28,5 +28,7 @@ export {
     Info,
     MetadataRefreshStatus,
     NovelPreview,
-    NovelReadingChoices
+    NovelReadingChoices,
+    StoryManualChoice,
+    StoryTargetDetails
 } from "./models.js";

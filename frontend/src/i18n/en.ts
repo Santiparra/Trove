@@ -2,6 +2,15 @@ import messages from "./interface-en";
 
 export default {
   ...messages,
+  "storygraph.assignSelected": "Assign to {} selected rows",
+  "storygraph.clearSelected": "Clear selection",
+  "storygraph.selectRow": "Select {} (row {})",
+  "storygraph.inspectLink": "Review link",
+  "storygraph.cancelPreview": "Cancel",
+  "storygraph.manualRemaining": "Add remaining {} without catalog ({})",
+  "storygraph.manualBatchScope":
+    "Mark {} unresolved entries to add without a catalog link, across all pages and filters.",
+  "storygraph.confirmManualBatch": "Confirm unlinked entries",
   "storygraph.steps": "Import steps",
   "storygraph.assignDestinations": "Assign destinations",
   "storygraph.searchMatches": "Search matches",

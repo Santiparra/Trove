@@ -9,6 +9,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 // @ts-ignore: Unused imports
 import * as storygraph$0 from "../storygraph/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
 export function Apply(id: string, medium: string, token: string): $CancellablePromise<storygraph$0.Applied> {
     return $Call.ByID(1682199084, id, medium, token).then(($result: any) => {
         return $$createType0($result);
@@ -23,6 +27,12 @@ export function Current(): $CancellablePromise<storygraph$0.Review | null> {
 
 export function Decide(id: string, $number: number, medium: string, target: storygraph$0.Target): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(1021182776, id, $number, medium, target).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+export function DecideManualBatch(id: string, medium: string, choices: $models.StoryManualChoice[]): $CancellablePromise<storygraph$0.Review | null> {
+    return $Call.ByID(2637813778, id, medium, choices).then(($result: any) => {
         return $$createType2($result);
     });
 }
@@ -45,6 +55,12 @@ export function InspectImpact(id: string, medium: string): $CancellablePromise<s
 export function OpenCSV(expectedID: string): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(4099741160, expectedID).then(($result: any) => {
         return $$createType2($result);
+    });
+}
+
+export function PreviewTarget(medium: string, target: storygraph$0.Target): $CancellablePromise<$models.StoryTargetDetails> {
+    return $Call.ByID(733475637, medium, target).then(($result: any) => {
+        return $$createType6($result);
     });
 }
 
@@ -79,3 +95,4 @@ const $$createType2 = $Create.Nullable($$createType1);
 const $$createType3 = storygraph$0.Target.createFrom;
 const $$createType4 = $Create.Array($$createType3);
 const $$createType5 = storygraph$0.Impact.createFrom;
+const $$createType6 = $models.StoryTargetDetails.createFrom;

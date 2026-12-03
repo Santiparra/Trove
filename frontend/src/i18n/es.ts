@@ -3,6 +3,15 @@ import messages from "./interface-es";
 
 export default {
   ...messages,
+  "storygraph.assignSelected": "Asignar a {} filas seleccionadas",
+  "storygraph.clearSelected": "Limpiar selección",
+  "storygraph.selectRow": "Seleccionar {} (fila {})",
+  "storygraph.inspectLink": "Ver detalles del vínculo",
+  "storygraph.cancelPreview": "Cancelar",
+  "storygraph.manualRemaining": "Añadir sin catálogo las pendientes de {} ({})",
+  "storygraph.manualBatchScope":
+    "Marcá {} entradas sin resolver para añadirlas sin catálogo, en todas las páginas y filtros.",
+  "storygraph.confirmManualBatch": "Confirmar entradas sin catálogo",
   "storygraph.steps": "Pasos de importación",
   "storygraph.assignDestinations": "Asignar destinos",
   "storygraph.searchMatches": "Buscar coincidencias en el listado",

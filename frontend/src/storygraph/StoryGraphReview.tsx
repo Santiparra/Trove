@@ -17,7 +17,7 @@ export default function StoryGraphReview({
 }) {
   const displayBackend = useBackendText();
 
-  const { t: translate } = useInterfaceLocale();
+  const { t: translate, language } = useInterfaceLocale();
   const destinations = [
     ["", translate("ui.storygraph.storygraphreview.undecided-2")],
     ["books", translate("ui.storygraph.storygraphreview.books")],
@@ -60,6 +60,8 @@ export default function StoryGraphReview({
   const [destination, setDestination] = useState("any");
   const [page, setPage] = useState(0);
   const [bulk, setBulk] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(() => new Set());
+  useEffect(() => setSelected(new Set()), [review?.id]);
   const writing = useRef(false);
   const generation = useRef(0);
   const queue = review?.queue;
@@ -133,15 +135,25 @@ export default function StoryGraphReview({
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
-    return (review?.rows ?? []).filter(
-      ({ destination: value, fields, isbn }) =>
-        (destination === "any" || destination === value) &&
-        (!needle ||
-          [fields.title, fields.authors, fields["isbn/uid"], isbn].some(
-            (field) => field?.toLocaleLowerCase().includes(needle),
-          )),
-    );
-  }, [review, query, destination]);
+    const collator = new Intl.Collator(language, {
+      numeric: true,
+      sensitivity: "base",
+    });
+    return (review?.rows ?? [])
+      .filter(
+        ({ destination: value, fields, isbn }) =>
+          (destination === "any" || destination === value) &&
+          (!needle ||
+            [fields.title, fields.authors, fields["isbn/uid"], isbn].some(
+              (field) => field?.toLocaleLowerCase().includes(needle),
+            )),
+      )
+      .sort(
+        (a, b) =>
+          collator.compare(a.fields.title ?? "", b.fields.title ?? "") ||
+          a.number - b.number,
+      );
+  }, [review, query, destination, language]);
   const pageCount = Math.ceil(filtered.length / pageSize);
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
   const undecided = review?.rows.filter((row) => !row.destination).length ?? 0;
@@ -334,7 +346,7 @@ export default function StoryGraphReview({
               <label>
                 {translate("ui.storygraph.storygraphreview.bulk-destination")}
                 <select
-                  disabled={busy || !filtered.length}
+                  disabled={busy || (!filtered.length && !selected.size)}
                   value={bulk ?? "choose"}
                   onChange={(e) =>
                     setBulk(e.target.value === "choose" ? null : e.target.value)
@@ -368,6 +380,38 @@ export default function StoryGraphReview({
                 {filtered.length}{" "}
                 {translate("ui.storygraph.storygraphreview.filtered-rows")}
               </button>
+              {selected.size > 0 && (
+                <>
+                  <button
+                    className="secondary"
+                    disabled={busy || bulk === null}
+                    onClick={() => {
+                      if (bulk === null) return;
+                      void save(async () => {
+                        const next = await StoryGraph.SetDestinations(
+                          review.id,
+                          bulk,
+                          [...selected].sort((a, b) => a - b),
+                        );
+                        if (next) {
+                          setSelected(new Set());
+                          setBulk(null);
+                        }
+                        return next;
+                      });
+                    }}
+                  >
+                    {translate("storygraph.assignSelected", selected.size)}
+                  </button>
+                  <button
+                    className="quiet"
+                    disabled={busy}
+                    onClick={() => setSelected(new Set())}
+                  >
+                    {translate("storygraph.clearSelected")}
+                  </button>
+                </>
+              )}
             </div>
             {filtered.length ? (
               <ul className="storygraph-grid">
@@ -381,6 +425,25 @@ export default function StoryGraphReview({
                         key={row.number}
                       >
                         <div className="storygraph-work">
+                          <input
+                            type="checkbox"
+                            disabled={busy}
+                            checked={selected.has(row.number)}
+                            aria-label={translate(
+                              "storygraph.selectRow",
+                              f.title,
+                              row.number,
+                            )}
+                            onChange={(e) => {
+                              const checked = e.currentTarget.checked;
+                              setSelected((previous) => {
+                                const next = new Set(previous);
+                                if (checked) next.add(row.number);
+                                else next.delete(row.number);
+                                return next;
+                              });
+                            }}
+                          />
                           <span className="storygraph-cover" aria-hidden="true">
                             ▤
                           </span>
