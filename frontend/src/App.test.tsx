@@ -621,6 +621,37 @@ describe("Catálogo de Libros", () => {
     render(<App />);
     expect(await screen.findByRole("button", { name: "Ajustes" })).toBeTruthy();
   });
+  it.each([
+    [
+      "en",
+      "Backup and restore",
+      "Choose a backup folder separate from the active data",
+    ],
+    [
+      "es",
+      "Respaldo y restauración",
+      "elegí una carpeta de respaldo separada de los datos activos",
+    ],
+  ])(
+    "shows a backup service error in %s",
+    async (language, heading, expected) => {
+      vi.mocked(currentLanguage).mockResolvedValue(language);
+      vi.mocked(BackupService.ChooseFolder).mockRejectedValue(
+        new Error(
+          "elegí una carpeta de respaldo separada de los datos activos",
+        ),
+      );
+      await act(async () => {
+        render(<App />);
+      });
+      fireEvent.click(await screen.findByRole("button", { name: heading }));
+      const choose = await screen.findByRole("button", {
+        name: language === "en" ? "Choose folder" : "Elegir carpeta",
+      });
+      fireEvent.click(choose);
+      expect(await screen.findByText(expected)).toBeTruthy();
+    },
+  );
   it("lleva los indicadores a su sección y agrupa StoryGraph en Importadores", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Respaldo y restauración" });

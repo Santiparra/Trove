@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale, type Language } from "../i18n/LanguageProvider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clipboard } from "@wailsio/runtime";
@@ -196,6 +197,8 @@ function Editor({
   onClose: () => void;
   onDirty: (dirty: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const [draft, setDraft] = useState(entry);
@@ -432,7 +435,7 @@ function Editor({
         </div>
         {fileError && (
           <p className="error-banner" role="alert">
-            {fileError}
+            {displayBackend(fileError)}
           </p>
         )}
         {draft.cover && (
@@ -524,6 +527,8 @@ export default function ManhwaWorkspace({
   onBusy: (busy: boolean) => void;
   onDirty: (dirty: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const [items, setItems] = useState<Entry[]>([]);
@@ -718,7 +723,7 @@ export default function ManhwaWorkspace({
     >
       {error && (
         <p role="alert" className="error-banner">
-          {error}
+          {displayBackend(error)}
         </p>
       )}
       {editing ? (
@@ -1477,7 +1482,7 @@ export default function ManhwaWorkspace({
               {translate(
                 "ui.manhwa.manhwaworkspace.the-check-could-not-be-completed",
               )}{" "}
-              {checkError}
+              {displayBackend(checkError)}
             </p>
           )}
           {view !== "portal" && (

@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState } from "react";
 import { Browser } from "@wailsio/runtime";
@@ -29,6 +30,8 @@ export function CatalogSearch({
   onQueryChange?: (query: string) => void;
   initialQuery?: string;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
 
   const [query, setQuery] = useState(entry?.title ?? initialQuery);
@@ -166,7 +169,7 @@ export function CatalogSearch({
               {translate("ui.manhwa.manhwacatalog.searching-catalogs")}
             </p>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{displayBackend(error)}</p>}
           {!loading &&
             !local.length &&
             !remote.length &&
@@ -244,6 +247,8 @@ export function CatalogSources({
   onRefresh: () => void;
   panel: "official" | "groups" | "tracking" | "metadata";
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
 
   const catalog = entry.catalog;
@@ -285,7 +290,7 @@ export function CatalogSources({
           </div>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{displayBackend(error)}</p>}
       {panel === "metadata" && seasons.length > 0 && (
         <div>
           <h3>{translate("ui.manhwa.manhwacatalog.seasons")}</h3>

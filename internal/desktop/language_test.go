@@ -2,6 +2,19 @@ package desktop
 
 import "testing"
 
+func TestNativeDialogsFollowProfileLanguage(t *testing.T) {
+	language := NewLanguage(t.TempDir())
+	if got := NativeDialogLabels(language); got.StoryGraphCSV != "StoryGraph CSV" || got.RestoreBackup != "Restore a Trove backup" {
+		t.Fatalf("expected English dialog labels without a saved choice: %+v", got)
+	}
+	if err := language.Set("es"); err != nil {
+		t.Fatal(err)
+	}
+	if got := NativeDialogLabels(language); got.StoryGraphCSV != "CSV de StoryGraph" || got.RestoreBackup != "Restaurar un respaldo de Trove" {
+		t.Fatalf("expected Spanish labels on the next dialog: %+v", got)
+	}
+}
+
 func TestLanguagePersistsAndIsIsolatedByProfile(t *testing.T) {
 	profile, other := t.TempDir(), t.TempDir()
 	check := func(l *Language, want string) {

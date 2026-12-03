@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import {
   Fragment,
@@ -38,6 +39,8 @@ export default function DescriptionText({
   lines?: number;
   showSourceActions?: boolean;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
 
   const [expanded, setExpanded] = useState(false);
@@ -151,7 +154,7 @@ export default function DescriptionText({
           ))}
         </div>
       )}
-      {error && <small role="alert">{error}</small>}
+      {error && <small role="alert">{displayBackend(error)}</small>}
     </div>
   );
 }

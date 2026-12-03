@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
 import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
@@ -17,6 +18,8 @@ export default function ImportApplication({
   busy: boolean;
   onBusy: (busy: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
   const destinations = [
     ["books", translate("ui.storygraph.importapplication.books")],
@@ -96,7 +99,7 @@ export default function ImportApplication({
       </div>
       {error && (
         <p role="alert" className="error-banner">
-          {error}
+          {displayBackend(error)}
         </p>
       )}
       {result && (
@@ -244,13 +247,14 @@ export default function ImportApplication({
                       {translate("ui.storygraph.importapplication.row")}{" "}
                       {row.number} · {row.title} · {actions[row.action]}
                     </strong>
-                    {row.detail && <p>{row.detail}</p>}
+                    {row.detail && <p>{displayBackend(row.detail)}</p>}
                     {!!row.changes?.length && (
                       <ul>
                         {row.changes.map((c, index) => (
                           <li key={`${c.field}:${index}`}>
-                            {c.field}: {c.before ? `${c.before} → ` : ""}
-                            {c.after || "—"}
+                            {displayBackend(c.field)}:{" "}
+                            {c.before ? `${displayBackend(c.before)} → ` : ""}
+                            {displayBackend(c.after) || "—"}
                           </li>
                         ))}
                       </ul>

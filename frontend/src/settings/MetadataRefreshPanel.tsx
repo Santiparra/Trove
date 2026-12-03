@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Refresh from "../../bindings/github.com/Santiparra/Trove/internal/desktop/metadatarefresh";
@@ -9,6 +10,8 @@ export default function MetadataRefreshPanel({
 }: {
   localOnly: boolean;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
   const media = [
     ["books", translate("ui.settings.metadatarefreshpanel.books")],
@@ -179,10 +182,10 @@ export default function MetadataRefreshPanel({
               {status.paused}.
             </p>
           )}
-          {status.detail && <p>{status.detail}</p>}
+          {status.detail && <p>{displayBackend(status.detail)}</p>}
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{displayBackend(error)}</p>}
     </section>
   );
 }

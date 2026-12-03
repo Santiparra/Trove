@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale, type MessageKey } from "../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Catalog from "../../bindings/github.com/Santiparra/Trove/internal/desktop/catalog";
@@ -162,6 +163,8 @@ export default function ProviderHealth({
   health: Health;
   disabled: boolean;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const { report, checking, modeBusy, error, check, toggleMode } = health;
@@ -198,7 +201,7 @@ export default function ProviderHealth({
               : statusText(provider, translate)}
           </span>
           <p>
-            {provider.detail ||
+            {displayBackend(provider.detail) ||
               translate(
                 "ui.catalog.providerhealth.the-api-has-not-been-queried-yet",
               )}
@@ -253,7 +256,7 @@ export default function ProviderHealth({
           "ui.catalog.providerhealth.shows-catalog-api-status-independent-of-cover",
         )}
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{displayBackend(error)}</p>}
     </section>
   );
 }

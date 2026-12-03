@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState, type ReactNode } from "react";
 import type {
@@ -63,6 +64,8 @@ export default function BookDetails({
   editions?: ReactNode;
   localOnly: boolean;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const [notes, setNotes] = useState(book.notes);
@@ -94,7 +97,7 @@ export default function BookDetails({
         !!book.edition.catalog?.warnings?.length && (
           <ul className="catalog-warnings">
             {book.edition.catalog.warnings.map((warning, index) => (
-              <li key={index}>{warning}</li>
+              <li key={index}>{displayBackend(warning)}</li>
             ))}
           </ul>
         )

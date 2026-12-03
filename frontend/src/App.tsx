@@ -1,3 +1,4 @@
+import { useBackendText } from "./i18n/useBackendText";
 import { choiceLabel, useInterfaceLocale } from "./i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import type { BookOrder } from "./books/listOrder";
@@ -69,6 +70,8 @@ export default function App() {
 }
 
 function AppContent() {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
   const media: { key: string; label: string; icon: IconName }[] = [
     { key: "books", label: translate("ui.app.books"), icon: "books" },
@@ -685,7 +688,7 @@ function AppContent() {
         )}
         {loadError && (
           <div className="error-banner page-error" role="alert">
-            {loadError}
+            {displayBackend(loadError)}
             <button onClick={() => setRevision((value) => value + 1)}>
               {translate("ui.app.retry")}
             </button>
@@ -694,13 +697,13 @@ function AppContent() {
         {notice && (
           <SuccessToast
             key={`notice:${notice.id}`}
-            message={notice.message}
+            message={displayBackend(notice.message)}
             onDismiss={() => setNotice("")}
           />
         )}
         {actionError && !editing && !deleteTarget && (
           <div className="error-banner page-error" role="alert">
-            {actionError}
+            {displayBackend(actionError)}
           </div>
         )}
         {section === "settings" ? (
@@ -912,7 +915,7 @@ function AppContent() {
               <>
                 {listError && (
                   <div className="error-banner" role="alert">
-                    {listError}
+                    {displayBackend(listError)}
                     <button onClick={() => setRevision((value) => value + 1)}>
                       {translate("ui.app.retry")}
                     </button>
@@ -956,7 +959,9 @@ function AppContent() {
                           {translate("ui.app.searching-hardcover")}
                         </p>
                       )}
-                      {remoteError && <p role="alert">{remoteError}</p>}
+                      {remoteError && (
+                        <p role="alert">{displayBackend(remoteError)}</p>
+                      )}
                       {remoteWorks
                         .filter((work) => !representedInLibrary(work, books))
                         .map((work) => (
@@ -1117,7 +1122,7 @@ function AppContent() {
                 info={info}
                 series={series}
                 busy={busy}
-                error={actionError}
+                error={displayBackend(actionError)}
                 onCancel={cancelEditor}
                 onSave={save}
                 onDirty={setDirty}
@@ -1137,7 +1142,7 @@ function AppContent() {
         <DeleteDialog
           book={deleteTarget}
           busy={busy}
-          error={actionError}
+          error={displayBackend(actionError)}
           onCancel={() => {
             if (!busy) {
               setDeleteTarget(null);

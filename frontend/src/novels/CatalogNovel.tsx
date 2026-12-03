@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
@@ -97,6 +98,8 @@ export default function CatalogNovel({
   loadingSeries?: boolean;
   browseError?: string;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const [preview, setPreview] = useState(initial);
@@ -284,7 +287,7 @@ export default function CatalogNovel({
         !!p.warnings.length && (
           <ul className="catalog-warnings">
             {p.warnings.map((warning, i) => (
-              <li key={i}>{warning}</li>
+              <li key={i}>{displayBackend(warning)}</li>
             ))}
           </ul>
         )
@@ -345,7 +348,9 @@ export default function CatalogNovel({
                   : <strong>{local.title}</strong>
                 </p>
                 {preview.match.message && (
-                  <p className="management-hint">{preview.match.message}</p>
+                  <p className="management-hint">
+                    {displayBackend(preview.match.message)}
+                  </p>
                 )}
                 {(!preview.match.novel ||
                   preview.match.novel.id === local.id ||

@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -86,6 +87,8 @@ export default function BookEditor({
   onSave: (input: Input) => Promise<void>;
   onDirty: (dirty: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const labels = readingLabels(medium, language);
@@ -339,7 +342,7 @@ export default function BookEditor({
         </div>
         {error && (
           <div className="error-banner" role="alert">
-            {error}
+            {displayBackend(error)}
           </div>
         )}
         <div className="editor-actions">

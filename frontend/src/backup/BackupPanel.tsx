@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import {
   message,
   useInterfaceLocale,
@@ -45,6 +46,8 @@ export default function BackupPanel({
   onRestored: () => void;
   onNotice?: (message: string) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const [busy, setBusy] = useState(false);
@@ -154,7 +157,9 @@ export default function BackupPanel({
       >
         <strong>{phaseLabel(state?.phase || "unconfigured", language)}</strong>
         <span>{timestamp(state?.lastSavedAt || "", language)}</span>
-        {state?.lastError && <p role="alert">{state.lastError}</p>}
+        {state?.lastError && (
+          <p role="alert">{displayBackend(state.lastError)}</p>
+        )}
       </section>
       <section className="backup-section">
         <h3>{translate("ui.backup.backuppanel.automatic-backups")}</h3>
@@ -234,7 +239,7 @@ export default function BackupPanel({
                 )}
               </select>
             </label>
-            {choicesError && <p role="alert">{choicesError}</p>}
+            {choicesError && <p role="alert">{displayBackend(choicesError)}</p>}
             <div className="backup-actions">
               <button
                 className="secondary"
@@ -388,7 +393,7 @@ export default function BackupPanel({
       </section>
       {error && error !== state?.lastError && (
         <div className="error-banner" role="alert">
-          {error}
+          {displayBackend(error)}
         </div>
       )}
       {busy && (

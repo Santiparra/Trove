@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
 import * as Catalog from "../../bindings/github.com/Santiparra/Trove/internal/desktop/catalog";
@@ -32,6 +33,8 @@ export default function CatalogPage({
   onSearch: (query: string) => void;
   onBusy: (value: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
 
   const [preview, setPreview] = useState(initial);
@@ -108,7 +111,9 @@ export default function CatalogPage({
                 : <strong>{local.title}</strong>
               </p>
               {match?.message && (
-                <p className="management-hint">{match.message}</p>
+                <p className="management-hint">
+                  {displayBackend(match.message)}
+                </p>
               )}
               <button
                 className="primary"
@@ -195,7 +200,7 @@ export default function CatalogPage({
           )}
           {error && (
             <p className="error-banner" role="alert">
-              {error}
+              {displayBackend(error)}
             </p>
           )}
         </>
@@ -217,7 +222,7 @@ export default function CatalogPage({
       {!!snapshot.warnings?.length && (
         <ul className="catalog-warnings">
           {snapshot.warnings.map((warning, index) => (
-            <li key={index}>{warning}</li>
+            <li key={index}>{displayBackend(warning)}</li>
           ))}
         </ul>
       )}

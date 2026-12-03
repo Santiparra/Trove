@@ -92,9 +92,11 @@ func main() {
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
 	app.RegisterService(application.NewService(manhwaDesktop))
-	app.RegisterService(application.NewService(desktop.NewLanguage(cfg.DataDir)))
+	language := desktop.NewLanguage(cfg.DataDir)
+	app.RegisterService(application.NewService(language))
 	story := desktop.NewStoryGraph(store, library, func() (string, error) {
-		return app.Dialog.OpenFile().SetTitle("Seleccionar exportación de StoryGraph").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("CSV de StoryGraph", "*.csv").PromptForSingleSelection()
+		labels := desktop.NativeDialogLabels(language)
+		return app.Dialog.OpenFile().SetTitle(labels.StoryGraph).CanChooseFiles(true).CanChooseDirectories(false).AddFilter(labels.StoryGraphCSV, "*.csv").PromptForSingleSelection()
 	})
 	workerContext, stopWorker := context.WithCancel(context.Background())
 	workerDone := desktop.StartStoryGraphWorker(workerContext, story, bookCatalog, novelCatalog, novelService, network)
@@ -102,10 +104,11 @@ func main() {
 	app.RegisterService(application.NewService(story))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
-			return app.Dialog.OpenFile().SetTitle("Elegir carpeta raíz de respaldos de Trove").CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()
+			return app.Dialog.OpenFile().SetTitle(desktop.NativeDialogLabels(language).BackupFolder).CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()
 		},
 		func() (string, error) {
-			dialog := app.Dialog.OpenFile().SetTitle("Restaurar un respaldo de Trove").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("Respaldos Trove", "*.sqlite;*.json").AddFilter("Respaldo SQLite", "*.sqlite").AddFilter("Respaldo JSON", "*.json")
+			labels := desktop.NativeDialogLabels(language)
+			dialog := app.Dialog.OpenFile().SetTitle(labels.RestoreBackup).CanChooseFiles(true).CanChooseDirectories(false).AddFilter(labels.Backups, "*.sqlite;*.json").AddFilter(labels.SQLiteBackup, "*.sqlite").AddFilter(labels.JSONBackup, "*.json")
 			state := backups.State()
 			if state.Folder != "" {
 				dir := state.Folder

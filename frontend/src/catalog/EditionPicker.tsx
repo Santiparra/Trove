@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState } from "react";
 import * as Catalog from "../../bindings/github.com/Santiparra/Trove/internal/desktop/catalog";
@@ -25,6 +26,8 @@ export default function EditionPicker({
   onWork: (work: Work) => void;
   onClose: () => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
 
   const [editions, setEditions] = useState<Edition[]>([]);
@@ -82,7 +85,7 @@ export default function EditionPicker({
           {translate("ui.catalog.editionpicker.loading-editions")}
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{displayBackend(error)}</p>}
       <div className="edition-grid">
         {editions.map((edition) => (
           <button

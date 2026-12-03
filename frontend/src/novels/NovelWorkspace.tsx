@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
@@ -113,6 +114,8 @@ export default function NovelWorkspace({
   onNotice: (message: string) => void;
   localOnly?: boolean;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const [items, setItems] = useState<Novel[]>([]);
@@ -573,7 +576,7 @@ export default function NovelWorkspace({
         info={info}
         localOnly={localOnly}
         loadingSeries={browseLoading}
-        browseError={browseError}
+        browseError={displayBackend(browseError)}
         onBusy={onBusy}
         onSearch={search}
         onBack={() => {
@@ -601,7 +604,7 @@ export default function NovelWorkspace({
         novel={selected}
         info={info}
         busy={busy}
-        error={error}
+        error={displayBackend(error)}
         onDirty={onDirty}
         onCancel={() => leave(() => setEditing(false))}
         onSave={(input) =>
@@ -625,7 +628,7 @@ export default function NovelWorkspace({
         total={selected.total}
         info={info}
         busy={busy}
-        error={error}
+        error={displayBackend(error)}
         onDirty={onDirty}
         onCancel={() => leave(() => setVolumeEdit(null))}
         onSave={(input) =>
@@ -746,7 +749,7 @@ export default function NovelWorkspace({
           !!current?.catalog?.warnings.length && (
             <ul className="catalog-warnings">
               {current.catalog.warnings.map((warning, index) => (
-                <li key={index}>{warning}</li>
+                <li key={index}>{displayBackend(warning)}</li>
               ))}
             </ul>
           )
@@ -1221,13 +1224,13 @@ export default function NovelWorkspace({
               )}
               {metadataError && (
                 <p className="management-hint" role="alert">
-                  {metadataError}
+                  {displayBackend(metadataError)}
                 </p>
               )}
             </section>
             {error && !confirmation && (
               <p className="error-banner" role="alert">
-                {error}
+                {displayBackend(error)}
               </p>
             )}
           </>
@@ -1564,7 +1567,7 @@ export default function NovelWorkspace({
           <DeleteDialog
             book={book}
             busy={busy}
-            error={error}
+            error={displayBackend(error)}
             heading={
               confirmation.kind === "delete"
                 ? translate("ui.novels.novelworkspace.delete-this-novel")
@@ -1759,7 +1762,7 @@ export default function NovelWorkspace({
       </div>
       {portal ? (
         <>
-          {portalError && <p role="alert">{portalError}</p>}
+          {portalError && <p role="alert">{displayBackend(portalError)}</p>}
           {dashboard ? (
             <NovelPortal
               dashboard={dashboard}
@@ -1780,7 +1783,7 @@ export default function NovelWorkspace({
         <>
           {error && (
             <p className="error-banner" role="alert">
-              {error}
+              {displayBackend(error)}
               <button onClick={() => setRevision((value) => value + 1)}>
                 {translate("ui.novels.novelworkspace.retry")}
               </button>
@@ -1936,7 +1939,7 @@ export default function NovelWorkspace({
               )}
               {remoteError && (
                 <p className="error-banner" role="alert">
-                  {remoteError}
+                  {displayBackend(remoteError)}
                   <button onClick={() => setRevision((value) => value + 1)}>
                     {translate("ui.novels.novelworkspace.retry-catalog")}
                   </button>

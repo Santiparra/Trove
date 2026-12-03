@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
@@ -14,6 +15,8 @@ export default function StoryGraphReview({
 }: {
   onBusy: (busy: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
   const destinations = [
     ["", translate("ui.storygraph.storygraphreview.undecided-2")],
@@ -197,7 +200,7 @@ export default function StoryGraphReview({
       )}
       {error && (
         <p className="error-banner" role="alert">
-          {error}
+          {displayBackend(error)}
         </p>
       )}
       {!loading && !review && (

@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
 import { Browser } from "@wailsio/runtime";
@@ -39,6 +40,8 @@ export default function CatalogControl({
   onState: (state: CatalogState) => void;
   onBusy: (value: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
 
   const [key, setKey] = useState("");
@@ -126,7 +129,7 @@ export default function CatalogControl({
         {translate("ui.catalog.catalogcontrol.open-library-no-key-required")}
       </p>
       <p>{translate("ui.catalog.catalogcontrol.ranobedb-no-key-required")}</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{displayBackend(error)}</p>}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { Book } from "../../bindings/github.com/Santiparra/Trove/internal/books/models";
@@ -25,6 +26,8 @@ export default function DeleteDialog({
   confirmLabel?: string;
   danger?: boolean;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const labels = readingLabels(book.medium, language);
@@ -86,7 +89,7 @@ export default function DeleteDialog({
         </p>
         {error && (
           <div className="error-banner" role="alert">
-            {error}
+            {displayBackend(error)}
           </div>
         )}
         <div className="dialog-actions">

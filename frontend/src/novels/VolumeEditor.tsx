@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState, type FormEvent } from "react";
 import type {
@@ -28,6 +29,8 @@ export default function VolumeEditor({
   onCancel: () => void;
   onDirty: (value: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const [input, setInput] = useState<VolumeInput>({
@@ -193,7 +196,7 @@ export default function VolumeEditor({
         </label>
         {error && (
           <p className="error-banner" role="alert">
-            {error}
+            {displayBackend(error)}
           </p>
         )}
         <div className="book-actions">

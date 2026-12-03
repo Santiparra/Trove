@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState, type FormEvent } from "react";
 import type {
@@ -24,6 +25,8 @@ export default function NovelEditor({
   onCancel: () => void;
   onDirty: (value: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
 
   const [title, setTitle] = useState(novel?.title || "");
@@ -284,7 +287,7 @@ export default function NovelEditor({
         </label>
         {error && (
           <p className="error-banner" role="alert">
-            {error}
+            {displayBackend(error)}
           </p>
         )}
         <div className="book-actions">

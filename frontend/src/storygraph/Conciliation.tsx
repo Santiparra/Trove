@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
 import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
@@ -21,6 +22,8 @@ export default function Conciliation({
   busy: boolean;
   decide: (target: Target) => void;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
 
   const [open, setOpen] = useState(false);
@@ -71,7 +74,7 @@ export default function Conciliation({
                 ? translate("ui.storygraph.conciliation.waiting")
                 : translate("ui.storygraph.conciliation.queued")}
       </strong>
-      {match?.detail && <small>{match.detail}</small>}
+      {match?.detail && <small>{displayBackend(match.detail)}</small>}
       {match?.target && (
         <small>
           {match.target.title || title}
@@ -124,7 +127,7 @@ export default function Conciliation({
               {translate("ui.storygraph.conciliation.searching-for-matches")}
             </small>
           )}
-          {error && <small role="alert">{error}</small>}
+          {error && <small role="alert">{displayBackend(error)}</small>}
           {[...(match?.choices ?? []), ...results].map((item, i) => (
             <div key={`${item.kind}:${item.id}:${item.volume}:${i}`}>
               {item.kind === "evidence" ? (

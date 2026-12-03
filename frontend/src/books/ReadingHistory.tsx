@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { choiceLabel, useInterfaceLocale } from "../i18n/LanguageProvider";
 import { useEffect, useState } from "react";
 import type {
@@ -47,6 +48,8 @@ export default function ReadingHistory({
   editableCurrent?: boolean;
   labels?: Record<string, string>;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate, language } = useInterfaceLocale();
   const rereadLabel =
     rereadLabelOverride ?? translate("ui.books.readinghistory.reread");
@@ -322,7 +325,7 @@ export default function ReadingHistory({
                 </>
               )}
             </div>
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{displayBackend(error)}</p>}
             <div className="catalog-actions">
               <button type="submit" className="primary" disabled={busy}>
                 {translate("ui.books.readinghistory.save-reading")}

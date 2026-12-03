@@ -1,3 +1,4 @@
+import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
@@ -31,6 +32,8 @@ export default function NovelSearch({
   onAll: (query: string) => void;
   catalogOnly?: boolean;
 }) {
+  const displayBackend = useBackendText();
+
   const { t: translate } = useInterfaceLocale();
 
   const [open, setOpen] = useState(false);
@@ -127,7 +130,7 @@ export default function NovelSearch({
         >
           {error && (
             <p className="search-feedback" role="alert">
-              {error}
+              {displayBackend(error)}
             </p>
           )}
           {locals === null && !error && (
@@ -180,7 +183,7 @@ export default function NovelSearch({
           ) : null}
           {remoteError && (
             <p className="search-feedback" role="alert">
-              {remoteError}
+              {displayBackend(remoteError)}
             </p>
           )}
           {!!candidates.length && (
