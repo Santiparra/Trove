@@ -113,8 +113,8 @@ func main() {
 			state := backups.State()
 			if state.Folder != "" {
 				dir := state.Folder
-				if state.Generation != "" {
-					dir = filepath.Join(dir, "generation-"+state.Generation)
+				if state.GenerationFolder != "" {
+					dir = state.GenerationFolder
 				}
 				dialog.SetDirectory(dir)
 			}

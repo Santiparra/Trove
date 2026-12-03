@@ -123,6 +123,7 @@ export class Status {
     "pending": boolean;
     "lastSavedAt": string;
     "generation": string;
+    "generationFolder"?: string;
     "lastError": string;
 
     /** Creates a new Status instance. */

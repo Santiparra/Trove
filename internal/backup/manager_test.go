@@ -35,11 +35,56 @@ func generations(t *testing.T, folder string) []string {
 	}
 	result := []string{}
 	for _, e := range entries {
-		if e.IsDir() && strings.HasPrefix(e.Name(), "generation-") {
+		if e.IsDir() && strings.HasPrefix(e.Name(), "backup-") {
 			result = append(result, filepath.Join(folder, e.Name()))
 		}
 	}
 	return result
+}
+
+func TestDatedBackupsKeepLegacyRegularProfileRestorable(t *testing.T) {
+	ctx := context.Background()
+	base := t.TempDir()
+	profile, root := filepath.Join(base, "data", "habitual"), filepath.Join(base, "backups")
+	store, err := sqlite.Open(filepath.Join(profile, "trove.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	m := backup.New(store, profile, "habitual")
+	state, err := m.Configure(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = m.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(state.Folder) != "regular" || !strings.HasPrefix(filepath.Base(state.GenerationFolder), "backup-"+state.LastSavedAt[:10]+"_") {
+		t.Fatalf("unexpected backup path: %+v", state)
+	}
+	legacy := filepath.Join(root, "habitual")
+	if err = os.Mkdir(legacy, 0700); err != nil {
+		t.Fatal(err)
+	}
+	legacyGeneration := filepath.Join(legacy, "generation-"+state.Generation)
+	if err = os.Rename(state.GenerationFolder, legacyGeneration); err != nil {
+		t.Fatal(err)
+	}
+	updated := backup.New(store, profile, "habitual")
+	defer updated.Close()
+	if err = updated.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	choices, err := updated.RestoreChoices()
+	if err != nil || len(choices) != 2 || choices[1].Generation != state.Generation {
+		t.Fatalf("legacy generation missing: %+v, %v", choices, err)
+	}
+	if _, err = updated.PreviewGeneration(ctx, state.Generation); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = updated.PreviewRestore(ctx, filepath.Join(legacyGeneration, "trove.json")); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestRestoreChoicesSelectExactGenerationAndRevalidateBeforePreparation(t *testing.T) {
@@ -93,7 +138,7 @@ func TestRestoreChoicesSelectExactGenerationAndRevalidateBeforePreparation(t *te
 	if _, err = m.PreviewGeneration(ctx, "../unknown"); err == nil {
 		t.Fatal("aceptó generación ajena")
 	}
-	if err = os.WriteFile(filepath.Join(state.Folder, "generation-"+current, "trove.sqlite"), []byte("corrupt"), 0600); err != nil {
+	if err = os.WriteFile(filepath.Join(m.State().GenerationFolder, "trove.sqlite"), []byte("corrupt"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = m.PreviewGeneration(ctx, current); err == nil {
@@ -169,7 +214,7 @@ func TestAutomaticGenerationsRetentionFailureAndRestoreBothFormats(t *testing.T)
 		t.Fatal("fallo de respaldo afectó guardado local")
 	}
 	backend.fail.Store(false)
-	latest := filepath.Join(state.Folder, "generation-"+valid)
+	latest := m.State().GenerationFolder
 	for _, name := range []string{"trove.json", "trove.sqlite"} {
 		preview, err := m.PreviewRestore(ctx, filepath.Join(latest, name))
 		if err != nil {
@@ -212,7 +257,7 @@ func TestInvalidOrModifiedRestoreNeverTouchesActiveData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	source := filepath.Join(state.Folder, "generation-"+state.Generation, "trove.json")
+	source := filepath.Join(state.GenerationFolder, "trove.json")
 	preview, err := m.PreviewRestore(ctx, source)
 	if err != nil {
 		t.Fatal(err)
@@ -283,7 +328,7 @@ func TestDebounceAndShutdownSavePendingChangesWithoutManualExport(t *testing.T) 
 		t.Fatal(err)
 	}
 	state = m.State()
-	doc, err := backup.ReadJSON(filepath.Join(state.Folder, "generation-"+state.Generation, "trove.json"))
+	doc, err := backup.ReadJSON(filepath.Join(state.GenerationFolder, "trove.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +370,7 @@ func TestIncompleteGenerationsAreIgnoredAndPreparedTamperingIsRejected(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	original := filepath.Join(state.Folder, "generation-"+state.Generation, "trove.json")
+	original := filepath.Join(state.GenerationFolder, "trove.json")
 	incomplete := filepath.Join(state.Folder, "generation-incomplete")
 	if err = os.Mkdir(incomplete, 0700); err != nil {
 		t.Fatal(err)
@@ -400,7 +445,7 @@ func TestRestoreKeepsTargetProfileBackupConfiguration(t *testing.T) {
 	if sa.Folder == sb.Folder {
 		t.Fatal("perfiles comparten salida de respaldo")
 	}
-	file := filepath.Join(sa.Folder, "generation-"+sa.Generation, "trove.json")
+	file := filepath.Join(sa.GenerationFolder, "trove.json")
 	p, err := mb.PreviewRestore(ctx, file)
 	if err != nil {
 		t.Fatal(err)

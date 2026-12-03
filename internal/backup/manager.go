@@ -25,13 +25,14 @@ type Backend interface {
 }
 
 type Status struct {
-	Profile     string `json:"profile"`
-	Folder      string `json:"folder"`
-	Phase       string `json:"phase"`
-	Pending     bool   `json:"pending"`
-	LastSavedAt string `json:"lastSavedAt"`
-	Generation  string `json:"generation"`
-	LastError   string `json:"lastError"`
+	Profile          string `json:"profile"`
+	Folder           string `json:"folder"`
+	Phase            string `json:"phase"`
+	Pending          bool   `json:"pending"`
+	LastSavedAt      string `json:"lastSavedAt"`
+	Generation       string `json:"generation"`
+	GenerationFolder string `json:"generationFolder,omitempty"`
+	LastError        string `json:"lastError"`
 }
 type Preview struct {
 	Token      string `json:"token"`
@@ -66,6 +67,24 @@ func (m *Manager) restoreChoices() ([]generation, error) {
 	}
 	if err != nil {
 		return nil, errors.New("no se pudieron leer las generaciones de respaldo")
+	}
+	if m.profile == "habitual" {
+		legacy, err := m.resolveProfileFolder(m.root, "habitual", false)
+		if err == nil && !strings.EqualFold(legacy, folder) {
+			previous, err := completeGenerations(legacy)
+			if err == nil {
+				seen := make(map[string]bool, len(items))
+				for _, item := range items {
+					seen[item.Generation] = true
+				}
+				for _, item := range previous {
+					if !seen[item.Generation] {
+						items = append(items, item)
+					}
+				}
+				sortGenerations(items)
+			}
+		}
 	}
 	if len(items) > 2 {
 		items = items[:2]
@@ -154,7 +173,7 @@ func New(backend Backend, dir, profile string) *Manager {
 			m.status.Folder, err = m.resolveFolder(config.Root)
 			if err != nil {
 				if abs, e := filepath.Abs(config.Root); e == nil {
-					m.status.Folder = filepath.Join(abs, profile)
+					m.status.Folder = filepath.Join(abs, backupProfileFolder(profile))
 				}
 			}
 		} else {
@@ -250,6 +269,17 @@ func containsPath(root, path string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 func (m *Manager) resolveFolder(root string) (string, error) {
+	return m.resolveProfileFolder(root, backupProfileFolder(m.profile), true)
+}
+
+func backupProfileFolder(profile string) string {
+	if profile == "habitual" {
+		return "regular"
+	}
+	return profile
+}
+
+func (m *Manager) resolveProfileFolder(root, name string, create bool) (string, error) {
 	if strings.TrimSpace(root) == "" {
 		return "", errors.New("elegí una carpeta de respaldo")
 	}
@@ -260,7 +290,7 @@ func (m *Manager) resolveFolder(root string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dest := filepath.Join(abs, m.profile)
+	dest := filepath.Join(abs, name)
 	active, err := filepath.Abs(m.dir)
 	if err != nil {
 		return "", err
@@ -268,8 +298,10 @@ func (m *Manager) resolveFolder(root string) (string, error) {
 	if containsPath(active, dest) || containsPath(dest, active) {
 		return "", errors.New("elegí una carpeta de respaldo separada de los datos activos")
 	}
-	if err = os.MkdirAll(dest, 0700); err != nil {
-		return "", err
+	if create {
+		if err = os.MkdirAll(dest, 0700); err != nil {
+			return "", err
+		}
 	}
 	dest, err = filepath.EvalSymlinks(dest)
 	if err != nil {
@@ -303,6 +335,7 @@ func (m *Manager) Configure(ctx context.Context, root string) (Status, error) {
 		m.status.LastError = ""
 		m.status.LastSavedAt = ""
 		m.status.Generation = ""
+		m.status.GenerationFolder = ""
 		m.mu.Unlock()
 		m.MarkDirty()
 	}
@@ -333,6 +366,19 @@ func fileHash(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
+func generationFolderName(created time.Time, id string) string {
+	return "backup-" + created.UTC().Format("2006-01-02_15-04-05Z") + "-" + id
+}
+
+func sortGenerations(items []generation) {
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].created.Equal(items[j].created) {
+			return items[i].Generation < items[j].Generation
+		}
+		return items[i].created.After(items[j].created)
+	})
+}
+
 func completeGenerations(folder string) ([]generation, error) {
 	entries, err := os.ReadDir(folder)
 	if err != nil {
@@ -340,7 +386,7 @@ func completeGenerations(folder string) ([]generation, error) {
 	}
 	result := make([]generation, 0)
 	for _, entry := range entries {
-		if !entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasPrefix(entry.Name(), "generation-") {
+		if !entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || (!strings.HasPrefix(entry.Name(), "generation-") && !strings.HasPrefix(entry.Name(), "backup-")) {
 			continue
 		}
 		path := filepath.Join(folder, entry.Name())
@@ -353,11 +399,11 @@ func completeGenerations(folder string) ([]generation, error) {
 			continue
 		}
 		var v manifest
-		if json.Unmarshal(data, &v) != nil || v.Format != "trove-generation" || v.Version != 1 || entry.Name() != "generation-"+v.Generation || !generationPattern.MatchString(v.Generation) {
+		if json.Unmarshal(data, &v) != nil || v.Format != "trove-generation" || v.Version != 1 || !generationPattern.MatchString(v.Generation) {
 			continue
 		}
 		created, err := time.Parse(time.RFC3339Nano, v.CreatedAt)
-		if err != nil {
+		if err != nil || (entry.Name() != "generation-"+v.Generation && entry.Name() != generationFolderName(created, v.Generation)) {
 			continue
 		}
 		native, err := fileHash(filepath.Join(path, "trove.sqlite"))
@@ -374,7 +420,7 @@ func completeGenerations(folder string) ([]generation, error) {
 		}
 		result = append(result, generation{manifest: v, path: path, created: created})
 	}
-	sort.Slice(result, func(i, j int) bool { return result[i].created.After(result[j].created) })
+	sortGenerations(result)
 	return result, nil
 }
 
@@ -414,7 +460,8 @@ func (m *Manager) Flush(ctx context.Context) (err error) {
 		return err
 	}
 	id := rand.Text()
-	created := time.Now().UTC().Format(time.RFC3339Nano)
+	now := time.Now().UTC()
+	created := now.Format(time.RFC3339Nano)
 	staging, err := os.MkdirTemp(folder, ".pending-")
 	if err != nil {
 		return err
@@ -432,8 +479,10 @@ func (m *Manager) Flush(ctx context.Context) (err error) {
 	}
 	hash := doc.ContentHash()
 	var last manifest
+	var lastFolder string
 	if len(previous) > 0 && previous[0].ContentHash == hash {
 		last = previous[0].manifest
+		lastFolder = previous[0].path
 		if len(previous) > 2 {
 			for _, old := range previous[2:] {
 				if err = os.RemoveAll(old.path); err != nil {
@@ -457,7 +506,8 @@ func (m *Manager) Flush(ctx context.Context) (err error) {
 		if err = WriteJSON(filepath.Join(staging, "complete.json"), last); err != nil {
 			return err
 		}
-		if err = os.Rename(staging, filepath.Join(folder, "generation-"+id)); err != nil {
+		lastFolder = filepath.Join(folder, generationFolderName(now, id))
+		if err = os.Rename(staging, lastFolder); err != nil {
 			return err
 		}
 		// Remove only known, complete older generations, never unrelated/incomplete directories.
@@ -477,6 +527,7 @@ func (m *Manager) Flush(ctx context.Context) (err error) {
 	}
 	m.status.LastSavedAt = last.CreatedAt
 	m.status.Generation = last.Generation
+	m.status.GenerationFolder = lastFolder
 	m.status.LastError = ""
 	m.mu.Unlock()
 	return nil

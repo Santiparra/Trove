@@ -6,18 +6,20 @@ Backup format **version 11** is independent of the SQLite schema (currently 11) 
 
 ```text
 Chosen folder/
-  test/                       # or development / habitual
-    generation-<id>/
+  regular/                    # or development / test
+    backup-2026-12-03_20-30-00Z-<id>/
       trove.sqlite
       trove.json
       complete.json
-    generation-<previous-id>/
+    backup-2026-12-02_18-10-00Z-<previous-id>/
       trove.sqlite
       trove.json
       complete.json
 ```
 
-The two most recent complete, valid generations are retained. `complete.json` contains a manifest format version, generation ID, UTC timestamp, logical content hash, and SHA-256 hashes of both representations. It detects incomplete or altered pairs before they qualify for retention. It is neither a signature nor encryption.
+The active backup folder retains the two most recent complete, valid generations. New folder names show the backup date and time in UTC (`Z`); the ID distinguishes backups created in the same second. Trove still recognizes folders named `generation-<id>`. For the regular-use profile, it also looks for older generations in the former `habitual` backup folder. Those copies stay where they are and can be selected manually by file.
+
+`complete.json` contains a manifest format version, generation ID, UTC timestamp, logical content hash, and SHA-256 hashes of both representations. It detects incomplete or altered pairs before they qualify for retention. It is neither a signature nor encryption.
 
 A generation is published after its files are finished. External synchronization may download them separately: **a valid Trove JSON or SQLite file works independently**, without the other representation or manifest. An incomplete synchronization copy is not a completed generation.
 

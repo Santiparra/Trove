@@ -167,7 +167,7 @@ func recoverRepresentation(t *testing.T, name string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	original := filepath.Join(state.Folder, "generation-"+state.Generation, name)
+	original := filepath.Join(state.GenerationFolder, name)
 	data, err := os.ReadFile(original)
 	if err != nil {
 		t.Fatal(err)
