@@ -13,10 +13,14 @@ export default function ImportApplication({
   review,
   busy,
   onBusy,
+  onApplied,
+  onFinish,
 }: {
   review: Review;
   busy: boolean;
   onBusy: (busy: boolean) => void;
+  onApplied: () => void;
+  onFinish: () => void;
 }) {
   const displayBackend = useBackendText();
 
@@ -38,13 +42,15 @@ export default function ImportApplication({
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [page, setPage] = useState(0);
+  const [operation, setOperation] = useState<"check" | "apply">();
   const label = destinations.find(([id]) => id === impact?.medium)?.[1];
   const policy =
     impact?.medium === "books" ? review.booksPolicy : review.novelsPolicy;
   const stale = impact && impact.policy !== policy;
   const pageSize = 30;
 
-  async function run(work: () => Promise<void>) {
+  async function run(kind: "check" | "apply", work: () => Promise<void>) {
+    setOperation(kind);
     onBusy(true);
     setError("");
     try {
@@ -52,6 +58,7 @@ export default function ImportApplication({
     } catch (err) {
       setError(errorMessage(err));
     } finally {
+      setOperation(undefined);
       onBusy(false);
     }
   }
@@ -84,7 +91,7 @@ export default function ImportApplication({
               )
             }
             onClick={() =>
-              void run(async () => {
+              void run("check", async () => {
                 setImpact(undefined);
                 setResult(undefined);
                 setConfirmed(false);
@@ -98,6 +105,15 @@ export default function ImportApplication({
           </button>
         ))}
       </div>
+      {operation && (
+        <p role="status" className="storygraph-status" data-tone="active">
+          {translate(
+            operation === "apply"
+              ? "storygraph.applying"
+              : "storygraph.checkingImpact",
+          )}
+        </p>
+      )}
       {error && (
         <p role="alert" className="error-banner">
           {displayBackend(error)}
@@ -120,6 +136,14 @@ export default function ImportApplication({
               {result.backupPath}
             </small>
           )}
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={onFinish}
+          >
+            {translate("storygraph.finishImport")}
+          </button>
         </div>
       )}
       {impact && (
@@ -217,7 +241,7 @@ export default function ImportApplication({
               (impact.policy === "replace" && !confirmed)
             }
             onClick={() =>
-              void run(async () => {
+              void run("apply", async () => {
                 const applied = await API.Apply(
                   review.id,
                   impact.medium,
@@ -225,6 +249,7 @@ export default function ImportApplication({
                 );
                 setImpact(undefined);
                 setResult(applied);
+                onApplied();
               })
             }
           >

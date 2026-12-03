@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"github.com/Santiparra/Trove/internal/storygraph"
 )
@@ -17,12 +18,20 @@ type storyGraphStore interface {
 }
 
 type StoryGraph struct {
-	plansMu  sync.Mutex
-	plans    map[string]storyApplication
-	resolver *storyResolver
-	store    storyGraphStore
-	library  *Library
-	pick     func() (string, error)
+	processing atomic.Pointer[storyJob]
+	plansMu    sync.Mutex
+	plans      map[string]storyApplication
+	resolver   *storyResolver
+	store      storyGraphStore
+	library    *Library
+	pick       func() (string, error)
+}
+
+type storyJob struct {
+	id     string
+	epoch  uint64
+	target storygraph.Processing
+	cancel context.CancelFunc
 }
 
 func NewStoryGraph(store storyGraphStore, library *Library, pick func() (string, error)) *StoryGraph {
@@ -32,7 +41,45 @@ func NewStoryGraph(store storyGraphStore, library *Library, pick func() (string,
 func (s *StoryGraph) Current() (*storygraph.Review, error) {
 	s.library.gate.RLock()
 	defer s.library.gate.RUnlock()
-	return s.store.StoryGraphReview(context.Background())
+	review, err := s.store.StoryGraphReview(context.Background())
+	if review != nil && review.Queue == "running" {
+		if job := s.processing.Load(); job != nil && job.id == review.ID && job.epoch == s.library.dataEpoch {
+			for _, row := range review.Rows {
+				if row.Number == job.target.Number && row.Includes(job.target.Medium) {
+					state := row.Matches[job.target.Medium].State
+					if state == "" || state == "waiting" {
+						review.Processing = &job.target
+					}
+					break
+				}
+			}
+		}
+	}
+	return review, err
+}
+
+// CloseReview discards the draft only; library writes and import receipts are retained.
+func (s *StoryGraph) CloseReview(id string) error {
+	s.library.gate.Lock()
+	defer s.library.gate.Unlock()
+	if s.library.closing {
+		return errors.New("Trove se está cerrando")
+	}
+	_, err := s.store.ChangeStoryGraphReview(context.Background(), func(review *storygraph.Review) (*storygraph.Review, error) {
+		if review == nil || review.ID != id {
+			return nil, staleStoryTarget
+		}
+		return nil, nil
+	})
+	if err == nil {
+		if job := s.processing.Load(); job != nil && job.id == id {
+			job.cancel()
+		}
+		s.plansMu.Lock()
+		clear(s.plans)
+		s.plansMu.Unlock()
+	}
+	return err
 }
 
 // OpenCSV replaces only the review the caller explicitly selected for replacement.

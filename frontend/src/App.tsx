@@ -600,18 +600,20 @@ function AppContent() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <span className="connection-dot" />
-          {translate("ui.app.everything-stays-on-your-pc")}
-          <small>{translate("ui.app.local-library-optional-catalog")}</small>
+          <button
+            className={`nav-item sidebar-settings ${section === "settings" ? "active" : ""}`}
+            aria-current={section === "settings" ? "page" : undefined}
+            disabled={busy || !!deleteTarget}
+            onClick={() => navigate("settings")}
+          >
+            <Icon name="settings" /> {t("settings.title")}
+          </button>
+          <div className="sidebar-local-note">
+            <span className="connection-dot" />
+            {translate("ui.app.everything-stays-on-your-pc")}
+            <small>{translate("ui.app.local-library-optional-catalog")}</small>
+          </div>
         </div>
-        <button
-          className={`nav-item ${section === "settings" ? "active" : ""}`}
-          aria-current={section === "settings" ? "page" : undefined}
-          disabled={busy || !!deleteTarget}
-          onClick={() => navigate("settings")}
-        >
-          <Icon name="settings" /> {t("settings.title")}
-        </button>
       </aside>
       <main
         className={`main-area ${reader && view === "portal" ? "portal-main" : ""}`}

@@ -99,6 +99,17 @@ func (s *Store) StoryGraphApplication(ctx context.Context, id, medium, token str
 			return out, err
 		}
 	}
+	review, err := readStoryGraph(ctx, tx)
+	if err != nil {
+		return out, err
+	}
+	if review == nil || review.ID != id {
+		return out, errors.New("la revisión cambió")
+	}
+	review.Applied = true
+	if err = writeStoryGraph(ctx, tx, review); err != nil {
+		return out, err
+	}
 	if err = tx.Commit(); err != nil {
 		return out, err
 	}

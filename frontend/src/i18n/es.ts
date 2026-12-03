@@ -13,6 +13,29 @@ export default {
     "Marcá {} entradas sin resolver para añadirlas sin catálogo, en todas las páginas y filtros.",
   "storygraph.confirmManualBatch": "Confirmar entradas sin catálogo",
   "storygraph.steps": "Pasos de importación",
+  "storygraph.cancelImport": "Cancelar importación",
+  "storygraph.finishImport": "Finalizar revisión",
+  "storygraph.closeConfirm":
+    "¿Cerrar la revisión de este CSV? Se descartarán las decisiones sin aplicar. Los cambios ya aplicados a tu biblioteca se conservan.",
+  "storygraph.assignNext":
+    "Acción pendiente: asigná o desestimá {} filas sin decidir.",
+  "storygraph.processingNow": "Comprobando {} · {}",
+  "storygraph.checkingMatch": "Comprobando ahora",
+  "storygraph.queueRunning":
+    "La conciliación está en marcha. Las consultas se procesan de a una.",
+  "storygraph.queuePaused":
+    "La conciliación está pausada. Continuá para comprobar las entradas restantes.",
+  "storygraph.queueStart":
+    "Iniciá la conciliación para comprobar las entradas asignadas.",
+  "storygraph.queueWaiting":
+    "Hay consultas de catálogo esperando un reintento o acceso en línea.",
+  "storygraph.reviewNext": "Acción pendiente: revisá {} coincidencias.",
+  "storygraph.applyNext":
+    "Hay {} coincidencias listas. Revisá el impacto para aplicarlas.",
+  "storygraph.appliedNotice":
+    "Ya se aplicaron cambios de este CSV. Finalizá la revisión cuando termines con ambas bibliotecas.",
+  "storygraph.checkingImpact": "Preparando el impacto de la importación…",
+  "storygraph.applying": "Aplicando cambios a la biblioteca…",
   "storygraph.assignDestinations": "Asignar destinos",
   "storygraph.searchMatches": "Buscar coincidencias en el listado",
   "storygraph.matchPages": "Páginas de conciliación",

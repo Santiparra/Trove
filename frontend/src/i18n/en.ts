@@ -12,6 +12,27 @@ export default {
     "Mark {} unresolved entries to add without a catalog link, across all pages and filters.",
   "storygraph.confirmManualBatch": "Confirm unlinked entries",
   "storygraph.steps": "Import steps",
+  "storygraph.cancelImport": "Cancel import",
+  "storygraph.finishImport": "Finish review",
+  "storygraph.closeConfirm":
+    "Close this CSV review? Unapplied decisions will be discarded. Any changes already applied to your library will be kept.",
+  "storygraph.assignNext": "Action needed: assign or skip {} undecided rows.",
+  "storygraph.processingNow": "Checking {} · {}",
+  "storygraph.checkingMatch": "Checking now",
+  "storygraph.queueRunning":
+    "Matching is running. Lookups are processed one at a time.",
+  "storygraph.queuePaused":
+    "Matching is paused. Resume to check the remaining entries.",
+  "storygraph.queueStart": "Start matching to check your assigned entries.",
+  "storygraph.queueWaiting":
+    "Catalog lookups are waiting for a retry or for online access.",
+  "storygraph.reviewNext": "Action needed: review {} matches.",
+  "storygraph.applyNext":
+    "{} matches are ready. Review the impact to apply them.",
+  "storygraph.appliedNotice":
+    "Changes were applied from this CSV. Finish the review when you’re done with both libraries.",
+  "storygraph.checkingImpact": "Preparing the import impact…",
+  "storygraph.applying": "Applying changes to the library…",
   "storygraph.assignDestinations": "Assign destinations",
   "storygraph.searchMatches": "Search matches",
   "storygraph.matchPages": "Matching pages",

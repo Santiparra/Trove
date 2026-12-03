@@ -5,6 +5,7 @@ import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { errorMessage } from "../books/presentation";
 import MatchingList from "./MatchingList";
+import { queueCounts } from "./Conciliation";
 import ImportApplication from "./ImportApplication";
 import "./storygraph.css";
 
@@ -157,6 +158,23 @@ export default function StoryGraphReview({
   const pageCount = Math.ceil(filtered.length / pageSize);
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
   const undecided = review?.rows.filter((row) => !row.destination).length ?? 0;
+  const counts = review ? queueCounts(review) : null;
+  const job = review?.processing;
+  const activeRow =
+    job && review?.rows.find((row) => row.number === job.number);
+  function closeReview() {
+    if (!review || !window.confirm(translate("storygraph.closeConfirm")))
+      return;
+    void save(async () => {
+      await StoryGraph.CloseReview(review.id);
+      setReview(null);
+      setQuery("");
+      setDestination("any");
+      setPage(0);
+      setBulk(null);
+      return null;
+    });
+  }
   function applicationBusy(value: boolean) {
     writing.current = value;
     generation.current++;
@@ -191,6 +209,20 @@ export default function StoryGraphReview({
             ? translate("ui.storygraph.storygraphreview.open-another-csv")
             : translate("ui.storygraph.storygraphreview.open-csv")}
         </button>
+        {review && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={closeReview}
+          >
+            {translate(
+              review.applied
+                ? "storygraph.finishImport"
+                : "storygraph.cancelImport",
+            )}
+          </button>
+        )}
       </div>
       <p className="card-footnote">
         {translate(
@@ -216,6 +248,53 @@ export default function StoryGraphReview({
       )}
       {review && (
         <>
+          <div className="storygraph-overview" role="status">
+            {undecided > 0 && (
+              <a data-tone="action" href="#storygraph-destinations">
+                {translate("storygraph.assignNext", undecided)}
+              </a>
+            )}
+            {job && activeRow ? (
+              <p data-tone="active">
+                {translate(
+                  "storygraph.processingNow",
+                  activeRow.fields.title,
+                  translate(
+                    job.medium === "books"
+                      ? "ui.storygraph.storygraphreview.books"
+                      : "ui.storygraph.storygraphreview.light-novels",
+                  ),
+                )}
+              </p>
+            ) : (
+              !!(counts?.pending || counts?.waiting) && (
+                <a data-tone="active" href="#storygraph-matching">
+                  {translate(
+                    queue === "paused"
+                      ? "storygraph.queuePaused"
+                      : queue !== "running"
+                        ? "storygraph.queueStart"
+                        : counts?.pending
+                          ? "storygraph.queueRunning"
+                          : "storygraph.queueWaiting",
+                  )}
+                </a>
+              )
+            )}
+            {!!counts?.review && (
+              <a data-tone="action" href="#storygraph-matching">
+                {translate("storygraph.reviewNext", counts.review)}
+              </a>
+            )}
+            {!!counts?.ready && !review.applied && (
+              <a data-tone="ready" href="#storygraph-apply">
+                {translate("storygraph.applyNext", counts.ready)}
+              </a>
+            )}
+            {review.applied && (
+              <p data-tone="ready">{translate("storygraph.appliedNotice")}</p>
+            )}
+          </div>
           <nav
             className="storygraph-step-links"
             aria-label={translate("storygraph.steps")}
@@ -574,6 +653,14 @@ export default function StoryGraphReview({
             review={review}
             busy={busy}
             onBusy={applicationBusy}
+            onApplied={() =>
+              setReview((current) =>
+                current?.id === review.id
+                  ? { ...current, applied: true }
+                  : current,
+              )
+            }
+            onFinish={closeReview}
           />
         </>
       )}

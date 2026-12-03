@@ -173,7 +173,34 @@ export class Match {
     }
 }
 
+export class Processing {
+    "number": number;
+    "medium": string;
+
+    /** Creates a new Processing instance. */
+    constructor($$source: Partial<Processing> = {}) {
+        if (!("number" in $$source)) {
+            this["number"] = 0;
+        }
+        if (!("medium" in $$source)) {
+            this["medium"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Processing instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Processing {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Processing($$parsedSource as Partial<Processing>);
+    }
+}
+
 export class Review {
+    "applied"?: boolean;
+    "processing"?: Processing | null;
     "queue"?: string;
     "id": string;
     "fileName": string;
@@ -206,10 +233,14 @@ export class Review {
      * Creates a new Review instance from a string or object.
      */
     static createFrom($$source: any = {}): Review {
-        const $$createField5_0 = $$createType7;
+        const $$createField1_0 = $$createType7;
+        const $$createField7_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("processing" in $$parsedSource) {
+            $$parsedSource["processing"] = $$createField1_0($$parsedSource["processing"]);
+        }
         if ("rows" in $$parsedSource) {
-            $$parsedSource["rows"] = $$createField5_0($$parsedSource["rows"]);
+            $$parsedSource["rows"] = $$createField7_0($$parsedSource["rows"]);
         }
         return new Review($$parsedSource as Partial<Review>);
     }
@@ -246,8 +277,8 @@ export class Row {
      * Creates a new Row instance from a string or object.
      */
     static createFrom($$source: any = {}): Row {
-        const $$createField0_0 = $$createType9;
-        const $$createField2_0 = $$createType10;
+        const $$createField0_0 = $$createType11;
+        const $$createField2_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("matches" in $$parsedSource) {
             $$parsedSource["matches"] = $$createField0_0($$parsedSource["matches"]);
@@ -286,7 +317,7 @@ export class RowImpact {
      * Creates a new RowImpact instance from a string or object.
      */
     static createFrom($$source: any = {}): RowImpact {
-        const $$createField5_0 = $$createType12;
+        const $$createField5_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("changes" in $$parsedSource) {
             $$parsedSource["changes"] = $$createField5_0($$parsedSource["changes"]);
@@ -334,10 +365,12 @@ const $$createType2 = $Create.Array($$createType1);
 const $$createType3 = Target.createFrom;
 const $$createType4 = $Create.Array($$createType3);
 const $$createType5 = $Create.Nullable($$createType3);
-const $$createType6 = Row.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = Match.createFrom;
-const $$createType9 = $Create.Map($Create.Any, $$createType8);
-const $$createType10 = $Create.Map($Create.Any, $Create.Any);
-const $$createType11 = Change.createFrom;
-const $$createType12 = $Create.Array($$createType11);
+const $$createType6 = Processing.createFrom;
+const $$createType7 = $Create.Nullable($$createType6);
+const $$createType8 = Row.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = Match.createFrom;
+const $$createType11 = $Create.Map($Create.Any, $$createType10);
+const $$createType12 = $Create.Map($Create.Any, $Create.Any);
+const $$createType13 = Change.createFrom;
+const $$createType14 = $Create.Array($$createType13);

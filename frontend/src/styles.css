@@ -253,12 +253,17 @@ button.primary:hover:not(:disabled) {
 }
 .sidebar-bottom {
   margin-top: auto;
+}
+.sidebar-settings {
+  margin-bottom: 8px;
+}
+.sidebar-local-note {
   padding: 20px 12px 0;
   font-size: 11px;
   color: #a5b2ac;
   border-top: 1px solid #242b31;
 }
-.sidebar-bottom small {
+.sidebar-local-note small {
   display: block;
   margin: 8px 0 0 12px;
   font-size: 10px;

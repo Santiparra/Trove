@@ -19,6 +19,13 @@ export function Apply(id: string, medium: string, token: string): $CancellablePr
     });
 }
 
+/**
+ * CloseReview discards the draft only; library writes and import receipts are retained.
+ */
+export function CloseReview(id: string): $CancellablePromise<void> {
+    return $Call.ByID(1318139456, id);
+}
+
 export function Current(): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(652274413).then(($result: any) => {
         return $$createType2($result);

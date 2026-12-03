@@ -106,6 +106,19 @@ func TestStoryGraphRebuildInvalidatesMetadataWorkEvenWhenIDsSurvive(t *testing.T
 	if _, err = adapter.refresh(ctx, book.ID, &oldEpoch); !errors.Is(err, errRefreshInterrupted) {
 		t.Fatalf("queued work accepted an obsolete library: %v", err)
 	}
+	applied, err := s.Current()
+	if err != nil || applied == nil || !applied.Applied {
+		t.Fatalf("successful apply should persist the completed action: %v", err)
+	}
+	if err = s.CloseReview(review.ID); err != nil {
+		t.Fatal(err)
+	}
+	if draft, err := s.Current(); err != nil || draft != nil {
+		t.Fatalf("draft still present: %v", err)
+	}
+	if _, err := service.Get(ctx, book.ID); err != nil {
+		t.Fatalf("closing review changed the applied library: %v", err)
+	}
 }
 
 func TestStoryGraphResumesSavedQueueWithoutChangingLibrary(t *testing.T) {

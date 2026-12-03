@@ -36,11 +36,12 @@ func StartStoryGraphWorker(ctx context.Context, s *StoryGraph, books *catalog.Se
 			epoch := s.library.dataEpoch
 			review, err := s.store.StoryGraphReview(ctx)
 			closing := s.library.closing
-			s.library.gate.RUnlock()
 			if closing {
+				s.library.gate.RUnlock()
 				return
 			}
 			if err != nil || review == nil || review.Queue != "running" {
+				s.library.gate.RUnlock()
 				continue
 			}
 			key := fmt.Sprintf("%d/%s", epoch, review.ID)
@@ -50,11 +51,15 @@ func StartStoryGraphWorker(ctx context.Context, s *StoryGraph, books *catalog.Se
 			}
 			row, medium, ok := nextStoryTarget(review, resolver.network.LocalOnly(), time.Now().Unix())
 			if !ok {
+				s.library.gate.RUnlock()
 				continue
 			}
 			request, cancel := context.WithTimeout(ctx, 30*time.Second)
+			s.processing.Store(&storyJob{id: review.ID, epoch: epoch, target: storygraph.Processing{Number: row.Number, Medium: medium}, cancel: cancel})
+			s.library.gate.RUnlock()
 			match := s.resolveStoryRow(request, row, medium, cache)
 			cancel()
+			s.processing.Store(nil)
 			if ctx.Err() != nil {
 				return
 			}

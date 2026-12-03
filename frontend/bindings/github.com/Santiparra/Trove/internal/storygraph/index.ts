@@ -6,6 +6,7 @@ export {
     Change,
     Impact,
     Match,
+    Processing,
     Review,
     Row,
     RowImpact,

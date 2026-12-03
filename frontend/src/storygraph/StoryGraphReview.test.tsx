@@ -16,6 +16,7 @@ import StoryGraphReview from "./StoryGraphReview";
 
 const api = vi.hoisted(() => ({
   Current: vi.fn(),
+  CloseReview: vi.fn(),
   OpenCSV: vi.fn(),
   SetDestinations: vi.fn(),
   SetPolicies: vi.fn(),
@@ -34,6 +35,88 @@ vi.mock(
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.restoreAllMocks();
+});
+
+it.each([
+  [false, "Cancelar importación"],
+  [true, "Finalizar revisión"],
+] as const)(
+  "closes the saved CSV and restores the empty state (applied: %s)",
+  async (applied, label) => {
+    api.Current.mockResolvedValue({
+      id: "review",
+      fileName: "synthetic.csv",
+      booksPolicy: "add",
+      novelsPolicy: "add",
+      applied,
+      rows: [
+        {
+          number: 2,
+          fields: { title: "Fixture" },
+          destination: "",
+          rating: null,
+        },
+      ],
+    });
+    api.CloseReview.mockResolvedValue(undefined);
+    const confirm = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    render(<StoryGraphReview onBusy={vi.fn()} />);
+    const close = await screen.findByRole("button", { name: label });
+    fireEvent.click(close);
+    expect(api.CloseReview).not.toHaveBeenCalled();
+    fireEvent.click(close);
+    expect(
+      await screen.findByRole("button", { name: "Abrir CSV" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("synthetic.csv")).toBeNull();
+    expect(api.CloseReview).toHaveBeenCalledExactlyOnceWith("review");
+    expect(confirm).toHaveBeenCalledTimes(2);
+  },
+);
+
+it("identifies the current lookup and highlights matches that need review", async () => {
+  api.Current.mockResolvedValue({
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "add",
+    novelsPolicy: "add",
+    queue: "running",
+    processing: { number: 2, medium: "books" },
+    rows: [
+      {
+        number: 2,
+        fields: { title: "Active fixture" },
+        destination: "books",
+        rating: null,
+      },
+      {
+        number: 3,
+        fields: { title: "Review fixture" },
+        destination: "books",
+        rating: null,
+        matches: { books: { state: "review", target: null } },
+      },
+    ],
+  });
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  expect(
+    await screen.findByText("Comprobando Active fixture · Libros"),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: /Acción pendiente: revisá 1/ })
+      .getAttribute("href"),
+  ).toBe("#storygraph-matching");
+  const matching = within(
+    screen.getByRole("region", { name: "2. Conciliación" }),
+  );
+  fireEvent.click(matching.getByRole("button", { name: /^1 .*revisión/i }));
+  expect(matching.getByText("Review fixture")).toBeTruthy();
+  expect(matching.queryByText("Active fixture")).toBeNull();
 });
 
 it("sorts titles and applies the destination only to checked rows", async () => {

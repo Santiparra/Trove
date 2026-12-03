@@ -87,9 +87,31 @@ export default function MatchingList({
               ? t("ui.storygraph.storygraphreview.resume")
               : t("ui.storygraph.storygraphreview.find-matches")}
         </button>
-        <span className="card-footnote">
-          {states.map(([key, label]) => `${counts[key]} ${label}`).join(" · ")}
-        </span>
+      </div>
+      <div className="storygraph-state-counts">
+        {states.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className="secondary"
+            data-tone={
+              key === "review"
+                ? "action"
+                : key === "ready"
+                  ? "ready"
+                  : key === "waiting"
+                    ? "waiting"
+                    : "neutral"
+            }
+            aria-pressed={state === key}
+            onClick={() => {
+              setState(state === key ? "" : key);
+              setPage(0);
+            }}
+          >
+            <strong>{counts[key]}</strong> {label}
+          </button>
+        ))}
       </div>
       <ManualBatch review={review} busy={busy} save={save} />
       <div
@@ -155,6 +177,11 @@ export default function MatchingList({
               <li
                 key={`${row.number}:${medium}`}
                 className="portal-card storygraph-row"
+                data-processing={
+                  (review.processing?.number === row.number &&
+                    review.processing.medium === medium) ||
+                  undefined
+                }
               >
                 <div className="storygraph-work">
                   <div>
@@ -169,6 +196,10 @@ export default function MatchingList({
                 </div>
                 <Conciliation
                   medium={medium}
+                  processing={
+                    review.processing?.number === row.number &&
+                    review.processing.medium === medium
+                  }
                   title={row.fields.title ?? ""}
                   match={match}
                   busy={busy}

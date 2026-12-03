@@ -17,12 +17,14 @@ export default function Conciliation({
   match,
   busy,
   decide,
+  processing = false,
 }: {
   medium: string;
   title: string;
   match?: Match;
   busy: boolean;
   decide: (target: Target) => void;
+  processing?: boolean;
 }) {
   const displayBackend = useBackendText();
 
@@ -83,17 +85,32 @@ export default function Conciliation({
       className="storygraph-match"
       aria-label={translate("ui.storygraph.conciliation.matching-in", label)}
     >
-      <strong>
-        {label} ·{" "}
-        {state === "ready"
-          ? translate("ui.storygraph.conciliation.resolved")
-          : state === "discarded"
-            ? translate("ui.storygraph.conciliation.discarded")
+      <strong
+        className="storygraph-status"
+        data-tone={
+          processing
+            ? "active"
             : state === "review"
-              ? translate("ui.storygraph.conciliation.needs-review")
+              ? "action"
               : state === "waiting"
-                ? translate("ui.storygraph.conciliation.waiting")
-                : translate("ui.storygraph.conciliation.queued")}
+                ? "waiting"
+                : state === "ready"
+                  ? "ready"
+                  : "neutral"
+        }
+      >
+        {label} ·{" "}
+        {processing
+          ? translate("storygraph.checkingMatch")
+          : state === "ready"
+            ? translate("ui.storygraph.conciliation.resolved")
+            : state === "discarded"
+              ? translate("ui.storygraph.conciliation.discarded")
+              : state === "review"
+                ? translate("ui.storygraph.conciliation.needs-review")
+                : state === "waiting"
+                  ? translate("ui.storygraph.conciliation.waiting")
+                  : translate("ui.storygraph.conciliation.queued")}
       </strong>
       {match?.detail && <small>{displayBackend(match.detail)}</small>}
       {match?.target && (

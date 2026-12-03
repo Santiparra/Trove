@@ -200,6 +200,56 @@
 .storygraph-batch {
   grid-template-columns: minmax(0, 1fr);
 }
+.storygraph-overview,
+.storygraph-state-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px;
+}
+.storygraph-overview > *,
+.storygraph-status,
+.storygraph-state-counts button {
+  padding: 8px 11px;
+  margin: 0;
+  border: 1px solid var(--status-border, #52645d);
+  border-radius: 6px;
+  background: var(--status-bg, #26342f);
+  color: var(--status-fg, #e1ebe6);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.storygraph-overview a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.storygraph [data-tone="action"] {
+  --status-border: #917442;
+  --status-bg: #3b3020;
+  --status-fg: #ffe1a2;
+}
+.storygraph [data-tone="active"] {
+  --status-border: #517a9c;
+  --status-bg: #213448;
+  --status-fg: #c8e5ff;
+}
+.storygraph [data-tone="ready"] {
+  --status-border: #547d65;
+  --status-bg: #243d2e;
+  --status-fg: #ccf6d9;
+}
+.storygraph [data-tone="waiting"] {
+  --status-border: #746587;
+  --status-bg: #342d42;
+  --status-fg: #e7d7fc;
+}
+.storygraph-state-counts button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.storygraph-grid .storygraph-row[data-processing] {
+  border-color: #78acd5;
+}
 .storygraph-impact-details {
   margin-top: 12px;
 }
