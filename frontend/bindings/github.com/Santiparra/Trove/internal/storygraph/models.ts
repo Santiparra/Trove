@@ -5,7 +5,44 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+export class Match {
+    "state": string;
+    "detail"?: string;
+    "choices"?: Target[];
+    "target": Target | null;
+    "retryAt"?: number;
+
+    /** Creates a new Match instance. */
+    constructor($$source: Partial<Match> = {}) {
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+        if (!("target" in $$source)) {
+            this["target"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Match instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Match {
+        const $$createField2_0 = $$createType1;
+        const $$createField3_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("choices" in $$parsedSource) {
+            $$parsedSource["choices"] = $$createField2_0($$parsedSource["choices"]);
+        }
+        if ("target" in $$parsedSource) {
+            $$parsedSource["target"] = $$createField3_0($$parsedSource["target"]);
+        }
+        return new Match($$parsedSource as Partial<Match>);
+    }
+}
+
 export class Review {
+    "queue"?: string;
     "id": string;
     "fileName": string;
     "booksPolicy": string;
@@ -37,16 +74,17 @@ export class Review {
      * Creates a new Review instance from a string or object.
      */
     static createFrom($$source: any = {}): Review {
-        const $$createField4_0 = $$createType1;
+        const $$createField5_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("rows" in $$parsedSource) {
-            $$parsedSource["rows"] = $$createField4_0($$parsedSource["rows"]);
+            $$parsedSource["rows"] = $$createField5_0($$parsedSource["rows"]);
         }
         return new Review($$parsedSource as Partial<Review>);
     }
 }
 
 export class Row {
+    "matches"?: { [_ in string]?: Match };
     "number": number;
     "fields": { [_ in string]?: string };
     "isbn"?: string;
@@ -76,16 +114,57 @@ export class Row {
      * Creates a new Row instance from a string or object.
      */
     static createFrom($$source: any = {}): Row {
-        const $$createField1_0 = $$createType2;
+        const $$createField0_0 = $$createType6;
+        const $$createField2_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("matches" in $$parsedSource) {
+            $$parsedSource["matches"] = $$createField0_0($$parsedSource["matches"]);
+        }
         if ("fields" in $$parsedSource) {
-            $$parsedSource["fields"] = $$createField1_0($$parsedSource["fields"]);
+            $$parsedSource["fields"] = $$createField2_0($$parsedSource["fields"]);
         }
         return new Row($$parsedSource as Partial<Row>);
     }
 }
 
+export class Target {
+    "kind": string;
+    "id": string;
+    "volume"?: number;
+    "title": string;
+    "releaseId"?: string;
+    "bookId"?: string;
+
+    /** Creates a new Target instance. */
+    constructor($$source: Partial<Target> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Target instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Target {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Target($$parsedSource as Partial<Target>);
+    }
+}
+
 // Private type creation functions
-const $$createType0 = Row.createFrom;
+const $$createType0 = Target.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $Create.Map($Create.Any, $Create.Any);
+const $$createType2 = $Create.Nullable($$createType0);
+const $$createType3 = Row.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = Match.createFrom;
+const $$createType6 = $Create.Map($Create.Any, $$createType5);
+const $$createType7 = $Create.Map($Create.Any, $Create.Any);

@@ -39,6 +39,12 @@ type providerError struct {
 func (e *providerError) Error() string   { return e.message }
 func failure(kind, message string) error { return &providerError{kind: kind, message: message} }
 
+// CatalogMissing distinguishes a confirmed miss from a temporary lookup error.
+func CatalogMissing(err error) bool {
+	var problem *providerError
+	return errors.As(err, &problem) && problem.kind == "missing"
+}
+
 type monitor struct {
 	mu        sync.Mutex
 	status    ProviderStatus

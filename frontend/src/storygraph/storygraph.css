@@ -96,3 +96,17 @@
   border-color: #8ab7a1;
   background: #324c40;
 }
+.storygraph-match {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid #384842;
+}
+.storygraph-match-controls {
+  display: grid;
+  gap: 6px;
+}
+.storygraph-match .quiet {
+  text-align: left;
+  justify-self: start;
+}

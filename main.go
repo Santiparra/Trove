@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"flag"
 	"fmt"
@@ -76,17 +77,24 @@ func main() {
 	health.IncludeMangaUpdates(mangaUpdates)
 	defer health.Close()
 	health.Check()
-	catalogService := desktop.NewCatalog(catalog.New(hardcover, openlibrary), vault, providers.NewCovers(filepath.Join(cfg.DataDir, "catalog-covers"), network), library, health)
+	bookCatalog := catalog.New(hardcover, openlibrary)
+	novelCatalog := novelcatalog.New(ranobe, hardcover)
+	novelService := novels.NewService(store)
+	catalogService := desktop.NewCatalog(bookCatalog, vault, providers.NewCovers(filepath.Join(cfg.DataDir, "catalog-covers"), network), library, health)
 	app := application.New(application.Options{
 		Name: "Trove", Description: "Biblioteca personal multimedia local",
 		Windows:  application.WindowsOptions{WebviewUserDataPath: filepath.Join(cfg.DataDir, "webview")},
-		Services: []application.Service{application.NewService(library), application.NewService(catalogService), application.NewService(desktop.NewNovels(novels.NewService(store), library, novelcatalog.New(ranobe, hardcover), network))},
+		Services: []application.Service{application.NewService(library), application.NewService(catalogService), application.NewService(desktop.NewNovels(novelService, library, novelCatalog, network))},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
 	app.RegisterService(application.NewService(desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)))
-	app.RegisterService(application.NewService(desktop.NewStoryGraph(store, library, func() (string, error) {
+	story := desktop.NewStoryGraph(store, library, func() (string, error) {
 		return app.Dialog.OpenFile().SetTitle("Seleccionar exportación de StoryGraph").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("CSV de StoryGraph", "*.csv").PromptForSingleSelection()
-	})))
+	})
+	workerContext, stopWorker := context.WithCancel(context.Background())
+	workerDone := desktop.StartStoryGraphWorker(workerContext, story, bookCatalog, novelCatalog, novelService, network)
+	defer func() { stopWorker(); <-workerDone }()
+	app.RegisterService(application.NewService(story))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
 			return app.Dialog.OpenFile().SetTitle("Elegir carpeta raíz de respaldos de Trove").CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()

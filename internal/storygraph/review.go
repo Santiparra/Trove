@@ -20,6 +20,7 @@ const MaxRows = 20000
 var columns = []string{"title", "authors", "isbn/uid", "contributors", "format", "read status", "date added", "last date read", "dates read", "read count", "star rating", "review", "tags", "owned?"}
 
 type Row struct {
+	Matches        map[string]Match  `json:"matches,omitempty"`
 	Number         int               `json:"number"`
 	Fields         map[string]string `json:"fields"`
 	ISBN           string            `json:"isbn,omitempty"`
@@ -29,11 +30,33 @@ type Row struct {
 }
 
 type Review struct {
+	Queue        string `json:"queue,omitempty"`
 	ID           string `json:"id"`
 	FileName     string `json:"fileName"`
 	BooksPolicy  string `json:"booksPolicy"`
 	NovelsPolicy string `json:"novelsPolicy"`
 	Rows         []Row  `json:"rows"`
+}
+
+type Target struct {
+	Kind      string `json:"kind"`
+	ID        string `json:"id"`
+	Volume    int    `json:"volume,omitempty"`
+	Title     string `json:"title"`
+	ReleaseID string `json:"releaseId,omitempty"`
+	BookID    string `json:"bookId,omitempty"`
+}
+
+type Match struct {
+	State   string   `json:"state"`
+	Detail  string   `json:"detail,omitempty"`
+	Choices []Target `json:"choices,omitempty"`
+	Target  *Target  `json:"target"`
+	RetryAt int64    `json:"retryAt,omitempty"`
+}
+
+func (r Row) Includes(medium string) bool {
+	return (medium == "books" || medium == "light-novels") && (r.Destination == medium || r.Destination == "both")
 }
 
 func ValidDestination(v string) bool {
@@ -56,11 +79,27 @@ func (r Review) Validate() error {
 		return errors.New("revisión de StoryGraph inválida")
 	}
 	last := 1
+	if r.Queue != "" && r.Queue != "running" && r.Queue != "paused" {
+		return errors.New("estado de cola inválido")
+	}
 	for _, row := range r.Rows {
 		if row.Number <= last || row.Fields["title"] == "" || !ValidDestination(row.Destination) || len(row.Fields) > len(columns) {
 			return errors.New("fila de revisión inválida")
 		}
 		last = row.Number
+		for medium, match := range row.Matches {
+			if !row.Includes(medium) || len(match.Choices) > 30 {
+				return errors.New("conciliación inválida")
+			}
+			switch match.State {
+			case "review", "waiting", "ready", "discarded":
+			default:
+				return errors.New("estado de conciliación inválido")
+			}
+			if (match.State == "ready") != (match.Target != nil) {
+				return errors.New("falta el destino conciliado")
+			}
+		}
 	}
 	return nil
 }

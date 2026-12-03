@@ -15,6 +15,18 @@ export function Current(): $CancellablePromise<storygraph$0.Review | null> {
     });
 }
 
+export function Decide(id: string, $number: number, medium: string, target: storygraph$0.Target): $CancellablePromise<storygraph$0.Review | null> {
+    return $Call.ByID(1021182776, id, $number, medium, target).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+export function FindTargets(medium: string, query: string, remote: boolean): $CancellablePromise<storygraph$0.Target[]> {
+    return $Call.ByID(2728288623, medium, query, remote).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
 /**
  * OpenCSV replaces only the review the caller explicitly selected for replacement.
  */
@@ -36,6 +48,20 @@ export function SetPolicies(id: string, books: string, novels: string): $Cancell
     });
 }
 
+export function SetQueue(id: string, state: string): $CancellablePromise<storygraph$0.Review | null> {
+    return $Call.ByID(676986087, id, state).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+export function TargetEditions(kind: string, id: string): $CancellablePromise<storygraph$0.Target[]> {
+    return $Call.ByID(2234698778, kind, id).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
 // Private type creation functions
 const $$createType0 = storygraph$0.Review.createFrom;
 const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = storygraph$0.Target.createFrom;
+const $$createType3 = $Create.Array($$createType2);

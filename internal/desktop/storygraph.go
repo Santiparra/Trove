@@ -15,9 +15,10 @@ type storyGraphStore interface {
 }
 
 type StoryGraph struct {
-	store   storyGraphStore
-	library *Library
-	pick    func() (string, error)
+	resolver *storyResolver
+	store    storyGraphStore
+	library  *Library
+	pick     func() (string, error)
 }
 
 func NewStoryGraph(store storyGraphStore, library *Library, pick func() (string, error)) *StoryGraph {
@@ -78,6 +79,11 @@ func (s *StoryGraph) SetDestinations(id, destination string, numbers []int) (*st
 			row := &review.Rows[i]
 			if wanted[row.Number] {
 				row.Destination = destination
+				for medium := range row.Matches {
+					if !row.Includes(medium) {
+						delete(row.Matches, medium)
+					}
+				}
 				delete(wanted, row.Number)
 			}
 		}

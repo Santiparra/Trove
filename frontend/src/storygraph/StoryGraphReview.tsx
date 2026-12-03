@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { errorMessage } from "../books/presentation";
+import Conciliation, { queueCounts } from "./Conciliation";
 import "./storygraph.css";
 
 const destinations = [
@@ -32,6 +33,33 @@ export default function StoryGraphReview({
   const [page, setPage] = useState(0);
   const [bulk, setBulk] = useState<string | null>(null);
   const writing = useRef(false);
+  const generation = useRef(0);
+  const [matchFilter, setMatchFilter] = useState("");
+  const queue = review?.queue;
+  useEffect(() => {
+    if (queue !== "running") return;
+    let active = true,
+      polling = false;
+    const timer = setInterval(async () => {
+      if (writing.current || polling) return;
+      const version = generation.current;
+      polling = true;
+      try {
+        const data = await StoryGraph.Current();
+        if (active && !writing.current && version === generation.current)
+          setReview(data);
+      } catch (err) {
+        if (active && version === generation.current && !writing.current)
+          setError(errorMessage(err));
+      } finally {
+        polling = false;
+      }
+    }, 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [queue]);
 
   useEffect(() => {
     let active = true;
@@ -53,6 +81,7 @@ export default function StoryGraphReview({
   async function save(work: () => PromiseLike<Review | null>, opened = false) {
     if (writing.current) return;
     writing.current = true;
+    generation.current++;
     setBusy(true);
     onBusy(true);
     setError("");
@@ -78,17 +107,24 @@ export default function StoryGraphReview({
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     return (review?.rows ?? []).filter(
-      ({ destination: value, fields, isbn }) =>
+      ({ destination: value, fields, isbn, matches }) =>
         (destination === "any" || destination === value) &&
+        (!matchFilter ||
+          ["books", "light-novels"].some(
+            (medium) =>
+              (value === medium || value === "both") &&
+              (matches?.[medium]?.state || "pending") === matchFilter,
+          )) &&
         (!needle ||
           [fields.title, fields.authors, fields["isbn/uid"], isbn].some(
             (field) => field?.toLocaleLowerCase().includes(needle),
           )),
     );
-  }, [review, query, destination]);
+  }, [review, query, destination, matchFilter]);
   const pageCount = Math.ceil(filtered.length / pageSize);
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
   const undecided = review?.rows.filter((row) => !row.destination).length ?? 0;
+  const counts = review ? queueCounts(review) : null;
 
   return (
     <section className="storygraph" aria-label="Revisión de StoryGraph">
@@ -126,6 +162,62 @@ export default function StoryGraphReview({
       )}
       {review && (
         <>
+          {counts && (
+            <section
+              className="portal-card"
+              aria-label="Procesamiento de coincidencias"
+            >
+              <div className="storygraph-toolbar">
+                <strong>Conciliación</strong>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={
+                    busy ||
+                    (!counts.pending && !counts.waiting && queue !== "running")
+                  }
+                  onClick={() =>
+                    void save(() =>
+                      StoryGraph.SetQueue(
+                        review.id,
+                        queue === "running" ? "paused" : "running",
+                      ),
+                    )
+                  }
+                >
+                  {queue === "running"
+                    ? "Pausar"
+                    : queue === "paused"
+                      ? "Continuar"
+                      : "Buscar coincidencias"}
+                </button>
+              </div>
+              <p className="card-footnote">
+                {counts.pending} en cola · {counts.waiting} en espera ·{" "}
+                {counts.review} para revisar · {counts.ready} resueltas ·{" "}
+                {counts.discarded} descartadas. Las consultas se espacian y
+                pueden demorar.
+              </p>
+              <label>
+                Estado de conciliación
+                <select
+                  value={matchFilter}
+                  onChange={(e) => {
+                    setMatchFilter(e.target.value);
+                    setPage(0);
+                    setBulk(null);
+                  }}
+                >
+                  <option value="">Todos</option>
+                  <option value="review">Necesita revisión</option>
+                  <option value="waiting">En espera</option>
+                  <option value="pending">En cola</option>
+                  <option value="ready">Resuelta</option>
+                  <option value="discarded">Descartada</option>
+                </select>
+              </label>
+            </section>
+          )}
           <section
             className="portal-card storygraph-policies"
             aria-label="Políticas por biblioteca"
@@ -301,6 +393,31 @@ export default function StoryGraphReview({
                             ))}
                         </dl>
                       </details>
+                      {(["books", "light-novels"] as const)
+                        .filter(
+                          (medium) =>
+                            row.destination === medium ||
+                            row.destination === "both",
+                        )
+                        .map((medium) => (
+                          <Conciliation
+                            key={`${review.id}:${medium}`}
+                            medium={medium}
+                            title={f.title ?? ""}
+                            match={row.matches?.[medium]}
+                            busy={busy}
+                            decide={(target) =>
+                              void save(() =>
+                                StoryGraph.Decide(
+                                  review.id,
+                                  row.number,
+                                  medium,
+                                  target,
+                                ),
+                              )
+                            }
+                          />
+                        ))}
                       <div
                         className="storygraph-destinations"
                         role="group"

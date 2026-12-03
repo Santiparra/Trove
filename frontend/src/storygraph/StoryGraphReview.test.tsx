@@ -7,7 +7,10 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
+import type {
+  Review,
+  Target,
+} from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import StoryGraphReview from "./StoryGraphReview";
 
 const api = vi.hoisted(() => ({
@@ -15,6 +18,7 @@ const api = vi.hoisted(() => ({
   OpenCSV: vi.fn(),
   SetDestinations: vi.fn(),
   SetPolicies: vi.fn(),
+  Decide: vi.fn(),
 }));
 vi.mock(
   "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph",
@@ -24,6 +28,83 @@ vi.mock(
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+});
+
+it("confirms a manual novel volume without changing the book match", async () => {
+  const review: Review = {
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "add",
+    novelsPolicy: "add",
+    queue: "paused",
+    rows: [
+      {
+        number: 2,
+        fields: { title: "Example" },
+        rating: null,
+        destination: "both",
+        matches: {
+          books: {
+            state: "ready",
+            target: { kind: "local", id: "local-book", title: "Local book" },
+          },
+          "light-novels": { state: "review", target: null },
+        },
+      },
+    ],
+  };
+  api.Current.mockResolvedValue(review);
+  api.Decide.mockImplementation(
+    async (_id, _number, medium, target: Target) => ({
+      ...review,
+      rows: [
+        {
+          ...review.rows[0],
+          matches: {
+            ...review.rows[0].matches,
+            [medium]: { state: "ready", target },
+          },
+        },
+      ],
+    }),
+  );
+
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  const novel = await screen.findByRole("region", {
+    name: "Conciliación en Novelas ligeras",
+  });
+  fireEvent.click(
+    within(novel).getByRole("button", { name: "Revisar destino" }),
+  );
+  fireEvent.click(
+    within(novel).getByRole("button", { name: "Añadir sin catálogo" }),
+  );
+  const confirm = within(novel).getByRole("button", {
+    name: "Confirmar destino del volumen",
+  });
+  expect(confirm).toHaveProperty("disabled", true);
+  fireEvent.change(within(novel).getByLabelText("Nombre de la novela local"), {
+    target: { value: "Local novel" },
+  });
+  fireEvent.change(within(novel).getByLabelText("Número de volumen"), {
+    target: { value: "3" },
+  });
+  fireEvent.click(confirm);
+
+  expect(api.Decide).toHaveBeenCalledExactlyOnceWith(
+    "review",
+    2,
+    "light-novels",
+    {
+      kind: "manual",
+      id: "",
+      title: "Local novel",
+      volume: 3,
+    },
+  );
+  await within(novel).findByText("Local novel · Vol. 3 · Sin catálogo");
+  const books = screen.getByRole("region", { name: "Conciliación en Libros" });
+  expect(within(books).getByText("Local book")).toBeTruthy();
 });
 
 it("changes only filtered rows in bulk and restores saved decisions after leaving the screen", async () => {

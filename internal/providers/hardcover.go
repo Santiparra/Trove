@@ -160,6 +160,15 @@ func edition(v hcEdition) catalog.Edition {
 const editionFields = `id title isbn_10 isbn_13 asin pages edition_format release_date image { url } language { code2 } publisher { name } book { id title canonical_id image { url } }`
 
 func (p *Hardcover) Search(ctx context.Context, text string) ([]catalog.Work, error) {
+	return p.search(ctx, text, false)
+}
+
+// SearchISBNEditions keeps distinct editions so import matching can detect ambiguity.
+func (p *Hardcover) SearchISBNEditions(ctx context.Context, isbn string) ([]catalog.Work, error) {
+	return p.search(ctx, isbn, true)
+}
+
+func (p *Hardcover) search(ctx context.Context, text string, distinctEditions bool) ([]catalog.Work, error) {
 	if isbn := catalog.ISBN13(text); isbn != "" {
 		var data struct {
 			Editions []hcEdition `json:"editions"`
@@ -171,12 +180,16 @@ func (p *Hardcover) Search(ctx context.Context, text string) ([]catalog.Work, er
 		result := []catalog.Work{}
 		seen := map[string]bool{}
 		for _, v := range data.Editions {
-			if v.Book.Canonical != nil {
+			if v.Book.Canonical != nil && !distinctEditions {
 				continue
 			}
 			id := strconv.FormatInt(v.Book.ID, 10)
-			if !seen[id] {
-				seen[id] = true
+			key := id
+			if distinctEditions {
+				key = strconv.FormatInt(v.ID, 10)
+			}
+			if !seen[key] {
+				seen[key] = true
 				result = append(result, catalog.Work{ID: id, Title: v.Book.Title, Authors: []string{}, CoverURL: cover(v.Image), MatchedEditionID: strconv.FormatInt(v.ID, 10)})
 			}
 		}
