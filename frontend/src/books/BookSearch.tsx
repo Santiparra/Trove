@@ -1,3 +1,5 @@
+import { useBackendText } from "../i18n/useBackendText";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useId, useRef, useState } from "react";
 import type {
   Book,
@@ -36,6 +38,10 @@ export default function BookSearch({
   catalogOnly?: boolean;
   localOnly?: boolean;
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate } = useInterfaceLocale();
+
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<SearchResults | null>(null);
   const [loading, setLoading] = useState(false);
@@ -134,13 +140,13 @@ export default function BookSearch({
           type="search"
           value={value}
           disabled={disabled}
-          aria-label="Buscar por título"
+          aria-label={translate("ui.books.booksearch.search-by-title")}
           aria-controls={panelID}
           aria-expanded={open && !!value.trim()}
           placeholder={
             medium === "books"
-              ? "Título, autor, serie o ISBN…"
-              : "Buscar por título en tu biblioteca…"
+              ? translate("ui.books.booksearch.title-author-series-or-isbn")
+              : translate("ui.books.booksearch.search-your-library-by-title")
           }
           onFocus={() => setOpen(true)}
           onChange={(event) => {
@@ -172,7 +178,7 @@ export default function BookSearch({
           className="search-popover"
           id={panelID}
           role="region"
-          aria-label="Resultados de búsqueda"
+          aria-label={translate("ui.books.booksearch.search-results")}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               root.current?.querySelector("input")?.focus();
@@ -182,12 +188,12 @@ export default function BookSearch({
         >
           {loading && (
             <p className="search-feedback" role="status">
-              Buscando en tu biblioteca…
+              {translate("ui.books.booksearch.searching-your-library")}
             </p>
           )}
           {error && (
             <p className="search-feedback" role="alert">
-              {error}
+              {displayBackend(error)}
             </p>
           )}
           {results && (
@@ -209,7 +215,7 @@ export default function BookSearch({
                         <strong>{book.title}</strong>
                         <span>
                           {book.authors.join(" · ") ||
-                            "Autoría sin especificar"}
+                            translate("ui.books.booksearch.unknown-author")}
                         </span>
                       </span>
                       <Icon name="chevron" size={15} />
@@ -219,27 +225,33 @@ export default function BookSearch({
               </ul>
               {!results.total && !catalogOnly && (
                 <p className="search-feedback">
-                  No hay coincidencias en la biblioteca local.
+                  {translate(
+                    "ui.books.booksearch.no-matches-in-your-local-library",
+                  )}
                 </p>
               )}
               {remoteLoading && (
                 <p className="search-feedback" role="status">
-                  Buscando en Hardcover…
+                  {translate("ui.books.booksearch.searching-hardcover")}
                 </p>
               )}
               {remoteError && (
                 <p className="search-feedback" role="alert">
-                  {remoteError}
+                  {displayBackend(remoteError)}
                 </p>
               )}
               {medium === "books" && localOnly && (
                 <p className="search-feedback">
-                  Modo solo local · Proveedores desactivados
+                  {translate(
+                    "ui.books.booksearch.local-only-mode-providers-disabled",
+                  )}
                 </p>
               )}
               {medium === "books" && !configured && !localOnly && (
                 <p className="search-feedback">
-                  Catálogo sin configurar · Claves en el encabezado
+                  {translate(
+                    "ui.books.booksearch.catalog-not-configured-see-settings-keys",
+                  )}
                 </p>
               )}
               {!!works.length && (
@@ -265,7 +277,9 @@ export default function BookSearch({
                               <strong>{work.title}</strong>
                               <span>
                                 {work.authors?.join(" · ") ||
-                                  "Autoría sin especificar"}
+                                  translate(
+                                    "ui.books.booksearch.unknown-author",
+                                  )}
                               </span>
                             </span>
                             <Icon name="chevron" size={15} />
@@ -281,7 +295,7 @@ export default function BookSearch({
                   onClick={all}
                   disabled={disabled}
                 >
-                  Ver todos los resultados (
+                  {translate("ui.books.booksearch.view-all-results")}
                   {results.total +
                     works.filter(
                       (work) => !representedInLibrary(work, results.matches),

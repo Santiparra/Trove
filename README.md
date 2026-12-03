@@ -1,15 +1,16 @@
-# Trove
+# <img src="docs/assets/trove-icon.svg" width="40" height="40" alt=""> Trove
 
 A local multimedia library and personal activity journal for **Windows x64**. Your reading history and personal records belong to the local library; external catalogs are optional.
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release: StoryGraph import.** Review a StoryGraph CSV, match its entries, and apply changes to Books or Light Novels. See the [release notes](docs/releases/storygraph-import.md) for changes since v0.1.16.
+**This release: Settings, language support, and easier imports.** Switch between English and Spanish, refresh catalog metadata by medium, and review StoryGraph imports in clearer steps. See the [release notes](docs/releases/settings-and-everyday-use.md) for changes since v0.1.19.
 
-Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. The application currently uses a Spanish interface. Public documentation is maintained in English, with a short Spanish guide reviewed when preparing PRs to `main`.
+Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. English is the default interface language; choose Español under **Settings → Language**. The choice is saved per profile.
 
 ## Available features
 
+- **Settings:** manage backups, provider keys and health, and importers. Refresh linked Books, Light Novels, and Manhwa in the background from one screen.
 - **StoryGraph import:** assign rows to Books, Light Novels, or both; review catalog matches and inspect the impact before applying changes. Unresolved rows can stay in the saved review while you import the resolved ones.
 - **Manhwa:** an independent library with chapter tracking, personal ratings and notes, optional MangaUpdates and MangaDex metadata, and a separate **Al día** status. The portal highlights new chapters from verified followed groups, while **¿Qué leo ahora?** helps you compare and filter your local backlog.
 

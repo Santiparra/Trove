@@ -12,6 +12,7 @@ import (
 
 	"github.com/Santiparra/Trove/internal/backup"
 	"github.com/Santiparra/Trove/internal/books"
+	_ "github.com/Santiparra/Trove/internal/branding"
 	"github.com/Santiparra/Trove/internal/catalog"
 	"github.com/Santiparra/Trove/internal/config"
 	"github.com/Santiparra/Trove/internal/credentials"
@@ -81,15 +82,22 @@ func main() {
 	novelCatalog := novelcatalog.New(ranobe, hardcover)
 	novelService := novels.NewService(store)
 	catalogService := desktop.NewCatalog(bookCatalog, vault, providers.NewCovers(filepath.Join(cfg.DataDir, "catalog-covers"), network), library, health)
+	novelDesktop := desktop.NewNovels(novelService, library, novelCatalog, network)
+	manhwaDesktop := desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)
+	metadataRefresh := desktop.NewMetadataRefresh(library, catalogService, novelDesktop, manhwaDesktop, network)
+	defer desktop.StopMetadataRefresh(metadataRefresh)
 	app := application.New(application.Options{
 		Name: "Trove", Description: "Biblioteca personal multimedia local",
 		Windows:  application.WindowsOptions{WebviewUserDataPath: filepath.Join(cfg.DataDir, "webview")},
-		Services: []application.Service{application.NewService(library), application.NewService(catalogService), application.NewService(desktop.NewNovels(novelService, library, novelCatalog, network))},
+		Services: []application.Service{application.NewService(library), application.NewService(catalogService), application.NewService(novelDesktop), application.NewService(metadataRefresh)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
-	app.RegisterService(application.NewService(desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)))
+	app.RegisterService(application.NewService(manhwaDesktop))
+	language := desktop.NewLanguage(cfg.DataDir)
+	app.RegisterService(application.NewService(language))
 	story := desktop.NewStoryGraph(store, library, func() (string, error) {
-		return app.Dialog.OpenFile().SetTitle("Seleccionar exportación de StoryGraph").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("CSV de StoryGraph", "*.csv").PromptForSingleSelection()
+		labels := desktop.NativeDialogLabels(language)
+		return app.Dialog.OpenFile().SetTitle(labels.StoryGraph).CanChooseFiles(true).CanChooseDirectories(false).AddFilter(labels.StoryGraphCSV, "*.csv").PromptForSingleSelection()
 	})
 	workerContext, stopWorker := context.WithCancel(context.Background())
 	workerDone := desktop.StartStoryGraphWorker(workerContext, story, bookCatalog, novelCatalog, novelService, network)
@@ -97,15 +105,16 @@ func main() {
 	app.RegisterService(application.NewService(story))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
-			return app.Dialog.OpenFile().SetTitle("Elegir carpeta raíz de respaldos de Trove").CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()
+			return app.Dialog.OpenFile().SetTitle(desktop.NativeDialogLabels(language).BackupFolder).CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()
 		},
 		func() (string, error) {
-			dialog := app.Dialog.OpenFile().SetTitle("Restaurar un respaldo de Trove").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("Respaldos Trove", "*.sqlite;*.json").AddFilter("Respaldo SQLite", "*.sqlite").AddFilter("Respaldo JSON", "*.json")
+			labels := desktop.NativeDialogLabels(language)
+			dialog := app.Dialog.OpenFile().SetTitle(labels.RestoreBackup).CanChooseFiles(true).CanChooseDirectories(false).AddFilter(labels.Backups, "*.sqlite;*.json").AddFilter(labels.SQLiteBackup, "*.sqlite").AddFilter(labels.JSONBackup, "*.json")
 			state := backups.State()
 			if state.Folder != "" {
 				dir := state.Folder
-				if state.Generation != "" {
-					dir = filepath.Join(dir, "generation-"+state.Generation)
+				if state.GenerationFolder != "" {
+					dir = state.GenerationFolder
 				}
 				dialog.SetDirectory(dir)
 			}

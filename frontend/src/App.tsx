@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useBackendText } from "./i18n/useBackendText";
+import { choiceLabel, useInterfaceLocale } from "./i18n/LanguageProvider";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { BookOrder } from "./books/listOrder";
 import ClassificationFilters, {
   emptyTerms,
@@ -30,27 +32,27 @@ import {
   labelFor,
   representedInLibrary,
 } from "./books/presentation";
-import BackupControl from "./backup/BackupControl";
+import BackupControl, { useBackupStatus } from "./backup/BackupControl";
+import BackupPanel from "./backup/BackupPanel";
 import { readingSection, readingLabels } from "./books/readingMedia";
 import CatalogPage from "./catalog/CatalogPage";
 import * as Catalog from "../bindings/github.com/Santiparra/Trove/internal/desktop/catalog";
-import CatalogControl from "./catalog/CatalogControl";
-import ProviderHealth from "./catalog/ProviderHealth";
+import CatalogControl, { CatalogKeyIndicator } from "./catalog/CatalogControl";
+import ProviderHealth, {
+  ProviderHealthIndicator,
+  useProviderHealth,
+} from "./catalog/ProviderHealth";
 import SuccessToast from "./components/SuccessToast";
-import NovelWorkspace from "./novels/NovelWorkspace";
-import ManhwaWorkspace from "./manhwa/ManhwaWorkspace";
-import StoryGraphReview from "./storygraph/StoryGraphReview";
+import SettingsPage, { type SettingsSection } from "./settings/SettingsPage";
+import LanguagePanel from "./settings/LanguagePanel";
+import { LanguageProvider, useLanguage } from "./i18n/LanguageProvider";
+import MetadataRefreshPanel from "./settings/MetadataRefreshPanel";
 import EditionPicker from "./catalog/EditionPicker";
 
-const media: { key: string; label: string; icon: IconName }[] = [
-  { key: "books", label: "Libros", icon: "books" },
-  { key: "novels", label: "Novelas ligeras", icon: "novels" },
-  { key: "anime", label: "Anime", icon: "anime" },
-  { key: "manga", label: "Manga", icon: "manga" },
-  { key: "manhwa", label: "Manhwa", icon: "manhwa" },
-  { key: "tv", label: "Series de TV", icon: "tv" },
-  { key: "movies", label: "Películas", icon: "movies" },
-];
+const NovelWorkspace = lazy(() => import("./novels/NovelWorkspace"));
+const ManhwaWorkspace = lazy(() => import("./manhwa/ManhwaWorkspace"));
+const StoryGraphReview = lazy(() => import("./storygraph/StoryGraphReview"));
+
 type View =
   | "portal"
   | "list"
@@ -61,10 +63,32 @@ type View =
   | "catalog";
 
 export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
+  );
+}
+
+function AppContent() {
+  const displayBackend = useBackendText();
+
+  const { t: translate, language } = useInterfaceLocale();
+  const media: { key: string; label: string; icon: IconName }[] = [
+    { key: "books", label: translate("ui.app.books"), icon: "books" },
+    { key: "novels", label: translate("ui.app.light-novels"), icon: "novels" },
+    { key: "anime", label: "Anime", icon: "anime" },
+    { key: "manga", label: "Manga", icon: "manga" },
+    { key: "manhwa", label: "Manhwa", icon: "manhwa" },
+    { key: "tv", label: translate("ui.app.tv-shows"), icon: "tv" },
+    { key: "movies", label: translate("ui.app.movies"), icon: "movies" },
+  ];
+
+  const { t } = useLanguage();
   const [section, setSection] = useState("books");
   const reader = readingSection(section);
   const currentMedium = reader?.medium || "books";
-  const labels = readingLabels(currentMedium);
+  const labels = readingLabels(currentMedium, language);
   const [view, setView] = useState<View>("portal");
   const [catalogTarget, setCatalogTarget] = useState<Book | null>(null);
   const [catalogPreview, setCatalogPreview] = useState<CatalogPreview | null>(
@@ -108,6 +132,14 @@ export default function App() {
     setNoticeValue(message ? { id: ++noticeSequence.current, message } : null);
   }
   const [localOnly, setLocalOnly] = useState(false);
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection>("backups");
+  const backup = useBackupStatus();
+  const providerHealth = useProviderHealth(!!catalogState?.configured);
+  const reportedLocalOnly = providerHealth.report?.localOnly;
+  useEffect(() => {
+    if (reportedLocalOnly !== undefined) setLocalOnly(!!reportedLocalOnly);
+  }, [reportedLocalOnly]);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<Book | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -239,13 +271,15 @@ export default function App() {
 
   const canLeave = () =>
     !dirty ||
-    window.confirm("Tenés cambios sin guardar. ¿Querés descartarlos?");
+    window.confirm(translate("ui.app.you-have-unsaved-changes-discard-them"));
   function clearMessages() {
     setActionError("");
     setNotice("");
   }
-  function navigate(key: string) {
+  function navigate(key: string, target?: SettingsSection) {
     if (busy || deleteTarget || !canLeave()) return;
+    if (target) setSettingsSection(target);
+    if (key === "settings" && section === "settings") return;
     setSection(key);
     setTerms(emptyTerms);
     setSummary(null);
@@ -264,6 +298,26 @@ export default function App() {
     setStatus("");
     setDirty(false);
     clearMessages();
+  }
+  function backupRestored() {
+    setSummary(null);
+    setBooks([]);
+    setSeries([]);
+    setLoading(true);
+    setDirty(false);
+    setSelected(null);
+    setCatalogPreview(null);
+    setCatalogTarget(null);
+    setShowEditions(false);
+    setSelectedSeries(null);
+    setQuery("");
+    setSearchText("");
+    setStatus("");
+    setView("portal");
+    setReturnTo("portal");
+    setActionError("");
+    setNotice(translate("ui.app.library-restored-from-backup"));
+    setRevision((value) => value + 1);
   }
   function openList(value: string) {
     if (busy || !canLeave()) return;
@@ -387,7 +441,9 @@ export default function App() {
       setDirty(false);
       setView("detail");
       setRevision((value) => value + 1);
-      setNotice(`${labels.itemName} guardado en la biblioteca local.`);
+      setNotice(
+        translate("ui.app.saved-to-the-local-library", labels.itemName),
+      );
     } catch (error) {
       setActionError(errorMessage(error));
     } finally {
@@ -406,7 +462,7 @@ export default function App() {
       );
       if (selected?.id === result.id) setSelected(result);
       setRevision((current) => current + 1);
-      setNotice("Estado de lectura actualizado.");
+      setNotice(translate("ui.app.reading-status-updated"));
     } catch (error) {
       setActionError(errorMessage(error));
     } finally {
@@ -496,7 +552,7 @@ export default function App() {
       }
       setDeleteTarget(null);
       setRevision((value) => value + 1);
-      setNotice(`${labels.itemName} eliminado de esta biblioteca.`);
+      setNotice(translate("ui.app.deleted-from-this-library", labels.itemName));
     } catch (error) {
       setActionError(errorMessage(error));
     } finally {
@@ -504,18 +560,18 @@ export default function App() {
     }
   }
   const activeLabel =
-    section === "storygraph"
-      ? "StoryGraph"
+    section === "settings"
+      ? t("settings.title")
       : media.find((item) => item.key === section)?.label;
   const title =
     view === "series"
-      ? selectedSeries?.name || "Serie"
+      ? selectedSeries?.name || translate("ui.app.series")
       : view === "list"
         ? status && info
-          ? labelFor(info.statuses, status)
+          ? labelFor(info.statuses, status, language)
           : query
-            ? `Resultados para «${query}»`
-            : `Todos los ${labels.plural}`
+            ? translate("ui.app.results-for", query)
+            : translate("ui.app.all-2", labels.plural)
         : labels.title;
 
   return (
@@ -524,11 +580,11 @@ export default function App() {
         <div className="brand">
           <span className="brand-mark">t.</span>
           <div>
-            Trove<small>TU UNIVERSO, EN ORDEN</small>
+            Trove<small>{translate("ui.app.your-universe-in-order")}</small>
           </div>
         </div>
-        <p className="nav-caption">BIBLIOTECA</p>
-        <nav aria-label="Medios">
+        <p className="nav-caption">{translate("ui.app.library")}</p>
+        <nav aria-label={translate("ui.app.media")}>
           {media.map((item) => (
             <button
               key={item.key}
@@ -543,17 +599,20 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <button
-          className={`nav-item ${section === "storygraph" ? "active" : ""}`}
-          aria-current={section === "storygraph" ? "page" : undefined}
-          disabled={busy || !!deleteTarget}
-          onClick={() => navigate("storygraph")}
-        >
-          <Icon name="list" /> Importar StoryGraph
-        </button>
         <div className="sidebar-bottom">
-          <span className="connection-dot" />
-          Todo queda en tu PC<small>Biblioteca local. Catálogo opcional.</small>
+          <button
+            className={`nav-item sidebar-settings ${section === "settings" ? "active" : ""}`}
+            aria-current={section === "settings" ? "page" : undefined}
+            disabled={busy || !!deleteTarget}
+            onClick={() => navigate("settings")}
+          >
+            <Icon name="settings" /> {t("settings.title")}
+          </button>
+          <div className="sidebar-local-note">
+            <span className="connection-dot" />
+            {translate("ui.app.everything-stays-on-your-pc")}
+            <small>{translate("ui.app.local-library-optional-catalog")}</small>
+          </div>
         </div>
       </aside>
       <main
@@ -561,7 +620,8 @@ export default function App() {
       >
         <header className="topbar">
           <span>
-            Biblioteca <span className="breadcrumb">/</span>
+            {translate("ui.app.library-2")}{" "}
+            <span className="breadcrumb">/</span>
             <button
               className="breadcrumb-button"
               onClick={() => navigate(section)}
@@ -575,60 +635,31 @@ export default function App() {
                 <strong>
                   {editing
                     ? view === "create"
-                      ? "Añadir"
-                      : "Editar"
+                      ? translate("ui.app.add")
+                      : translate("ui.app.edit")
                     : view === "catalog" || view === "detail"
-                      ? "Detalle"
+                      ? translate("ui.app.details")
                       : title}
                 </strong>
               </>
             )}
           </span>
           <div className="topbar-actions">
-            <ProviderHealth
-              disabled={!!deleteTarget}
-              configured={!!catalogState?.configured}
-              onLocalOnly={setLocalOnly}
+            <ProviderHealthIndicator
+              disabled={busy || !!deleteTarget}
+              report={providerHealth.report}
+              onOpen={() => navigate("settings", "providers")}
             />
-            <CatalogControl
+            <CatalogKeyIndicator
               state={catalogState}
               disabled={busy || !!deleteTarget}
-              onState={setCatalogState}
+              onOpen={() => navigate("settings", "keys")}
             />
             <BackupControl
-              onNotice={setNotice}
+              state={backup.state}
+              unavailable={backup.unavailable}
               disabled={busy || !!deleteTarget}
-              canOpen={() => {
-                if (busy || deleteTarget || !canLeave()) return false;
-                if (dirty) {
-                  setDirty(false);
-                  setView("portal");
-                  setSelected(null);
-                  setRevision((value) => value + 1);
-                }
-                return true;
-              }}
-              onRestored={() => {
-                setSummary(null);
-                setBooks([]);
-                setSeries([]);
-                setLoading(true);
-                setDirty(false);
-                setSelected(null);
-                setCatalogPreview(null);
-                setCatalogTarget(null);
-                setShowEditions(false);
-                setSelectedSeries(null);
-                setQuery("");
-                setSearchText("");
-                setStatus("");
-                setSection("books");
-                setView("portal");
-                setReturnTo("portal");
-                setActionError("");
-                setNotice("Biblioteca restaurada desde el respaldo.");
-                setRevision((value) => value + 1);
-              }}
+              onOpen={() => navigate("settings", "backups")}
             />
             <button
               className="profile-tag"
@@ -637,9 +668,9 @@ export default function App() {
             >
               <span className="connection-dot" />
               {info?.profile === "habitual"
-                ? "Uso habitual"
+                ? translate("ui.app.regular-use")
                 : info?.profile === "test"
-                  ? "PRUEBA · no publicado"
+                  ? translate("ui.app.test-unpublished")
                   : "DESARROLLO"}
               <span aria-hidden="true"> ⓘ</span>
             </button>
@@ -647,421 +678,486 @@ export default function App() {
         </header>
         {showStorage && (
           <div className="storage-panel">
-            <strong>Almacenamiento local</strong>
+            <strong>{translate("ui.app.local-storage")}</strong>
             <code>{info?.dataDir ?? "Cargando…"}</code>
             <span>
-              Versión: {info?.version ?? "…"} · Revisión:{" "}
+              {translate("ui.app.version")} {info?.version ?? "…"}{" "}
+              {translate("ui.app.revision")}{" "}
               {info?.revision?.slice(0, 12) ?? "…"} · Build:{" "}
-              {info?.buildID ?? "…"} · SQLite · Configuración de resguardo en
-              «Respaldo y restauración».
+              {info?.buildID ?? "…"}{" "}
+              {translate("ui.app.sqlite-configure-backups-in-settings-backups")}
             </span>
           </div>
         )}
         {loadError && (
           <div className="error-banner page-error" role="alert">
-            {loadError}
+            {displayBackend(loadError)}
             <button onClick={() => setRevision((value) => value + 1)}>
-              Reintentar
+              {translate("ui.app.retry")}
             </button>
           </div>
         )}
         {notice && (
           <SuccessToast
             key={`notice:${notice.id}`}
-            message={notice.message}
+            message={displayBackend(notice.message)}
             onDismiss={() => setNotice("")}
           />
         )}
         {actionError && !editing && !deleteTarget && (
           <div className="error-banner page-error" role="alert">
-            {actionError}
+            {displayBackend(actionError)}
           </div>
         )}
-        {section === "storygraph" ? (
-          <StoryGraphReview key={revision} onBusy={setBusy} />
-        ) : section === "manhwa" ? (
-          <ManhwaWorkspace
-            localOnly={localOnly}
-            key={revision}
-            canLeave={canLeave}
-            onBusy={setBusy}
-            onDirty={setDirty}
-          />
-        ) : !reader ? (
-          <section className="construction">
-            <span className="construction-icon">
-              <Icon
-                name={media.find((item) => item.key === section)!.icon}
-                size={52}
-              />
-            </span>
-            <p className="eyebrow">PRÓXIMAMENTE EN TROVE</p>
-            <h1>{activeLabel}</h1>
-            <h2>En construcción</h2>
-            <p>
-              Este espacio ya tiene su lugar.
-              <br />
-              Por ahora, podés usar las bibliotecas locales de libros y novelas
-              ligeras.
+        <Suspense
+          fallback={
+            <p className="loading-message" role="status">
+              {translate("ui.app.loading-your-library")}
             </p>
-            <button className="primary" onClick={() => navigate("books")}>
-              Ir a Libros <Icon name="chevron" size={16} />
-            </button>
-          </section>
-        ) : currentMedium === "light-novels" ? (
-          info ? (
-            <NovelWorkspace
+          }
+        >
+          {section === "settings" ? (
+            <SettingsPage
+              section={settingsSection}
+              disabled={busy}
+              onSelect={(target) => navigate("settings", target)}
+            >
+              {settingsSection === "backups" && (
+                <BackupPanel
+                  state={backup.state}
+                  onState={backup.setState}
+                  onBusy={setBusy}
+                  onRestored={backupRestored}
+                  onNotice={setNotice}
+                />
+              )}
+              {settingsSection === "keys" && (
+                <CatalogControl
+                  state={catalogState}
+                  onState={setCatalogState}
+                  disabled={busy}
+                  onBusy={setBusy}
+                />
+              )}
+              {settingsSection === "providers" && (
+                <ProviderHealth health={providerHealth} disabled={busy} />
+              )}
+              {settingsSection === "importers" && (
+                <StoryGraphReview key={revision} onBusy={setBusy} />
+              )}
+              {settingsSection === "metadata" && (
+                <MetadataRefreshPanel localOnly={localOnly} />
+              )}
+              {settingsSection === "language" && <LanguagePanel />}
+            </SettingsPage>
+          ) : section === "manhwa" ? (
+            <ManhwaWorkspace
               localOnly={localOnly}
-              key={`novels:${revision}`}
-              info={info}
+              key={revision}
+              canLeave={canLeave}
               onBusy={setBusy}
               onDirty={setDirty}
-              canLeave={canLeave}
-              onNotice={setNotice}
             />
-          ) : (
-            <p role="status">Cargando biblioteca de novelas…</p>
-          )
-        ) : (
-          <>
-            {(view === "portal" || view === "list" || view === "series") && (
-              <>
-                {(view === "list" || view === "series") && (
-                  <div className="list-navigation">
-                    <button
-                      className="back-link list-back"
-                      onClick={() => navigate(section)}
-                    >
-                      <Icon name="arrow" size={17} /> Volver al portal
-                    </button>
-                    {view === "list" && !filtering && (
-                      <nav
-                        className="status-tabs"
-                        aria-label="Estados de lectura"
-                      >
-                        <button
-                          aria-pressed={status === ""}
-                          onClick={() => setStatus("")}
-                          disabled={busy}
-                        >
-                          Todos
-                        </button>
-                        {info?.statuses.map((option) => (
-                          <button
-                            key={option.value}
-                            aria-pressed={status === option.value}
-                            onClick={() => setStatus(option.value)}
-                            disabled={busy}
-                          >
-                            {option.label}
-                          </button>
-                        ))}
-                      </nav>
-                    )}
-                  </div>
-                )}
-                <section className="page-heading">
-                  <div>
-                    <h1>
-                      {title}
-                      <span className="heading-dot">.</span>
-                    </h1>
-                  </div>
-                  <div className="catalog-actions">
-                    <button
-                      className="primary"
-                      onClick={() => openEditor(null)}
-                      disabled={!info || busy}
-                    >
-                      <Icon name="plus" size={17} /> {labels.add}
-                    </button>
-                  </div>
-                </section>
-                <div className="library-toolbar reading-list-toolbar">
-                  <BookSearch
-                    medium={currentMedium}
-                    value={searchText}
-                    disabled={busy}
-                    onChange={(value) => {
-                      setSearchText(value);
-                      if (!value.trim() && view === "list") setQuery("");
-                    }}
-                    onBook={openBook}
-                    configured={!!catalogState?.configured}
-                    localOnly={localOnly || filtering}
-                    onWork={(work) => void openCandidate(work)}
-                    onAll={allSearchResults}
-                  />
-                  {view === "list" && (
-                    <ClassificationFilters
-                      value={terms}
-                      available={filtering ? availableTerms : undefined}
-                      onChange={(next) => {
-                        setTerms(next);
-                        if (hasTerms(next)) setStatus("");
-                      }}
-                      classifications={
-                        filtering
-                          ? undefined
-                          : books.map((book) => book.effectiveClassification)
-                      }
-                      busy={busy || listLoading}
-                    />
-                  )}
-                  <button
-                    className="quiet refresh-button"
-                    onClick={() => setRevision((value) => value + 1)}
-                    disabled={loading || listLoading || busy}
-                  >
-                    <Icon name="refresh" size={16} /> Actualizar
-                  </button>
-                  <span className="library-count">
-                    {view === "list" || view === "series"
-                      ? listLoading
-                        ? "Cargando…"
-                        : `${books.length} resultados`
-                      : loading
-                        ? "Actualizando…"
-                        : "Vista general"}
-                  </span>
-                </div>
-              </>
-            )}
-            {view === "portal" && summary && info && (
-              <BookPortal
-                summary={summary}
-                statuses={info.statuses}
-                busy={busy || loading}
-                onList={openList}
-                onBook={openBook}
-              />
-            )}
-            {view === "portal" && !summary && !loadError && (
-              <p className="loading-message" role="status">
-                Cargando tu biblioteca…
+          ) : !reader ? (
+            <section className="construction">
+              <span className="construction-icon">
+                <Icon
+                  name={media.find((item) => item.key === section)!.icon}
+                  size={52}
+                />
+              </span>
+              <p className="eyebrow">{translate("ui.app.coming-to-trove")}</p>
+              <h1>{activeLabel}</h1>
+              <h2>{translate("ui.app.under-construction")}</h2>
+              <p>
+                {translate("ui.app.this-section-is-reserved-for-future-use")}
+                <br />
+                {translate("ui.app.in-the-meantime-you-can-use-the")}
               </p>
-            )}
-            {(view === "list" || view === "series") && (
-              <>
-                {listError && (
-                  <div className="error-banner" role="alert">
-                    {listError}
-                    <button onClick={() => setRevision((value) => value + 1)}>
-                      Reintentar
-                    </button>
-                  </div>
-                )}
-                {!listError && filtering && !listLoading && !books.length && (
-                  <p className="empty-state">
-                    No hay libros que coincidan con estos filtros.
-                  </p>
-                )}
-                {!listError &&
-                  (!filtering || listLoading || !!books.length) && (
-                    <BookList
-                      order={bookOrder}
-                      onOrder={setBookOrder}
-                      compactEmpty={
-                        !!query && currentMedium === "books" && !status
-                      }
-                      medium={currentMedium}
-                      books={books}
-                      statuses={info?.statuses ?? []}
-                      busy={busy || listLoading}
-                      loading={listLoading}
-                      onBook={openBook}
-                      onStatus={changeStatus}
-                      onDelete={requestDelete}
-                      onCreate={() => openEditor(null)}
-                      onSeries={openSeries}
-                    />
-                  )}
-                {query &&
-                  currentMedium === "books" &&
-                  !status &&
-                  !filtering && (
-                    <section
-                      className="catalog-results"
-                      aria-label="Resultados de catálogo"
-                    >
-                      {remoteLoading && (
-                        <p role="status">Buscando en Hardcover…</p>
-                      )}
-                      {remoteError && <p role="alert">{remoteError}</p>}
-                      {remoteWorks
-                        .filter((work) => !representedInLibrary(work, books))
-                        .map((work) => (
+              <button className="primary" onClick={() => navigate("books")}>
+                {translate("ui.app.go-to-books")}{" "}
+                <Icon name="chevron" size={16} />
+              </button>
+            </section>
+          ) : currentMedium === "light-novels" ? (
+            info ? (
+              <NovelWorkspace
+                localOnly={localOnly}
+                key={`novels:${revision}`}
+                info={info}
+                onBusy={setBusy}
+                onDirty={setDirty}
+                canLeave={canLeave}
+                onNotice={setNotice}
+              />
+            ) : (
+              <p role="status">
+                {translate("ui.app.loading-the-light-novels-library")}
+              </p>
+            )
+          ) : (
+            <>
+              {(view === "portal" || view === "list" || view === "series") && (
+                <>
+                  {(view === "list" || view === "series") && (
+                    <div className="list-navigation">
+                      <button
+                        className="back-link list-back"
+                        onClick={() => navigate(section)}
+                      >
+                        <Icon name="arrow" size={17} />{" "}
+                        {translate("ui.app.back-to-overview")}
+                      </button>
+                      {view === "list" && !filtering && (
+                        <nav
+                          className="status-tabs"
+                          aria-label={translate("ui.app.reading-statuses")}
+                        >
                           <button
-                            key={work.id}
-                            className="catalog-work"
+                            aria-pressed={status === ""}
+                            onClick={() => setStatus("")}
                             disabled={busy}
-                            onClick={() => void openCandidate(work)}
                           >
-                            <span>
-                              <strong>{work.title}</strong>
-                              <small>{work.authors?.join(" · ")}</small>
-                            </span>
-                            <Icon name="chevron" size={17} />
+                            {translate("ui.app.all")}
                           </button>
-                        ))}
-                    </section>
+                          {info?.statuses.map((option) => (
+                            <button
+                              key={option.value}
+                              aria-pressed={status === option.value}
+                              onClick={() => setStatus(option.value)}
+                              disabled={busy}
+                            >
+                              {choiceLabel(
+                                language,
+                                "status",
+                                option.value,
+                                option.label,
+                              )}
+                            </button>
+                          ))}
+                        </nav>
+                      )}
+                    </div>
                   )}
-              </>
-            )}
-            {view === "catalog" &&
-              currentMedium === "books" &&
-              catalogPreview &&
-              info && (
-                <CatalogPage
-                  key={catalogPreview.token}
-                  initial={catalogPreview}
-                  info={info}
-                  configured={!!catalogState?.configured}
+                  <section className="page-heading">
+                    <div>
+                      <h1>
+                        {title}
+                        <span className="heading-dot">.</span>
+                      </h1>
+                    </div>
+                    <div className="catalog-actions">
+                      <button
+                        className="primary"
+                        onClick={() => openEditor(null)}
+                        disabled={!info || busy}
+                      >
+                        <Icon name="plus" size={17} /> {labels.add}
+                      </button>
+                    </div>
+                  </section>
+                  <div className="library-toolbar reading-list-toolbar">
+                    <BookSearch
+                      medium={currentMedium}
+                      value={searchText}
+                      disabled={busy}
+                      onChange={(value) => {
+                        setSearchText(value);
+                        if (!value.trim() && view === "list") setQuery("");
+                      }}
+                      onBook={openBook}
+                      configured={!!catalogState?.configured}
+                      localOnly={localOnly || filtering}
+                      onWork={(work) => void openCandidate(work)}
+                      onAll={allSearchResults}
+                    />
+                    {view === "list" && (
+                      <ClassificationFilters
+                        value={terms}
+                        available={filtering ? availableTerms : undefined}
+                        onChange={(next) => {
+                          setTerms(next);
+                          if (hasTerms(next)) setStatus("");
+                        }}
+                        classifications={
+                          filtering
+                            ? undefined
+                            : books.map((book) => book.effectiveClassification)
+                        }
+                        busy={busy || listLoading}
+                      />
+                    )}
+                    <button
+                      className="quiet refresh-button"
+                      onClick={() => setRevision((value) => value + 1)}
+                      disabled={loading || listLoading || busy}
+                    >
+                      <Icon name="refresh" size={16} />{" "}
+                      {translate("ui.app.refresh")}
+                    </button>
+                    <span className="library-count">
+                      {view === "list" || view === "series"
+                        ? listLoading
+                          ? "Cargando…"
+                          : translate("ui.app.results", books.length)
+                        : loading
+                          ? "Actualizando…"
+                          : translate("ui.app.overview")}
+                    </span>
+                  </div>
+                </>
+              )}
+              {view === "portal" && summary && info && (
+                <BookPortal
+                  summary={summary}
+                  statuses={info.statuses}
+                  busy={busy || loading}
+                  onList={openList}
+                  onBook={openBook}
+                />
+              )}
+              {view === "portal" && !summary && !loadError && (
+                <p className="loading-message" role="status">
+                  {translate("ui.app.loading-your-library")}
+                </p>
+              )}
+              {(view === "list" || view === "series") && (
+                <>
+                  {listError && (
+                    <div className="error-banner" role="alert">
+                      {displayBackend(listError)}
+                      <button onClick={() => setRevision((value) => value + 1)}>
+                        {translate("ui.app.retry")}
+                      </button>
+                    </div>
+                  )}
+                  {!listError && filtering && !listLoading && !books.length && (
+                    <p className="empty-state">
+                      {translate("ui.app.no-books-match-these-filters")}
+                    </p>
+                  )}
+                  {!listError &&
+                    (!filtering || listLoading || !!books.length) && (
+                      <BookList
+                        order={bookOrder}
+                        onOrder={setBookOrder}
+                        compactEmpty={
+                          !!query && currentMedium === "books" && !status
+                        }
+                        medium={currentMedium}
+                        books={books}
+                        statuses={info?.statuses ?? []}
+                        busy={busy || listLoading}
+                        loading={listLoading}
+                        onBook={openBook}
+                        onStatus={changeStatus}
+                        onDelete={requestDelete}
+                        onCreate={() => openEditor(null)}
+                        onSeries={openSeries}
+                      />
+                    )}
+                  {query &&
+                    currentMedium === "books" &&
+                    !status &&
+                    !filtering && (
+                      <section
+                        className="catalog-results"
+                        aria-label={translate("ui.app.catalog-results")}
+                      >
+                        {remoteLoading && (
+                          <p role="status">
+                            {translate("ui.app.searching-hardcover")}
+                          </p>
+                        )}
+                        {remoteError && (
+                          <p role="alert">{displayBackend(remoteError)}</p>
+                        )}
+                        {remoteWorks
+                          .filter((work) => !representedInLibrary(work, books))
+                          .map((work) => (
+                            <button
+                              key={work.id}
+                              className="catalog-work"
+                              disabled={busy}
+                              onClick={() => void openCandidate(work)}
+                            >
+                              <span>
+                                <strong>{work.title}</strong>
+                                <small>{work.authors?.join(" · ")}</small>
+                              </span>
+                              <Icon name="chevron" size={17} />
+                            </button>
+                          ))}
+                      </section>
+                    )}
+                </>
+              )}
+              {view === "catalog" &&
+                currentMedium === "books" &&
+                catalogPreview &&
+                info && (
+                  <CatalogPage
+                    key={catalogPreview.token}
+                    initial={catalogPreview}
+                    info={info}
+                    configured={!!catalogState?.configured}
+                    localOnly={localOnly}
+                    target={catalogTarget}
+                    onSearch={allSearchResults}
+                    onBusy={setBusy}
+                    onBack={() => {
+                      setView(catalogReturn);
+                      clearMessages();
+                    }}
+                    onDone={(book, message) => {
+                      setSelected(book);
+                      setDirty(false);
+                      setView("detail");
+                      if (catalogReturn !== "detail")
+                        setReturnTo(catalogReturn);
+                      setRevision((value) => value + 1);
+                      setNotice(message);
+                    }}
+                  />
+                )}
+              {view === "detail" && selected && info && (
+                <BookDetails
+                  onFilterTerm={filterBookTerm}
                   localOnly={localOnly}
-                  target={catalogTarget}
-                  onSearch={allSearchResults}
-                  onBusy={setBusy}
+                  book={selected}
+                  info={info}
+                  busy={busy}
                   onBack={() => {
-                    setView(catalogReturn);
+                    if (busy || !canLeave()) return;
+                    setView(returnTo);
+                    setDirty(false);
                     clearMessages();
                   }}
-                  onDone={(book, message) => {
-                    setSelected(book);
-                    setDirty(false);
-                    setView("detail");
-                    if (catalogReturn !== "detail") setReturnTo(catalogReturn);
-                    setRevision((value) => value + 1);
-                    setNotice(message);
+                  onEdit={() => openEditor(selected)}
+                  onDelete={requestDelete}
+                  onStatus={changeStatus}
+                  onSeries={openSeries}
+                  onReading={(input) =>
+                    updatePersonal(
+                      () =>
+                        Library.SaveBookReading(
+                          selected.id,
+                          currentMedium,
+                          input,
+                        ),
+                      translate(
+                        "ui.app.reading-saved-the-rest-of-your-history",
+                      ),
+                    )
+                  }
+                  onClassification={(input) =>
+                    updatePersonal(
+                      () =>
+                        Library.SetBookClassification(
+                          selected.id,
+                          currentMedium,
+                          input,
+                        ),
+                      translate("ui.app.classification-saved"),
+                    )
+                  }
+                  onReread={() =>
+                    void updatePersonal(
+                      () => Library.RereadBook(selected.id, currentMedium),
+                      translate(
+                        "ui.app.reread-started-the-previous-reading-remains-in",
+                      ),
+                    )
+                  }
+                  onSearch={allSearchResults}
+                  onFavorite={(book, value) =>
+                    void updatePersonal(
+                      () =>
+                        Library.SetBookFavorite(book.id, value, currentMedium),
+                      translate("ui.app.favorite-updated"),
+                    )
+                  }
+                  onOwned={(book, value) =>
+                    void updatePersonal(
+                      () => Library.SetBookOwned(book.id, value, currentMedium),
+                      translate("ui.app.ownership-updated"),
+                    )
+                  }
+                  onNotes={(book, notes) =>
+                    updatePersonal(
+                      () =>
+                        Library.SaveBookNotes(book.id, notes, currentMedium),
+                      translate("ui.app.notes-saved"),
+                    )
+                  }
+                  onDirty={setDirty}
+                  onCatalog={() => setShowEditions((value) => !value)}
+                  editions={
+                    showEditions ? (
+                      <EditionPicker
+                        configured={!!catalogState?.configured}
+                        localOnly={localOnly}
+                        workID={selected.edition.catalog?.work.id}
+                        disabled={busy}
+                        onClose={() => setShowEditions(false)}
+                        onEdition={(id) => void openEdition(id, selected)}
+                        onWork={(work) => void openCandidate(work, selected)}
+                      />
+                    ) : null
+                  }
+                  onRefresh={() =>
+                    void updatePersonal(
+                      () => Catalog.Refresh(selected.id),
+                      translate("ui.app.catalog-metadata-refreshed"),
+                    )
+                  }
+                  onUnlink={() => {
+                    if (
+                      window.confirm(
+                        translate(
+                          "ui.app.remove-the-catalog-link-and-its-metadata",
+                        ),
+                      )
+                    )
+                      void updatePersonal(
+                        () => Catalog.Unlink(selected.id),
+                        translate(
+                          "ui.app.link-removed-your-personal-data-was-kept",
+                        ),
+                      );
                   }}
                 />
               )}
-            {view === "detail" && selected && info && (
-              <BookDetails
-                onFilterTerm={filterBookTerm}
-                localOnly={localOnly}
-                book={selected}
-                info={info}
-                busy={busy}
-                onBack={() => {
-                  if (busy || !canLeave()) return;
-                  setView(returnTo);
-                  setDirty(false);
-                  clearMessages();
-                }}
-                onEdit={() => openEditor(selected)}
-                onDelete={requestDelete}
-                onStatus={changeStatus}
-                onSeries={openSeries}
-                onReading={(input) =>
-                  updatePersonal(
-                    () =>
-                      Library.SaveBookReading(
-                        selected.id,
-                        currentMedium,
-                        input,
-                      ),
-                    "Lectura guardada sin modificar el resto del historial.",
-                  )
-                }
-                onClassification={(input) =>
-                  updatePersonal(
-                    () =>
-                      Library.SetBookClassification(
-                        selected.id,
-                        currentMedium,
-                        input,
-                      ),
-                    "Clasificación guardada.",
-                  )
-                }
-                onReread={() =>
-                  void updatePersonal(
-                    () => Library.RereadBook(selected.id, currentMedium),
-                    "Relectura iniciada. La lectura anterior se conserva en el historial.",
-                  )
-                }
-                onSearch={allSearchResults}
-                onFavorite={(book, value) =>
-                  void updatePersonal(
-                    () =>
-                      Library.SetBookFavorite(book.id, value, currentMedium),
-                    "Favorito actualizado.",
-                  )
-                }
-                onOwned={(book, value) =>
-                  void updatePersonal(
-                    () => Library.SetBookOwned(book.id, value, currentMedium),
-                    "Propiedad actualizada.",
-                  )
-                }
-                onNotes={(book, notes) =>
-                  updatePersonal(
-                    () => Library.SaveBookNotes(book.id, notes, currentMedium),
-                    "Notas guardadas.",
-                  )
-                }
-                onDirty={setDirty}
-                onCatalog={() => setShowEditions((value) => !value)}
-                editions={
-                  showEditions ? (
-                    <EditionPicker
-                      configured={!!catalogState?.configured}
-                      localOnly={localOnly}
-                      workID={selected.edition.catalog?.work.id}
-                      disabled={busy}
-                      onClose={() => setShowEditions(false)}
-                      onEdition={(id) => void openEdition(id, selected)}
-                      onWork={(work) => void openCandidate(work, selected)}
-                    />
-                  ) : null
-                }
-                onRefresh={() =>
-                  void updatePersonal(
-                    () => Catalog.Refresh(selected.id),
-                    "Metadata de catálogo actualizada.",
-                  )
-                }
-                onUnlink={() => {
-                  if (
-                    window.confirm(
-                      "¿Quitar el vínculo y su metadata de catálogo? Tus datos personales se conservan.",
-                    )
-                  )
-                    void updatePersonal(
-                      () => Catalog.Unlink(selected.id),
-                      "Vínculo quitado. Tus datos personales se conservaron.",
-                    );
-                }}
-              />
-            )}
-            {editing && info && (
-              <BookEditor
-                key={`${currentMedium}:${view === "edit" ? selected?.id : "new"}`}
-                medium={currentMedium}
-                book={view === "edit" ? selected : null}
-                info={info}
-                series={series}
-                busy={busy}
-                error={actionError}
-                onCancel={cancelEditor}
-                onSave={save}
-                onDirty={setDirty}
-              />
-            )}
-            <footer className="page-footer">
-              <span>Tu biblioteca es tuya.</span>
-              <span>
-                Guardado local en SQLite <span className="connection-dot" />
-              </span>
-            </footer>
-          </>
-        )}
+              {editing && info && (
+                <BookEditor
+                  key={`${currentMedium}:${view === "edit" ? selected?.id : "new"}`}
+                  medium={currentMedium}
+                  book={view === "edit" ? selected : null}
+                  info={info}
+                  series={series}
+                  busy={busy}
+                  error={displayBackend(actionError)}
+                  onCancel={cancelEditor}
+                  onSave={save}
+                  onDirty={setDirty}
+                />
+              )}
+              <footer className="page-footer">
+                <span>{translate("ui.app.your-library-belongs-to-you")}</span>
+                <span>
+                  {translate("ui.app.stored-locally-in-sqlite")}{" "}
+                  <span className="connection-dot" />
+                </span>
+              </footer>
+            </>
+          )}
+        </Suspense>
       </main>
       {deleteTarget && (
         <DeleteDialog
           book={deleteTarget}
           busy={busy}
-          error={actionError}
+          error={displayBackend(actionError)}
           onCancel={() => {
             if (!busy) {
               setDeleteTarget(null);

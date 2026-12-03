@@ -136,7 +136,7 @@ it("muestra solo nota grande y cantidad, conservando detalles externos al pasar 
   expect(screen.queryByText(/Original:/)).toBeNull();
   expect(
     screen.getByLabelText(/Puntaje externo de Hardcover/).getAttribute("title"),
-  ).toContain("Original: 4.135/5");
+  ).toContain("Original: 4,135/5");
   rerender(
     <ExternalRating
       provider="RanobeDB · novela"

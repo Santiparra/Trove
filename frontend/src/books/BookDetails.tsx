@@ -1,3 +1,5 @@
+import { useBackendText } from "../i18n/useBackendText";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState, type ReactNode } from "react";
 import type {
   Book,
@@ -62,10 +64,14 @@ export default function BookDetails({
   editions?: ReactNode;
   localOnly: boolean;
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate, language } = useInterfaceLocale();
+
   const [notes, setNotes] = useState(book.notes);
   const [readingDirty, setReadingDirty] = useState(false);
   const [classificationDirty, setClassificationDirty] = useState(false);
-  const labels = readingLabels(book.medium);
+  const labels = readingLabels(book.medium, language);
   useEffect(() => setNotes(book.notes), [book.id, book.notes]);
   useEffect(
     () => onDirty(notes !== book.notes || readingDirty || classificationDirty),
@@ -77,7 +83,7 @@ export default function BookDetails({
         <ClassificationEditor
           compact
           key={book.id}
-          title="Géneros y etiquetas"
+          title={translate("ui.books.bookdetails.genres-and-tags")}
           manual={book.classification}
           effective={book.effectiveClassification}
           busy={busy}
@@ -91,7 +97,7 @@ export default function BookDetails({
         !!book.edition.catalog?.warnings?.length && (
           <ul className="catalog-warnings">
             {book.edition.catalog.warnings.map((warning, index) => (
-              <li key={index}>{warning}</li>
+              <li key={index}>{displayBackend(warning)}</li>
             ))}
           </ul>
         )
@@ -131,7 +137,8 @@ export default function BookDetails({
               disabled={busy}
               onClick={() => onFavorite(book, !book.favorite)}
             >
-              <Icon name="star" size={16} /> Favorito
+              <Icon name="star" size={16} />{" "}
+              {translate("ui.books.bookdetails.favorite")}
             </button>
             <button
               className={`flag-button ${book.edition.owned ? "is-active" : ""}`}
@@ -139,7 +146,8 @@ export default function BookDetails({
               disabled={busy}
               onClick={() => onOwned(book, !book.edition.owned)}
             >
-              <Icon name="check" size={16} /> En propiedad
+              <Icon name="check" size={16} />{" "}
+              {translate("ui.books.bookdetails.owned")}
             </button>
           </div>
           <button className="secondary" onClick={onEdit} disabled={busy}>
@@ -153,8 +161,8 @@ export default function BookDetails({
                 onClick={onCatalog}
               >
                 {book.edition.catalog
-                  ? "Cambiar edición vinculada"
-                  : "Vincular edición de catálogo"}
+                  ? translate("ui.books.bookdetails.change-linked-edition")
+                  : translate("ui.books.bookdetails.link-catalog-edition")}
               </button>
               {book.edition.catalog && (
                 <>
@@ -163,10 +171,10 @@ export default function BookDetails({
                     disabled={busy || localOnly}
                     onClick={onRefresh}
                   >
-                    Refrescar metadata
+                    {translate("ui.books.bookdetails.refresh-metadata")}
                   </button>
                   <button className="quiet" disabled={busy} onClick={onUnlink}>
-                    Desvincular catálogo
+                    {translate("ui.books.bookdetails.unlink-catalog")}
                   </button>
                 </>
               )}
@@ -177,15 +185,16 @@ export default function BookDetails({
             disabled={busy}
             onClick={() => onDelete(book)}
           >
-            <Icon name="trash" size={16} /> Eliminar {labels.item}
+            <Icon name="trash" size={16} />{" "}
+            {translate("ui.books.bookdetails.delete")} {labels.item}
           </button>
           <dl className="profile-facts personal-dates">
-            <dt>Añadido</dt>
-            <dd>{dateLabel(book.addedOn)}</dd>
-            <dt>Inicio</dt>
-            <dd>{dateLabel(book.cycle.startedOn)}</dd>
-            <dt>Finalización</dt>
-            <dd>{dateLabel(book.cycle.finishedOn)}</dd>
+            <dt>{translate("ui.books.bookdetails.added")}</dt>
+            <dd>{dateLabel(book.addedOn, language)}</dd>
+            <dt>{translate("ui.books.bookdetails.started")}</dt>
+            <dd>{dateLabel(book.cycle.startedOn, language)}</dd>
+            <dt>{translate("ui.books.bookdetails.finished")}</dt>
+            <dd>{dateLabel(book.cycle.finishedOn, language)}</dd>
           </dl>
         </>
       }
@@ -194,22 +203,27 @@ export default function BookDetails({
       <div className="reading-panels reading-panels-two">
         <section className="portal-card profile-notes">
           <div className="card-heading">
-            <h2>Notas personales</h2>
+            <h2>{translate("ui.books.bookdetails.personal-notes")}</h2>
             <button
               className="small-save"
               disabled={busy || notes === book.notes}
               onClick={() => void onNotes(book, notes)}
             >
-              Guardar notas
+              {translate("ui.books.bookdetails.save-notes")}
             </button>
           </div>
           <label className="inline-notes">
-            <span className="sr-only">Notas personales del {labels.item}</span>
+            <span className="sr-only">
+              {translate("ui.books.bookdetails.personal-notes-for-the")}{" "}
+              {labels.item}
+            </span>
             <textarea
               value={notes}
               disabled={busy}
               rows={4}
-              placeholder="Tus impresiones, ideas o recordatorios…"
+              placeholder={translate(
+                "ui.books.bookdetails.your-impressions-ideas-or-reminders",
+              )}
               onChange={(event) => setNotes(event.target.value)}
             />
           </label>

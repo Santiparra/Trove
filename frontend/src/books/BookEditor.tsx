@@ -1,3 +1,5 @@
+import { useBackendText } from "../i18n/useBackendText";
+import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Input,
@@ -85,7 +87,11 @@ export default function BookEditor({
   onSave: (input: Input) => Promise<void>;
   onDirty: (dirty: boolean) => void;
 }) {
-  const labels = readingLabels(medium);
+  const displayBackend = useBackendText();
+
+  const { t: translate, language } = useInterfaceLocale();
+
+  const labels = readingLabels(medium, language);
   const [initial] = useState(() => JSON.stringify(initialDraft(book)));
   const [draft, setDraft] = useState(() => initialDraft(book));
   useEffect(() => {
@@ -116,26 +122,31 @@ export default function BookEditor({
       aria-label={book ? labels.edit : labels.add}
     >
       <button className="back-link" onClick={onCancel} disabled={busy}>
-        <Icon name="arrow" size={17} /> Volver
+        <Icon name="arrow" size={17} /> {translate("ui.books.bookeditor.back")}
       </button>
       <header className="page-heading">
         <div>
-          <p className="eyebrow">REGISTRO MANUAL · SIN PROVEEDOR</p>
+          <p className="eyebrow">
+            {translate("ui.books.bookeditor.manual-entry-no-provider")}
+          </p>
           <h1>
             {book ? labels.edit : labels.add}
             <span className="heading-dot">.</span>
           </h1>
           <p>
-            Solo el título es obligatorio. El resto puede completarse después.
+            {translate(
+              "ui.books.bookeditor.only-the-title-is-required-you-can",
+            )}
           </p>
         </div>
       </header>
       <form onSubmit={save}>
         <div className="form-grid">
           <fieldset disabled={busy} className="form-card">
-            <legend>Identificación</legend>
+            <legend>{translate("ui.books.bookeditor.identification")}</legend>
             <label>
-              Título <span className="required">*</span>
+              {translate("ui.books.bookeditor.title")}{" "}
+              <span className="required">*</span>
               <input
                 autoFocus
                 required
@@ -145,23 +156,27 @@ export default function BookEditor({
               />
             </label>
             <label>
-              Autor o autores
+              {translate("ui.books.bookeditor.author-or-authors")}
               <textarea
                 rows={3}
                 value={draft.authors}
                 onChange={(e) => change("authors", e.target.value)}
-                placeholder="Un nombre por línea"
+                placeholder={translate("ui.books.bookeditor.one-name-per-line")}
               />
-              <small>Un autor por línea. Podés completarlo después.</small>
+              <small>
+                {translate(
+                  "ui.books.bookeditor.one-author-per-line-you-can-fill",
+                )}
+              </small>
             </label>
             <div className="form-row series-fields">
               <label>
-                Serie
+                {translate("ui.books.bookeditor.series")}
                 <input
                   list="series-options"
                   value={draft.seriesName}
                   onChange={(e) => change("seriesName", e.target.value)}
-                  placeholder="Sin serie"
+                  placeholder={translate("ui.books.bookeditor.no-series")}
                 />
                 <datalist id="series-options">
                   {series.map((group) => (
@@ -170,7 +185,7 @@ export default function BookEditor({
                 </datalist>
               </label>
               <label>
-                N.º de orden
+                {translate("ui.books.bookeditor.position")}
                 <input
                   type="number"
                   min="0"
@@ -182,49 +197,59 @@ export default function BookEditor({
               </label>
             </div>
             <small>
-              Elegí una serie existente o escribí un nombre para vincular los
-              libros.
+              {translate(
+                "ui.books.bookeditor.choose-an-existing-series-or-enter-a",
+              )}
             </small>
           </fieldset>
 
           <fieldset disabled={busy} className="form-card">
             <legend>
-              Edición <span>OPCIONAL</span>
+              {translate("ui.books.bookeditor.edition")}{" "}
+              <span>{translate("ui.books.bookeditor.optional")}</span>
             </legend>
             <div className="form-row">
               <label>
-                Idioma
+                {translate("ui.books.bookeditor.language")}
                 <input
                   value={draft.language}
                   onChange={(e) => change("language", e.target.value)}
-                  placeholder="Ej. Inglés"
+                  placeholder={translate("ui.books.bookeditor.e-g-english")}
                 />
               </label>
               <label>
-                Formato
+                {translate("ui.books.bookeditor.format")}
                 <select
                   value={draft.format}
                   onChange={(e) => change("format", e.target.value)}
                 >
                   {info.formats.map((option) => (
                     <option key={option.value} value={option.value}>
-                      {option.label}
+                      {choiceLabel(
+                        language,
+                        "format",
+                        option.value,
+                        option.label,
+                      )}
                     </option>
                   ))}
                 </select>
               </label>
             </div>
             <label>
-              ISBN / identificador
+              {translate("ui.books.bookeditor.isbn-identifier")}
               <input
                 value={draft.identifier}
                 onChange={(e) => change("identifier", e.target.value)}
-                placeholder="No es necesario para guardar"
+                placeholder={translate(
+                  "ui.books.bookeditor.not-required-to-save",
+                )}
               />
             </label>
             <p className="field-help">
-              Esta edición es local. No hace falta encontrarla en un catálogo
-              externo para registrarla.
+              {translate(
+                "ui.books.bookeditor.this-edition-is-local-you-can-add",
+              )}
             </p>
             <label className="check-row">
               <input
@@ -232,28 +257,33 @@ export default function BookEditor({
                 checked={draft.owned}
                 onChange={(event) => change("owned", event.target.checked)}
               />{" "}
-              En propiedad
+              {translate("ui.books.bookeditor.owned")}
             </label>
           </fieldset>
 
           <fieldset disabled={busy} className="form-card">
-            <legend>Tu lectura</legend>
+            <legend>{translate("ui.books.bookeditor.your-reading")}</legend>
             <label>
-              Estado
+              {translate("ui.books.bookeditor.status")}
               <select
                 value={draft.status}
                 onChange={(e) => change("status", e.target.value)}
               >
                 {info.statuses.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {choiceLabel(
+                      language,
+                      "status",
+                      option.value,
+                      option.label,
+                    )}
                   </option>
                 ))}
               </select>
             </label>
             <div className="form-row">
               <label>
-                Inicio
+                {translate("ui.books.bookeditor.started")}
                 <input
                   type="date"
                   value={draft.startedOn}
@@ -261,7 +291,7 @@ export default function BookEditor({
                 />
               </label>
               <label>
-                Finalización
+                {translate("ui.books.bookeditor.finished")}
                 <input
                   type="date"
                   value={draft.finishedOn}
@@ -271,7 +301,7 @@ export default function BookEditor({
               </label>
             </div>
             <label>
-              Añadido el
+              {translate("ui.books.bookeditor.added-on")}
               <input
                 type="date"
                 value={draft.addedOn}
@@ -279,47 +309,53 @@ export default function BookEditor({
               />
               <small>
                 {book
-                  ? "Fecha de incorporación a tu biblioteca."
-                  : "Si lo dejás vacío, se registra la fecha de hoy."}
+                  ? translate("ui.books.bookeditor.date-added-to-your-library")
+                  : translate(
+                      "ui.books.bookeditor.leave-it-blank-to-use-today-s",
+                    )}
               </small>
             </label>
           </fieldset>
 
           <fieldset disabled={busy} className="form-card">
-            <legend>Notas personales</legend>
+            <legend>{translate("ui.books.bookeditor.personal-notes")}</legend>
             <label className="check-row">
               <input
                 type="checkbox"
                 checked={draft.favorite}
                 onChange={(event) => change("favorite", event.target.checked)}
               />{" "}
-              Marcar como favorito
+              {translate("ui.books.bookeditor.mark-as-favorite")}
             </label>
             <label className="notes-label">
-              Tus impresiones
+              {translate("ui.books.bookeditor.your-impressions")}
               <textarea
                 rows={9}
                 value={draft.notes}
                 onChange={(e) => change("notes", e.target.value)}
-                placeholder="Qué te dejó esta historia, ideas, recordatorios…"
+                placeholder={translate(
+                  "ui.books.bookeditor.what-this-story-left-you-with-ideas",
+                )}
               />
             </label>
           </fieldset>
         </div>
         {error && (
           <div className="error-banner" role="alert">
-            {error}
+            {displayBackend(error)}
           </div>
         )}
         <div className="editor-actions">
-          <span>Se guarda únicamente en esta biblioteca local.</span>
+          <span>
+            {translate("ui.books.bookeditor.saved-only-in-this-local-library")}
+          </span>
           <button
             type="button"
             className="quiet"
             onClick={onCancel}
             disabled={busy}
           >
-            Cancelar
+            {translate("ui.books.bookeditor.cancel")}
           </button>
           <button type="submit" className="primary" disabled={busy}>
             {busy ? "Guardando…" : `Guardar ${labels.item}`}

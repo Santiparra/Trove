@@ -109,7 +109,7 @@ func TestAdmission_C34_MixedLibraryRestoresFromEitherRepresentation(t *testing.T
 				t.Fatal(err)
 			}
 			target := start(t, filepath.Join(root, "target"), "test")
-			file := filepath.Join(state.Folder, "generation-"+state.Generation, name)
+			file := filepath.Join(state.GenerationFolder, name)
 			adapter := desktop.NewBackups(target.manager, target.library, nil, func() (string, error) { return file, nil })
 			preview, err := adapter.ChooseRestore()
 			if err != nil || preview == nil || preview.Works != 2 {

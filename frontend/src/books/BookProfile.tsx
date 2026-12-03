@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import type { ReactNode } from "react";
 import type {
   Book,
@@ -69,7 +70,12 @@ export default function BookProfile({
   classification?: ReactNode;
   profileTabs?: { key: string; after?: ReactNode; panels: ProfileTab[] };
 }) {
-  const title = book?.title || snapshot?.edition.title || "Libro";
+  const { t: translate, language } = useInterfaceLocale();
+
+  const title =
+    book?.title ||
+    snapshot?.edition.title ||
+    translate("ui.books.bookprofile.book");
   const authors = book?.authors || snapshot?.work.authors || [];
   const identifiers = book?.edition.identifiers || snapshot?.identifiers || [];
   const synopsis = description ?? snapshot?.description;
@@ -78,11 +84,11 @@ export default function BookProfile({
     formatLabel ||
     (
       {
-        paperback: "Tapa blanda",
-        hardcover: "Tapa dura",
+        paperback: translate("ui.books.bookprofile.paperback"),
+        hardcover: translate("ui.books.bookprofile.hardcover"),
         digital: "Digital",
         audio: "Audio",
-        other: "Otro",
+        other: translate("ui.books.bookprofile.other"),
       } as Record<string, string>
     )[book?.edition.format || snapshot?.edition.format || ""] ||
     book?.edition.format ||
@@ -91,7 +97,7 @@ export default function BookProfile({
     classification === undefined && snapshot?.work.classification ? (
       <ClassificationEditor
         compact={!compactManagement}
-        title="Géneros y etiquetas"
+        title={translate("ui.books.bookprofile.genres-and-tags")}
         effective={snapshot.work.classification}
       />
     ) : (
@@ -99,9 +105,14 @@ export default function BookProfile({
     );
   const sources = (
     <details className="profile-identifiers">
-      <summary>Identificadores y fuentes</summary>
+      <summary>
+        {translate("ui.books.bookprofile.identifiers-and-sources")}
+      </summary>
       {book?.edition.identifier && (
-        <p>ISBN / ID local: {book.edition.identifier}</p>
+        <p>
+          {translate("ui.books.bookprofile.isbn-local-id")}{" "}
+          {book.edition.identifier}
+        </p>
       )}
       <div className="catalog-identifiers">
         {identifiers.map((id) => (
@@ -114,9 +125,10 @@ export default function BookProfile({
       {snapshot && (
         <>
           <p>
-            {snapshot.provider} · Obra {snapshot.work.id} · Edición{" "}
+            {snapshot.provider} {translate("ui.books.bookprofile.work")}{" "}
+            {snapshot.work.id} {translate("ui.books.bookprofile.edition")}{" "}
             {snapshot.edition.id} ·{" "}
-            {new Date(snapshot.fetchedAt).toLocaleString("es")}
+            {new Date(snapshot.fetchedAt).toLocaleString(language)}
           </p>
           {Object.entries(snapshot.sources || {}).map(([field, source]) => (
             <p key={field}>
@@ -140,12 +152,12 @@ export default function BookProfile({
       aria-label={
         ariaLabel ||
         (book?.medium === "light-novels"
-          ? "Detalle del volumen"
-          : "Detalle del libro")
+          ? translate("ui.books.bookprofile.volume-details")
+          : translate("ui.books.bookprofile.book-details"))
       }
     >
       <button className="back-link" onClick={onBack} disabled={busy}>
-        <Icon name="arrow" size={17} /> Volver
+        <Icon name="arrow" size={17} /> {translate("ui.books.bookprofile.back")}
       </button>
       {profileTabs && (
         <header className="novel-profile-heading">
@@ -161,7 +173,9 @@ export default function BookProfile({
               <div className="cover-placeholder" aria-hidden="true">
                 <Icon name="books" size={44} />
                 <span className="cover-title">{title}</span>
-                <span className="cover-caption">SIN PORTADA</span>
+                <span className="cover-caption">
+                  {translate("ui.books.bookprofile.no-cover")}
+                </span>
               </div>
             }
           />
@@ -231,13 +245,13 @@ export default function BookProfile({
                               </button>
                             </span>
                           ))
-                        : "Autoría sin especificar"}
+                        : translate("ui.books.bookprofile.unknown-author")}
                     </p>
                     <dl className="profile-facts">
                       {(book?.edition.language ||
                         snapshot?.edition.language) && (
                         <div className="profile-fact">
-                          <dt>Idioma</dt>
+                          <dt>{translate("ui.books.bookprofile.language")}</dt>
                           <dd>
                             {book?.edition.language ||
                               snapshot?.edition.language}
@@ -246,25 +260,27 @@ export default function BookProfile({
                       )}
                       {(book?.edition.format || snapshot?.edition.format) && (
                         <div className="profile-fact">
-                          <dt>Formato</dt>
+                          <dt>{translate("ui.books.bookprofile.format")}</dt>
                           <dd>{displayFormat}</dd>
                         </div>
                       )}
                       {facts?.publisher && (
                         <div className="profile-fact">
-                          <dt>Editorial</dt>
+                          <dt>{translate("ui.books.bookprofile.publisher")}</dt>
                           <dd>{facts.publisher}</dd>
                         </div>
                       )}
                       {facts?.pages != null && (
                         <div className="profile-fact">
-                          <dt>Páginas</dt>
+                          <dt>{translate("ui.books.bookprofile.pages")}</dt>
                           <dd>{facts.pages}</dd>
                         </div>
                       )}
                       {facts?.publishedOn && (
                         <div className="profile-fact">
-                          <dt>Publicación</dt>
+                          <dt>
+                            {translate("ui.books.bookprofile.publication")}
+                          </dt>
                           <dd>{facts.publishedOn}</dd>
                         </div>
                       )}
@@ -274,7 +290,9 @@ export default function BookProfile({
                       <div
                         className="profile-loading-skeleton"
                         role="status"
-                        aria-label="Cargando información del volumen"
+                        aria-label={translate(
+                          "ui.books.bookprofile.loading-volume-information",
+                        )}
                         aria-busy="true"
                       >
                         <span />
@@ -310,10 +328,15 @@ export default function BookProfile({
               <ProfileTabs
                 key={profileTabs.key}
                 tabs={[
-                  { label: "Resumen", content: overview },
+                  {
+                    label: translate("ui.books.bookprofile.overview"),
+                    content: overview,
+                  },
                   ...profileTabs.panels,
                   {
-                    label: "Catálogo y fuentes",
+                    label: translate(
+                      "ui.books.bookprofile.catalog-and-sources",
+                    ),
                     content: (
                       <>
                         {metadataActions}
@@ -328,7 +351,10 @@ export default function BookProfile({
             );
           })()}
         </div>
-        <aside className="profile-management" aria-label="Gestión del libro">
+        <aside
+          className="profile-management"
+          aria-label={translate("ui.books.bookprofile.book-management")}
+        >
           {management}
         </aside>
       </div>

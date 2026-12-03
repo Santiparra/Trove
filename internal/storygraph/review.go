@@ -30,12 +30,19 @@ type Row struct {
 }
 
 type Review struct {
-	Queue        string `json:"queue,omitempty"`
-	ID           string `json:"id"`
-	FileName     string `json:"fileName"`
-	BooksPolicy  string `json:"booksPolicy"`
-	NovelsPolicy string `json:"novelsPolicy"`
-	Rows         []Row  `json:"rows"`
+	Applied      bool        `json:"applied,omitempty"`
+	Processing   *Processing `json:"processing,omitempty"`
+	Queue        string      `json:"queue,omitempty"`
+	ID           string      `json:"id"`
+	FileName     string      `json:"fileName"`
+	BooksPolicy  string      `json:"booksPolicy"`
+	NovelsPolicy string      `json:"novelsPolicy"`
+	Rows         []Row       `json:"rows"`
+}
+
+type Processing struct {
+	Number int    `json:"number"`
+	Medium string `json:"medium"`
 }
 
 type Target struct {

@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   Book,
@@ -65,9 +71,9 @@ it("limita el estante a cinco portadas y permite explorar meses y destacados por
   expect(screen.getByText("inglés")).toBeTruthy();
   expect(screen.getByText("Sin idioma registrado")).toBeTruthy();
   expect(screen.getByText("2 con puntaje · 1 sin puntuar")).toBeTruthy();
-  expect(screen.getByText(/Mayor actividad: Febrero/)).toBeTruthy();
+  expect(screen.getByText(/Mayor actividad: febrero/i)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Páginas" }));
-  expect(screen.getByText(/Mayor actividad: Marzo/)).toBeTruthy();
+  expect(screen.getByText(/Mayor actividad: marzo/i)).toBeTruthy();
   const highlights = within(
     screen.getByRole("region", { name: "Destacados del año" }),
   );

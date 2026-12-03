@@ -148,6 +148,7 @@ func (s *Service) RefreshPublication(ctx context.Context, id string, expected no
 		return Novel{}, errors.New("el vínculo cambió durante la consulta; no se reemplazó metadata")
 	}
 	fresh.Language, fresh.Format = n.Catalog.Language, n.Catalog.Format
+	fresh = novelcatalog.KeepMissingSeries(*n.Catalog, fresh)
 	for _, v := range n.Volumes {
 		if v.Number == pub.Number && v.Catalog != nil && v.Catalog.ReleaseID == pub.ReleaseID && v.Catalog.ISBN != "" && pub.ISBN != "" && v.Catalog.ISBN != pub.ISBN {
 			return Novel{}, errors.New("el ISBN de la publicación cambió; revisá el vínculo antes de reemplazar metadata")
@@ -156,6 +157,49 @@ func (s *Service) RefreshPublication(ctx context.Context, id string, expected no
 	if err = applyPublication(&n, fresh, pub, false); err != nil {
 		return Novel{}, err
 	}
+	return s.persist(ctx, n)
+}
+
+// RefreshLinkedCatalog applies a series and its existing volume links together.
+func (s *Service) RefreshLinkedCatalog(ctx context.Context, before Novel, fresh novelcatalog.Series, publications []novelcatalog.Publication) (Novel, error) {
+	n, err := s.Get(ctx, before.ID)
+	if err != nil {
+		return Novel{}, err
+	}
+	if n.Catalog == nil || before.Catalog == nil || !novelcatalog.SameOrder(*n.Catalog, *before.Catalog) ||
+		n.Catalog.Language != before.Catalog.Language || n.Catalog.Format != before.Catalog.Format || !novelcatalog.SameOrder(*n.Catalog, fresh) {
+		return Novel{}, errors.New("cambió el vínculo o el orden de la serie; se conserva la metadata anterior")
+	}
+	links := func(n Novel) map[int]Volume {
+		out := map[int]Volume{}
+		for _, v := range n.Volumes {
+			if v.Catalog != nil {
+				out[v.Number] = v
+			}
+		}
+		return out
+	}
+	old, current := links(before), links(n)
+	if len(old) != len(current) || len(current) != len(publications) {
+		return Novel{}, errors.New("cambiaron los volúmenes vinculados")
+	}
+	fresh.Language, fresh.Format = n.Catalog.Language, n.Catalog.Format
+	fresh = novelcatalog.KeepMissingSeries(*n.Catalog, fresh)
+	for _, pub := range publications {
+		v, ok := current[pub.Number]
+		prior := old[pub.Number]
+		if !ok || prior.Catalog == nil || v.ID != prior.ID || v.Catalog.BookID != prior.Catalog.BookID ||
+			v.Catalog.ReleaseID != prior.Catalog.ReleaseID || v.Catalog.BookID != pub.BookID || v.Catalog.ReleaseID != pub.ReleaseID ||
+			(v.Catalog.ISBN != "" && pub.ISBN != "" && v.Catalog.ISBN != pub.ISBN) {
+			return Novel{}, errors.New("cambió la identidad de un volumen; se conserva la metadata anterior")
+		}
+		if err := applyPublication(&n, fresh, pub, false); err != nil {
+			return Novel{}, err
+		}
+		volumeAt(&n, pub.Number).Cycle = v.Cycle
+		delete(current, pub.Number)
+	}
+	n.Catalog = &fresh
 	return s.persist(ctx, n)
 }
 func (s *Service) UnlinkCatalog(ctx context.Context, id string) (Novel, error) {

@@ -1,3 +1,5 @@
+import { useBackendText } from "../i18n/useBackendText";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
 import * as Catalog from "../../bindings/github.com/Santiparra/Trove/internal/desktop/catalog";
 import type {
@@ -31,6 +33,10 @@ export default function CatalogPage({
   onSearch: (query: string) => void;
   onBusy: (value: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate } = useInterfaceLocale();
+
   const [preview, setPreview] = useState(initial);
   const [series, setSeries] = useState(
     initial.snapshot.work.series?.length === 1
@@ -100,12 +106,14 @@ export default function CatalogPage({
             <>
               <p className="local-match">
                 {match?.kind === "existing"
-                  ? "En tu biblioteca"
-                  : "Coincidencia local"}
+                  ? translate("ui.catalog.catalogpage.in-your-library")
+                  : translate("ui.catalog.catalogpage.local-match")}
                 : <strong>{local.title}</strong>
               </p>
               {match?.message && (
-                <p className="management-hint">{match.message}</p>
+                <p className="management-hint">
+                  {displayBackend(match.message)}
+                </p>
               )}
               <button
                 className="primary"
@@ -114,19 +122,19 @@ export default function CatalogPage({
                   void action(async () =>
                     onDone(
                       await Catalog.Link(local.id, preview.token),
-                      "Edición vinculada.",
+                      translate("ui.catalog.catalogpage.edition-linked"),
                     ),
                   )
                 }
               >
-                Vincular con registro local
+                {translate("ui.catalog.catalogpage.link-to-local-entry")}
               </button>
               <button
                 className="quiet"
                 disabled={busy}
                 onClick={() => onDone(local, "")}
               >
-                Abrir registro existente
+                {translate("ui.catalog.catalogpage.open-existing-entry")}
               </button>
             </>
           ) : (
@@ -137,11 +145,11 @@ export default function CatalogPage({
                   disabled={busy}
                   onClick={() => add(status)}
                 >
-                  Agregar ·{" "}
+                  {translate("ui.catalog.catalogpage.add")}{" "}
                   {info.statuses.find((item) => item.value === status)?.label}
                 </button>
                 <select
-                  aria-label="Estado al agregar"
+                  aria-label={translate("ui.catalog.catalogpage.status-on-add")}
                   disabled={busy}
                   value={status}
                   onChange={(event) => add(event.target.value)}
@@ -155,14 +163,18 @@ export default function CatalogPage({
               </div>
               {!!snapshot.work.series?.length && (
                 <label className="catalog-series">
-                  Serie
+                  {translate("ui.catalog.catalogpage.series")}
                   <select
-                    aria-label="Serie al agregar"
+                    aria-label={translate(
+                      "ui.catalog.catalogpage.series-on-add",
+                    )}
                     value={series}
                     disabled={busy}
                     onChange={(event) => setSeries(event.target.value)}
                   >
-                    <option value="">Sin serie</option>
+                    <option value="">
+                      {translate("ui.catalog.catalogpage.no-series")}
+                    </option>
                     {snapshot.work.series.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -179,12 +191,16 @@ export default function CatalogPage({
             disabled={busy || localOnly}
             onClick={() => setPicking((value) => !value)}
           >
-            Elegir otra edición
+            {translate("ui.catalog.catalogpage.choose-another-edition")}
           </button>
-          {busy && <p role="status">Guardando o consultando…</p>}
+          {busy && (
+            <p role="status">
+              {translate("ui.catalog.catalogpage.saving-or-looking-up")}
+            </p>
+          )}
           {error && (
             <p className="error-banner" role="alert">
-              {error}
+              {displayBackend(error)}
             </p>
           )}
         </>
@@ -206,7 +222,7 @@ export default function CatalogPage({
       {!!snapshot.warnings?.length && (
         <ul className="catalog-warnings">
           {snapshot.warnings.map((warning, index) => (
-            <li key={index}>{warning}</li>
+            <li key={index}>{displayBackend(warning)}</li>
           ))}
         </ul>
       )}

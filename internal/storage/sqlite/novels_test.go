@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -11,6 +12,30 @@ import (
 	"github.com/Santiparra/Trove/internal/novelcatalog"
 	"github.com/Santiparra/Trove/internal/novels"
 )
+
+func TestGetNovelOnlyReadsRequestedRecord(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(filepath.Join(t.TempDir(), "live.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	completed := 2
+	n, err := novels.NewService(s).Save(ctx, novels.Input{Title: "Selected", Status: "up-next", Completed: &completed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.ExecContext(ctx, "INSERT INTO novels(id,data_json) VALUES(?,?)", "unrelated", `{"id":"inconsistent"}`); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetNovel(ctx, n.ID)
+	if err != nil || !reflect.DeepEqual(got, n) {
+		t.Fatalf("requested novel or volumes not loaded: %v", err)
+	}
+	if _, err := s.GetNovel(ctx, "missing"); !errors.Is(err, novels.ErrNotFound) {
+		t.Fatalf("missing novel: %v", err)
+	}
+}
 
 func TestNovelAndVolumesRoundTripAcrossNativeAndJSONBackups(t *testing.T) {
 	ctx := context.Background()

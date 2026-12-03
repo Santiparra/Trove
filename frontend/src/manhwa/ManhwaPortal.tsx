@@ -1,3 +1,8 @@
+import {
+  choiceLabel,
+  useInterfaceLocale,
+  type Language,
+} from "../i18n/LanguageProvider";
 import { useManhwaSort } from "./ManhwaSort";
 import type { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
 import CatalogImage from "../catalog/CatalogImage";
@@ -8,8 +13,11 @@ import { ratingLabel } from "../books/RatingEditor";
 import Icon from "../components/Icon";
 import { novelColors } from "../novels/presentation";
 
-export function manhwaStatuses(legacy = false): [string, string][] {
-  return [
+export function manhwaStatuses(
+  legacy = false,
+  language: Language = "es",
+): [string, string][] {
+  const statuses: [string, string][] = [
     ["reading", "Leyendo"],
     ["caught-up", "Al día"],
     ["paused", "Pausado"],
@@ -20,16 +28,31 @@ export function manhwaStatuses(legacy = false): [string, string][] {
       ? [["up-next", "A continuación (anterior)"] as [string, string]]
       : []),
   ];
+  return statuses.map(([value, label]) => [
+    value,
+    choiceLabel(
+      language,
+      "status",
+      value === "read" ? "completed" : value,
+      label,
+    ),
+  ]);
 }
 
 const key = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 const categories = ["genres", "tags"] as const;
-const publication = {
-  ongoing: "En publicación",
-  completed: "Terminada",
-  hiatus: "En pausa",
-  cancelled: "Cancelada",
-};
+export const publication = {
+  ongoing: "manhwa.publication.ongoing",
+  completed: "manhwa.publication.completed",
+  hiatus: "manhwa.publication.hiatus",
+  cancelled: "manhwa.publication.cancelled",
+} as const;
+
+export function publicationKey(status: string) {
+  return Object.hasOwn(publication, status)
+    ? publication[status as keyof typeof publication]
+    : undefined;
+}
 
 export function hasNewChapter(entry: Entry) {
   return (
@@ -69,10 +92,12 @@ export function Cover({ entry }: { entry: Entry }) {
 }
 
 export function ReleaseBadge({ entry }: { entry: Entry }) {
+  const { t: translate } = useInterfaceLocale();
+
   return hasNewChapter(entry) ? (
     <span
       className="manhwa-release-alert"
-      aria-label="Capítulo nuevo"
+      aria-label={translate("ui.manhwa.manhwaportal.new-chapter")}
       title={`Cap. ${entry.releaseCheck?.chapter} registrado`}
     >
       !
@@ -91,10 +116,13 @@ export function ManhwaPortal({
   browse: (status: string) => void;
   explore: () => void;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   const updates = entries.filter(hasNewChapter);
   const favorites = entries.filter((entry) => entry.favorite);
   const counts = manhwaStatuses(
     entries.some((item) => item.status === "up-next"),
+    language,
   ).map(([status, label]) => ({
     status,
     label,
@@ -103,13 +131,19 @@ export function ManhwaPortal({
   const color = (status: string) =>
     status === "caught-up" ? "#54b9af" : novelColors[status];
   return (
-    <section className="manhwa-portal" aria-label="Portal de manhwa">
+    <section
+      className="manhwa-portal"
+      aria-label={translate("ui.manhwa.manhwaportal.manhwa-overview")}
+    >
       <section className="portal-card novel-library-summary">
         <div className="card-heading">
-          <h2>Tu biblioteca</h2>
+          <h2>{translate("ui.manhwa.manhwaportal.your-library")}</h2>
           <strong className="novel-library-total">
             {entries.length}
-            <small className="sr-only"> obras</small>
+            <small className="sr-only">
+              {" "}
+              {translate("ui.manhwa.manhwaportal.works")}
+            </small>
           </strong>
         </div>
         <div className="novel-state-counts">
@@ -126,7 +160,7 @@ export function ManhwaPortal({
         </div>
         <div
           className="novel-distribution"
-          aria-label="Distribución de estados"
+          aria-label={translate("ui.manhwa.manhwaportal.status-breakdown")}
         >
           {counts
             .filter(({ count }) => count > 0)
@@ -136,26 +170,32 @@ export function ManhwaPortal({
                 type="button"
                 style={{ background: color(status), flex: count }}
                 title={`${label}: ${count}`}
-                aria-label={`${label}: ${count} obras`}
+                aria-label={translate(
+                  "ui.manhwa.manhwaportal.works-2",
+                  label,
+                  count,
+                )}
                 onClick={() => browse(status)}
               />
             ))}
         </div>
         <button className="novel-library-all" onClick={() => browse("")}>
           <Icon name="books" size={17} />
-          <span>Ver todo el manhwa</span>
+          <span>{translate("ui.manhwa.manhwaportal.view-all-manhwa")}</span>
           <Icon name="chevron" size={15} />
         </button>
         <button className="novel-library-all" onClick={explore}>
-          <span>¿Qué leo ahora?</span>
+          <span>
+            {translate("ui.manhwa.manhwaportal.what-should-i-read-next")}
+          </span>
           <Icon name="chevron" size={15} />
         </button>
       </section>
       <div className="manhwa-portal-shelves">
         {(
           [
-            ["reading", "Leyendo"],
-            ["caught-up", "Al día"],
+            ["reading", translate("ui.manhwa.manhwaportal.reading")],
+            ["caught-up", translate("ui.manhwa.manhwaportal.caught-up")],
           ] as const
         ).map(([status, title]) => {
           const shelf = entries
@@ -170,7 +210,8 @@ export function ManhwaPortal({
               <div className="card-heading">
                 <h2>{title}</h2>
                 <button className="quiet" onClick={() => browse(status)}>
-                  Ver {title.toLowerCase()} ({shelf.length})
+                  {translate("ui.manhwa.manhwaportal.view")}{" "}
+                  {title.toLowerCase()} ({shelf.length})
                 </button>
               </div>
               {shelf.length ? (
@@ -182,7 +223,10 @@ export function ManhwaPortal({
                         <span>
                           <strong>{entry.title}</strong>
                           <ReleaseBadge entry={entry} />
-                          <small>Cap. {entry.chapter}</small>
+                          <small>
+                            {translate("ui.manhwa.manhwaportal.ch")}{" "}
+                            {entry.chapter}
+                          </small>
                         </span>
                       </button>
                     </li>
@@ -190,7 +234,9 @@ export function ManhwaPortal({
                 </ul>
               ) : (
                 <p className="card-footnote">
-                  Todavía no hay obras en este estado.
+                  {translate(
+                    "ui.manhwa.manhwaportal.no-works-with-this-status-yet",
+                  )}
                 </p>
               )}
             </section>
@@ -198,13 +244,13 @@ export function ManhwaPortal({
         })}
         <section
           className="portal-card manhwa-updates"
-          aria-label="Novedades de tus lecturas"
+          aria-label={translate("ui.manhwa.manhwaportal.reading-updates")}
         >
           <div className="card-heading">
-            <h2>Novedades de tus lecturas</h2>
+            <h2>{translate("ui.manhwa.manhwaportal.reading-updates")}</h2>
             {updates.length > 3 && (
               <button className="quiet" onClick={() => browse("caught-up")}>
-                Ver al día
+                {translate("ui.manhwa.manhwaportal.view-caught-up-titles")}
               </button>
             )}
           </div>
@@ -216,8 +262,11 @@ export function ManhwaPortal({
                     <strong>{entry.title}</strong>
                     <span>
                       <small>
-                        Leíste hasta el {entry.chapter} · Cap.{" "}
-                        {entry.releaseCheck?.chapter} registrado
+                        {translate(
+                          "ui.manhwa.manhwaportal.you-ve-read-through",
+                        )}{" "}
+                        {entry.chapter} · Cap. {entry.releaseCheck?.chapter}{" "}
+                        {translate("ui.manhwa.manhwaportal.recorded")}
                       </small>
                       {entry.translationSource && (
                         <small>{entry.translationSource}</small>
@@ -229,7 +278,7 @@ export function ManhwaPortal({
             </ul>
           ) : (
             <p className="card-footnote">
-              No hay capítulos nuevos confirmados.
+              {translate("ui.manhwa.manhwaportal.no-confirmed-new-chapters")}
             </p>
           )}
           {entries.some(
@@ -239,17 +288,19 @@ export function ManhwaPortal({
                 entry.translationLanguage.toLowerCase() !== "en"),
           ) && (
             <p className="card-footnote">
-              Hay obras Al día sin seguimiento automático.
+              {translate(
+                "ui.manhwa.manhwaportal.some-caught-up-titles-are-not-followed",
+              )}
             </p>
           )}
         </section>
       </div>
       <section
         className="portal-card book-favorites"
-        aria-label="Favoritos de todos los tiempos"
+        aria-label={translate("ui.manhwa.manhwaportal.all-time-favorites")}
       >
         <div className="card-heading">
-          <h2>Favoritos de todos los tiempos</h2>
+          <h2>{translate("ui.manhwa.manhwaportal.all-time-favorites")}</h2>
           <span>{favorites.length}</span>
         </div>
         {favorites.length ? (
@@ -258,7 +309,10 @@ export function ManhwaPortal({
               <button
                 key={entry.id}
                 className="cover-button book-favorite-cover"
-                aria-label={`Abrir favorito ${entry.title}`}
+                aria-label={translate(
+                  "ui.manhwa.manhwaportal.open-favorite",
+                  entry.title,
+                )}
                 title={entry.title}
                 onClick={() => open(entry)}
               >
@@ -268,7 +322,7 @@ export function ManhwaPortal({
           </div>
         ) : (
           <p className="card-footnote">
-            Marcá un manhwa como favorito para verlo acá.
+            {translate("ui.manhwa.manhwaportal.mark-a-manhwa-as-a-favorite-to")}
           </p>
         )}
       </section>
@@ -310,6 +364,8 @@ export function ReadingChoices({
   onTerms: (terms: TermFilters) => void;
   open: (entry: Entry) => void;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   const queue = entries.filter((entry) => entry.status === "to-read");
   const { publication: stateFilter, length: lengthFilter, ownership } = facets;
   const originalOf = (e: Entry) =>
@@ -342,26 +398,45 @@ export function ReadingChoices({
       ),
   );
   const table = useManhwaSort(matches, [
-    ["Título", (e) => e.title],
-    ["Año", (e) => e.catalog?.year],
-    ["Publicación", (e) => publication[stateOf(e) as keyof typeof publication]],
-    ["Puntaje comunitario", (e) => e.catalog?.rating],
+    [translate("ui.manhwa.manhwaportal.title"), (e) => e.title],
+    [translate("ui.manhwa.manhwaportal.year"), (e) => e.catalog?.year],
+    [
+      translate("ui.manhwa.manhwaportal.publication"),
+      (e) => {
+        const key = publicationKey(stateOf(e));
+        return key ? translate(key) : undefined;
+      },
+    ],
+    [
+      translate("ui.manhwa.manhwaportal.community-rating"),
+      (e) => e.catalog?.rating,
+    ],
     ["Original", originalOf],
-    ["Traducido", translationOf],
-    ["Géneros", (e) => entryTerms(e, "genres").join(", ")],
-    ["Edición", (e) => Number(!!e.adultEdition)],
+    [translate("ui.manhwa.manhwaportal.translated"), translationOf],
+    [
+      translate("ui.manhwa.manhwaportal.genres"),
+      (e) => entryTerms(e, "genres").join(", "),
+    ],
+    [
+      translate("ui.manhwa.manhwaportal.edition"),
+      (e) => Number(!!e.adultEdition),
+    ],
   ]);
   return (
-    <section className="manhwa-choices" aria-label="¿Qué leo ahora?">
+    <section
+      className="manhwa-choices"
+      aria-label={translate("ui.manhwa.manhwaportal.what-should-i-read-next")}
+    >
       <p className="card-footnote">
-        Por leer · {matches.length} de {queue.length}
+        {translate("status.to-read")} ·{" "}
+        {translate("common.pageCount", matches.length, queue.length)}
       </p>
       <ClassificationFilters
         value={terms}
         available={available}
         onChange={onTerms}
         busy={false}
-        scopeLabel="Solo obras de Por leer"
+        scopeLabel={translate("ui.manhwa.manhwaportal.to-read-titles-only")}
         hasExtraFilters={Object.values(facets).some((value) => value !== "all")}
         onClear={() => {
           onTerms({ genres: [], tags: [] });
@@ -370,49 +445,71 @@ export function ReadingChoices({
         extraOptions={
           <>
             <label>
-              Estado de publicación{" "}
+              {translate("ui.manhwa.manhwaportal.publication-status")}{" "}
               <select
                 value={stateFilter}
                 onChange={(e) =>
                   onFacets({ ...facets, publication: e.target.value })
                 }
               >
-                <option value="all">Todos</option>
+                <option value="all">
+                  {translate("ui.manhwa.manhwaportal.all")}
+                </option>
                 {Object.entries(publication).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
-                <option value="">Sin dato</option>
+                <option value="">
+                  {translate("ui.manhwa.manhwaportal.unknown")}
+                </option>
               </select>
             </label>
             <label>
-              Longitud del original{" "}
+              {translate("ui.manhwa.manhwaportal.original-length")}{" "}
               <select
                 value={lengthFilter}
                 onChange={(e) =>
                   onFacets({ ...facets, length: e.target.value })
                 }
               >
-                <option value="all">Todas</option>
-                <option value="short">Corto · menos de 100</option>
-                <option value="medium">Medio · 100–149</option>
-                <option value="long">Medio largo · 150–200</option>
-                <option value="extended">Largo · más de 200</option>
-                <option value="unknown">Sin dato</option>
+                <option value="all">
+                  {translate("ui.manhwa.manhwaportal.all-2")}
+                </option>
+                <option value="short">
+                  {translate("ui.manhwa.manhwaportal.short-under-100")}
+                </option>
+                <option value="medium">
+                  {translate("ui.manhwa.manhwaportal.medium-100-149")}
+                </option>
+                <option value="long">
+                  {translate("ui.manhwa.manhwaportal.medium-long-150-200")}
+                </option>
+                <option value="extended">
+                  {translate("ui.manhwa.manhwaportal.long-over-200")}
+                </option>
+                <option value="unknown">
+                  {translate("ui.manhwa.manhwaportal.unknown")}
+                </option>
               </select>
             </label>
             <label>
-              Propiedad{" "}
+              {translate("ui.manhwa.manhwaportal.ownership")}{" "}
               <select
                 value={ownership}
                 onChange={(e) =>
                   onFacets({ ...facets, ownership: e.target.value })
                 }
               >
-                <option value="all">Todas</option>
-                <option value="owned">En propiedad</option>
-                <option value="not-owned">Sin propiedad</option>
+                <option value="all">
+                  {translate("ui.manhwa.manhwaportal.all-2")}
+                </option>
+                <option value="owned">
+                  {translate("ui.manhwa.manhwaportal.owned")}
+                </option>
+                <option value="not-owned">
+                  {translate("ui.manhwa.manhwaportal.not-owned")}
+                </option>
               </select>
             </label>
           </>
@@ -422,7 +519,7 @@ export function ReadingChoices({
         <div className="novel-list-table-wrap">
           <table
             className="novel-list-table manhwa-table manhwa-choices-table"
-            aria-label="Listado para elegir lectura"
+            aria-label={translate("ui.manhwa.manhwaportal.reading-shortlist")}
           >
             {table.headers}
             <tbody>
@@ -459,8 +556,10 @@ export function ReadingChoices({
                     <td>{entry.catalog?.year || "—"}</td>
                     <td>
                       <span data-tone={state}>
-                        {publication[state as keyof typeof publication] ??
-                          "Publicación sin dato"}
+                        {translate(
+                          publicationKey(state) ??
+                            "ui.manhwa.manhwaportal.unknown-publication-status",
+                        )}
                       </span>
                     </td>
                     <td>
@@ -476,27 +575,31 @@ export function ReadingChoices({
                         }
                       >
                         {rating == null
-                          ? "Sin nota comunitaria"
-                          : `★ ${ratingLabel(rating)} · ${entry.catalog?.votes ?? 0} votos`}
+                          ? translate(
+                              "ui.manhwa.manhwaportal.no-community-rating",
+                            )
+                          : `★ ${ratingLabel(rating, language)} · ${entry.catalog?.votes ?? 0} votos`}
                       </span>
                     </td>
                     <td>
                       <span data-tone={length}>
-                        {original == null ? "Sin dato" : `${original} caps.`}
+                        {original == null
+                          ? translate("ui.manhwa.manhwaportal.unknown")
+                          : `${original} caps.`}
                       </span>
                     </td>
                     <td>
                       <span data-tone={translation}>
                         {translation === "unknown"
-                          ? "Sin dato"
+                          ? translate("ui.manhwa.manhwaportal.unknown")
                           : translation === "high"
-                            ? "Al día"
-                            : "En progreso"}
+                            ? translate("ui.manhwa.manhwaportal.caught-up")
+                            : translate("ui.manhwa.manhwaportal.in-progress")}
                       </span>
                       {entry.translationLanguage && (
                         <small>
                           {entry.translationLanguage.toLowerCase() === "en"
-                            ? "Inglés"
+                            ? translate("ui.manhwa.manhwaportal.english")
                             : entry.translationLanguage}
                         </small>
                       )}
@@ -541,11 +644,17 @@ export function ReadingChoices({
                             {names.length ? (
                               chips(names.slice(0, 3))
                             ) : (
-                              <span className="card-footnote">Sin dato</span>
+                              <span className="card-footnote">
+                                {translate("ui.manhwa.manhwaportal.unknown")}
+                              </span>
                             )}
                             {names.length > 3 && (
                               <details>
-                                <summary>Ver {names.length - 3} más</summary>
+                                <summary>
+                                  {translate("ui.manhwa.manhwaportal.view")}{" "}
+                                  {names.length - 3}{" "}
+                                  {translate("ui.manhwa.manhwaportal.more")}
+                                </summary>
                                 {chips(names.slice(3))}
                               </details>
                             )}
@@ -569,8 +678,10 @@ export function ReadingChoices({
       ) : (
         <p className="empty-state">
           {queue.length
-            ? "No hay obras de Por leer que coincidan con estos filtros."
-            : "Marcá alguna obra como Por leer para explorarla acá."}
+            ? translate(
+                "ui.manhwa.manhwaportal.no-to-read-titles-match-these-filters",
+              )
+            : translate("ui.manhwa.manhwaportal.mark-a-title-as-to-read-to")}
         </p>
       )}
     </section>

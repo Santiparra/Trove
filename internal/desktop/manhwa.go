@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -93,13 +94,19 @@ func (m *Manhwa) RefreshCatalog(id string) (manhwa.Entry, error) {
 }
 
 func (m *Manhwa) loadCatalog(id, providerID string, refresh bool) (manhwa.Entry, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	return m.loadCatalogContext(context.Background(), id, providerID, refresh, nil)
+}
+
+func (m *Manhwa) loadCatalogContext(parent context.Context, id, providerID string, refresh bool, expectedEpoch *uint64) (manhwa.Entry, error) {
+	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
 	defer cancel()
 	m.library.gate.RLock()
 	epoch := m.library.dataEpoch
 	var expected manhwa.Entry
 	var err error
-	if id != "" || refresh {
+	if expectedEpoch != nil && (epoch != *expectedEpoch || m.library.closing) {
+		err = errRefreshInterrupted
+	} else if id != "" || refresh {
 		expected, err = m.service.Get(ctx, id)
 	}
 	m.library.gate.RUnlock()
@@ -138,7 +145,10 @@ func (m *Manhwa) loadCatalog(id, providerID string, refresh bool) (manhwa.Entry,
 			_ = secondary.Supplement(ctx, &snapshot, expected.Catalog)
 		}
 	}
-	return m.mutate(func(ctx context.Context) (manhwa.Entry, error) {
+	return m.mutate(func(_ context.Context) (manhwa.Entry, error) {
+		if err := ctx.Err(); err != nil {
+			return manhwa.Entry{}, err
+		}
 		if m.library.dataEpoch != epoch || m.network.LocalOnly() {
 			return manhwa.Entry{}, errors.New("cambió la biblioteca o el modo de red; repetí la consulta")
 		}
@@ -181,6 +191,7 @@ func (m *Manhwa) CheckReleases() error {
 	if err != nil {
 		return err
 	}
+	var failures []error
 	for _, entry := range items {
 		if !releaseDue(entry, time.Now()) {
 			continue
@@ -189,11 +200,21 @@ func (m *Manhwa) CheckReleases() error {
 		stopped := m.library.closing || m.library.dataEpoch != epoch || m.network.LocalOnly()
 		m.library.gate.RUnlock()
 		if stopped {
-			return nil
+			break
+		}
+		if err := ctx.Err(); err != nil {
+			return errors.Join(append(failures, err)...)
 		}
 		chapter, err := m.catalog.Latest(ctx, entry.Catalog.ID, entry.TranslationGroupID)
 		if err != nil {
-			return err
+			if m.network.LocalOnly() {
+				break
+			}
+			if providers.CatalogPaused(err) || ctx.Err() != nil {
+				return errors.Join(append(failures, err)...)
+			}
+			failures = append(failures, fmt.Errorf("%s: %w", entry.Title, err))
+			continue
 		}
 		_, err = m.mutate(func(ctx context.Context) (manhwa.Entry, error) {
 			if m.library.dataEpoch != epoch || m.network.LocalOnly() {
@@ -206,10 +227,10 @@ func (m *Manhwa) CheckReleases() error {
 			return manhwa.Entry{}, err
 		})
 		if err != nil {
-			return err
+			return errors.Join(append(failures, err)...)
 		}
 	}
-	return nil
+	return errors.Join(failures...)
 }
 
 func releaseDue(entry manhwa.Entry, now time.Time) bool {

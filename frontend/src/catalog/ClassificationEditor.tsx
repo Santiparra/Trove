@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import type {
   Input,
@@ -26,6 +27,8 @@ export default function ClassificationEditor({
   compact?: boolean;
   onFilter?: (kind: TermKind, name: string) => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   const [editing, setEditing] = useState(false);
   const [kind, setKind] = useState("genre");
   const [draft, setDraft] = useState("");
@@ -67,8 +70,16 @@ export default function ClassificationEditor({
   }
   function rows(editable: boolean, full = false) {
     return [
-      { key: "genre", label: "Géneros", terms: effective?.genres || [] },
-      { key: "tag", label: "Etiquetas", terms: effective?.tags || [] },
+      {
+        key: "genre",
+        label: translate("ui.catalog.classificationeditor.genres"),
+        terms: effective?.genres || [],
+      },
+      {
+        key: "tag",
+        label: translate("ui.catalog.classificationeditor.tags"),
+        terms: effective?.tags || [],
+      },
     ].map((group) => (
       <div className={`classification-row is-${group.key}`} key={group.key}>
         <span className="classification-label">{group.label}</span>
@@ -110,7 +121,7 @@ export default function ClassificationEditor({
                       type="button"
                       className="quiet"
                       disabled={busy}
-                      aria-label={`Quitar ${group.key === "genre" ? "género" : "etiqueta"} ${term.name} de ${title}`}
+                      aria-label={`Quitar ${group.key === "genre" ? translate("ui.catalog.classificationeditor.genre") : "etiqueta"} ${term.name} de ${title}`}
                       onClick={() => void remove(term, group.key)}
                     >
                       ×
@@ -120,7 +131,9 @@ export default function ClassificationEditor({
               ),
             )
           ) : (
-            <span className="classification-empty">Sin especificar</span>
+            <span className="classification-empty">
+              {translate("ui.catalog.classificationeditor.unspecified")}
+            </span>
           )}
         </div>
       </div>
@@ -150,7 +163,9 @@ export default function ClassificationEditor({
             className="classification-add"
             type="button"
             aria-label={`Editar clasificación: ${title}`}
-            title="Agregar o editar géneros y etiquetas"
+            title={translate(
+              "ui.catalog.classificationeditor.add-or-edit-genres-and-tags",
+            )}
             disabled={busy}
             onClick={(event) => {
               lastTrigger.current = event.currentTarget;
@@ -191,7 +206,9 @@ export default function ClassificationEditor({
             <button
               type="button"
               className="quiet"
-              aria-label="Cerrar clasificación"
+              aria-label={translate(
+                "ui.catalog.classificationeditor.close-classification",
+              )}
               disabled={busy}
               onClick={close}
             >
@@ -216,8 +233,12 @@ export default function ClassificationEditor({
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
               >
-                <option value="genre">Género</option>
-                <option value="tag">Etiqueta</option>
+                <option value="genre">
+                  {translate("ui.catalog.classificationeditor.genre-2")}
+                </option>
+                <option value="tag">
+                  {translate("ui.catalog.classificationeditor.tag")}
+                </option>
               </select>
               <input
                 aria-label={`Nuevo término para ${title}`}
@@ -226,12 +247,14 @@ export default function ClassificationEditor({
                 required
                 value={draft}
                 placeholder={
-                  kind === "genre" ? "Agregar género…" : "Agregar etiqueta…"
+                  kind === "genre"
+                    ? translate("ui.catalog.classificationeditor.add-genre")
+                    : translate("ui.catalog.classificationeditor.add-tag")
                 }
                 onChange={(e) => setDraft(e.target.value)}
               />
               <button className="secondary" disabled={busy || !draft.trim()}>
-                Agregar
+                {translate("ui.catalog.classificationeditor.add")}
               </button>
             </form>
           )}
@@ -248,8 +271,9 @@ export default function ClassificationEditor({
           )}
           {onSave && (
             <small>
-              Los cambios manuales se conservan al refrescar el catálogo. Quitar
-              un término del proveedor lo oculta hasta restaurarlo.
+              {translate(
+                "ui.catalog.classificationeditor.manual-changes-are-preserved-when-refreshing-the",
+              )}
             </small>
           )}
         </dialog>

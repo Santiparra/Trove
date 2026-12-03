@@ -1,3 +1,4 @@
+import { useInterfaceLocale, type MessageKey } from "../i18n/LanguageProvider";
 import type {
   Book,
   Series,
@@ -10,11 +11,11 @@ import BookCover from "./BookCover";
 import { ratingLabel } from "./RatingEditor";
 import { orderBooks, type BookColumn, type BookOrder } from "./listOrder";
 
-const columns: [BookColumn, string][] = [
-  ["title", "Título"],
-  ["series", "Serie"],
-  ["authors", "Autoría"],
-  ["rating", "Puntaje personal"],
+const columns: [BookColumn, MessageKey][] = [
+  ["title", "books.column.title"],
+  ["series", "books.column.series"],
+  ["authors", "books.column.authors"],
+  ["rating", "books.column.rating"],
 ];
 
 export default function BookList({
@@ -46,7 +47,9 @@ export default function BookList({
   onSeries: (series: Series) => void;
   compactEmpty?: boolean;
 }) {
-  const labels = readingLabels(medium);
+  const { t: translate, language } = useInterfaceLocale();
+
+  const labels = readingLabels(medium, language);
   return (
     <section
       className="book-list"
@@ -55,16 +58,23 @@ export default function BookList({
     >
       {!loading && !books.length ? (
         compactEmpty ? (
-          <p className="search-feedback">No hay coincidencias locales.</p>
+          <p className="search-feedback">
+            {translate("ui.books.booklist.no-local-matches")}
+          </p>
         ) : (
           <div className="empty-state">
             <span className="empty-book">
               <Icon name="books" size={32} />
             </span>
-            <h2>No hay {labels.plural} en este listado</h2>
+            <h2>
+              {translate("ui.books.booklist.no")} {labels.plural}{" "}
+              {translate("ui.books.booklist.in-this-list")}
+            </h2>
             <p>
-              Probá otro estado o búsqueda, o añadí un {labels.item}{" "}
-              manualmente.
+              {translate(
+                "ui.books.booklist.try-a-different-status-or-search-or",
+              )}{" "}
+              {labels.item} {translate("ui.books.booklist.manually")}
             </p>
             <button className="secondary" onClick={onCreate}>
               <Icon name="plus" size={16} /> {labels.add}
@@ -75,7 +85,7 @@ export default function BookList({
         <div className="book-list-table-wrap">
           <table
             className="book-list-table"
-            aria-label={`Listado de ${labels.plural}`}
+            aria-label={translate("ui.books.booklist.list-of", labels.plural)}
           >
             <thead>
               <tr>
@@ -104,7 +114,7 @@ export default function BookList({
                         })
                       }
                     >
-                      {label}
+                      {translate(label)}
                       {order?.column === column && (
                         <span aria-hidden="true">
                           {" "}
@@ -114,9 +124,13 @@ export default function BookList({
                     </button>
                   </th>
                 ))}
-                <th scope="col">Estado de lectura</th>
                 <th scope="col">
-                  <span className="sr-only">Acciones</span>
+                  {translate("ui.books.booklist.reading-status")}
+                </th>
+                <th scope="col">
+                  <span className="sr-only">
+                    {translate("ui.books.booklist.actions")}
+                  </span>
                 </th>
               </tr>
             </thead>
@@ -126,7 +140,10 @@ export default function BookList({
                   <td>
                     <button
                       className="quiet book-table-title"
-                      aria-label={`Abrir ${book.title}`}
+                      aria-label={translate(
+                        "ui.books.booklist.open",
+                        book.title,
+                      )}
                       onClick={() => onBook(book)}
                       disabled={busy}
                     >
@@ -156,7 +173,7 @@ export default function BookList({
                   <td>
                     {book.cycle.rating == null
                       ? "—"
-                      : ratingLabel(book.cycle.rating)}
+                      : ratingLabel(book.cycle.rating, language)}
                   </td>
                   <td>
                     <StatusSelect
@@ -169,8 +186,11 @@ export default function BookList({
                   <td>
                     <button
                       className="icon-button danger-icon"
-                      title={`Eliminar ${labels.item}`}
-                      aria-label={`Eliminar ${book.title}`}
+                      title={translate("ui.books.booklist.delete", labels.item)}
+                      aria-label={translate(
+                        "ui.books.booklist.delete",
+                        book.title,
+                      )}
                       onClick={() => onDelete(book)}
                       disabled={busy}
                     >

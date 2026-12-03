@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState, type ReactNode } from "react";
 import type { Set as Classification } from "../../bindings/github.com/Santiparra/Trove/internal/classification/models";
 
@@ -17,7 +18,7 @@ export default function ClassificationFilters({
   classifications = [],
   available,
   busy,
-  scopeLabel = "Por leer · A continuación · Pausado · Leído",
+  scopeLabel: scopeLabelOverride,
   extraOptions,
   hasExtraFilters = false,
   onClear,
@@ -32,12 +33,19 @@ export default function ClassificationFilters({
   hasExtraFilters?: boolean;
   onClear?: () => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+  const scopeLabel =
+    scopeLabelOverride ??
+    translate("ui.catalog.classificationfilters.to-read-up-next-paused-read");
+
   const [open, setOpen] = useState(false);
   return (
     <section
       className={`reading-filters${extraOptions ? " reading-filters-expanded" : ""}`}
       aria-label={
-        extraOptions ? "Filtros de lectura" : "Filtros de clasificación"
+        extraOptions
+          ? translate("ui.catalog.classificationfilters.reading-filters")
+          : translate("ui.catalog.classificationfilters.classification-filters")
       }
     >
       <button
@@ -46,7 +54,9 @@ export default function ClassificationFilters({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {extraOptions ? "Filtros" : "Filtro"}
+        {extraOptions
+          ? translate("ui.catalog.classificationfilters.filters")
+          : translate("ui.catalog.classificationfilters.filter")}
       </button>
       {kinds.flatMap((kind) =>
         value[kind].map((name) => (
@@ -75,7 +85,7 @@ export default function ClassificationFilters({
             disabled={busy}
             onClick={onClear ?? (() => onChange(emptyTerms))}
           >
-            Limpiar filtros
+            {translate("ui.catalog.classificationfilters.clear-filters")}
           </button>
           <small className="management-hint">{scopeLabel}</small>
         </>
@@ -105,7 +115,9 @@ export default function ClassificationFilters({
                       });
                   }}
                 >
-                  <option value="">Elegir…</option>
+                  <option value="">
+                    {translate("ui.catalog.classificationfilters.choose")}
+                  </option>
                   {[...names.values()].sort(collator.compare).map((name) => (
                     <option
                       key={name}

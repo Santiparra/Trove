@@ -1,3 +1,5 @@
+import { useBackendText } from "../i18n/useBackendText";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import {
   Fragment,
   useLayoutEffect,
@@ -37,6 +39,10 @@ export default function DescriptionText({
   lines?: number;
   showSourceActions?: boolean;
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate } = useInterfaceLocale();
+
   const [expanded, setExpanded] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const [copied, setCopied] = useState("");
@@ -81,7 +87,11 @@ export default function DescriptionText({
             event.preventDefault();
             setError("");
             void Browser.OpenURL(link.url).catch(() =>
-              setError("No se pudo abrir el enlace."),
+              setError(
+                translate(
+                  "ui.components.descriptiontext.could-not-open-the-link",
+                ),
+              ),
             );
           }}
         >
@@ -107,11 +117,16 @@ export default function DescriptionText({
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
-          {expanded ? "Leer menos" : "Leer más"}
+          {expanded
+            ? translate("ui.components.descriptiontext.read-less")
+            : translate("ui.components.descriptiontext.read-more")}
         </button>
       )}
       {showSourceActions && !!unique.length && (
-        <div className="description-links" aria-label="Fuentes enlazadas">
+        <div
+          className="description-links"
+          aria-label={translate("ui.components.descriptiontext.linked-sources")}
+        >
           {unique.map((url) => (
             <div className="description-source" key={url}>
               <span title={url}>{new URL(url).hostname}</span>
@@ -121,17 +136,25 @@ export default function DescriptionText({
                   setError("");
                   void Clipboard.SetText(url)
                     .then(() => setCopied(url))
-                    .catch(() => setError("No se pudo copiar el enlace."));
+                    .catch(() =>
+                      setError(
+                        translate(
+                          "ui.components.descriptiontext.could-not-copy-the-link",
+                        ),
+                      ),
+                    );
                 }}
                 aria-label={`Copiar enlace ${url}`}
               >
-                {copied === url ? "Copiado" : "Copiar enlace"}
+                {copied === url
+                  ? translate("ui.components.descriptiontext.copied")
+                  : translate("ui.components.descriptiontext.copy-link")}
               </button>
             </div>
           ))}
         </div>
       )}
-      {error && <small role="alert">{error}</small>}
+      {error && <small role="alert">{displayBackend(error)}</small>}
     </div>
   );
 }

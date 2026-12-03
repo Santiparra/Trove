@@ -104,7 +104,11 @@ func (s *StoryGraph) Apply(id, medium, token string) (storygraph.Applied, error)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	return s.store.StoryGraphApplication(ctx, id, medium, token, p.materials)
+	result, err := s.store.StoryGraphApplication(ctx, id, medium, token, p.materials)
+	if err == nil && result.Impact.Policy == "replace" {
+		s.library.dataEpoch++
+	}
+	return result, err
 }
 
 func (s *StoryGraph) applicationMaterial(ctx context.Context, t storygraph.Target, cache map[string]novelcatalog.Series) storygraph.Material {

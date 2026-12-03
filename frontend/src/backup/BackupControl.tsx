@@ -1,22 +1,12 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState } from "react";
 import * as Backups from "../../bindings/github.com/Santiparra/Trove/internal/desktop/backups";
 import type { Status } from "../../bindings/github.com/Santiparra/Trove/internal/backup/models";
 import Icon from "../components/Icon";
-import BackupPanel, { phaseLabel } from "./BackupPanel";
+import { phaseLabel } from "./BackupPanel";
 
-export default function BackupControl({
-  disabled,
-  canOpen,
-  onRestored,
-  onNotice,
-}: {
-  disabled: boolean;
-  canOpen: () => boolean;
-  onRestored: () => void;
-  onNotice: (message: string) => void;
-}) {
+export function useBackupStatus() {
   const [state, setState] = useState<Status | null>(null);
-  const [open, setOpen] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     let active = true;
@@ -38,37 +28,41 @@ export default function BackupControl({
       clearInterval(timer);
     };
   }, []);
+  return { state, setState, unavailable };
+}
+
+export default function BackupControl({
+  state,
+  unavailable,
+  disabled,
+  onOpen,
+}: {
+  state: Status | null;
+  unavailable: boolean;
+  disabled: boolean;
+  onOpen: () => void;
+}) {
+  const { t: translate, language } = useInterfaceLocale();
+
   return (
-    <>
-      <button
-        className={`backup-indicator backup-${unavailable ? "error" : state?.phase || "unconfigured"}`}
-        disabled={disabled}
-        onClick={() => {
-          if (canOpen()) setOpen(true);
-        }}
-        aria-label="Respaldo y restauración"
-        title={
-          unavailable
-            ? "No se pudo consultar el estado del respaldo"
-            : state?.lastError || phaseLabel(state?.phase || "unconfigured")
-        }
-      >
-        <Icon name="backup" size={15} />
-        <span>
-          {unavailable
-            ? "Respaldo no disponible"
-            : phaseLabel(state?.phase || "unconfigured")}
-        </span>
-      </button>
-      {open && (
-        <BackupPanel
-          state={state}
-          onState={setState}
-          onClose={() => setOpen(false)}
-          onRestored={onRestored}
-          onNotice={onNotice}
-        />
-      )}
-    </>
+    <button
+      className={`backup-indicator backup-${unavailable ? "error" : state?.phase || "unconfigured"}`}
+      disabled={disabled}
+      onClick={onOpen}
+      aria-label={translate("ui.backup.backupcontrol.backup-and-restore")}
+      title={
+        unavailable
+          ? translate("ui.backup.backupcontrol.could-not-check-backup-status")
+          : state?.lastError ||
+            phaseLabel(state?.phase || "unconfigured", language)
+      }
+    >
+      <Icon name="backup" size={15} />
+      <span>
+        {unavailable
+          ? translate("ui.backup.backupcontrol.backup-unavailable")
+          : phaseLabel(state?.phase || "unconfigured", language)}
+      </span>
+    </button>
   );
 }

@@ -66,7 +66,7 @@ func TestShutdownWaitsForAcceptedWritesAndBacksThemUp(t *testing.T) {
 		t.Fatal("el cierre quedó bloqueado")
 	}
 	state := manager.State()
-	doc, err := backup.ReadJSON(filepath.Join(state.Folder, "generation-"+state.Generation, "trove.json"))
+	doc, err := backup.ReadJSON(filepath.Join(state.GenerationFolder, "trove.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

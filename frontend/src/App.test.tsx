@@ -36,6 +36,18 @@ vi.mock(
   () => novelAPI,
 );
 import * as BackupService from "../bindings/github.com/Santiparra/Trove/internal/desktop/backups";
+import {
+  Current as currentLanguage,
+  Set as setLanguage,
+} from "../bindings/github.com/Santiparra/Trove/internal/desktop/language";
+
+vi.mock(
+  "../bindings/github.com/Santiparra/Trove/internal/desktop/language",
+  () => ({
+    Current: vi.fn().mockResolvedValue("es"),
+    Set: vi.fn().mockResolvedValue(undefined),
+  }),
+);
 const catalog = vi.hoisted(() => ({
   State: vi.fn(),
   ProviderHealth: vi.fn(),
@@ -144,6 +156,8 @@ function overview(withBook = false) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(currentLanguage).mockResolvedValue("es");
+  vi.mocked(setLanguage).mockResolvedValue(undefined);
   novelAPI.List.mockResolvedValue([]);
   novelAPI.Dashboard.mockImplementation(async () => {
     const items = await novelAPI.List("", "");
@@ -559,13 +573,19 @@ describe("Catálogo de Libros", () => {
     expect(notes).toHaveProperty("value", "Borrador sin guardar");
     expect(confirm).not.toHaveBeenCalled();
   });
-  it("gestiona claves desde el encabezado sin ocupar la ficha", async () => {
+  it("abre Claves en Ajustes desde el indicador y actualiza su contador", async () => {
     catalog.State.mockResolvedValue({ configured: false });
     catalog.SaveKey.mockResolvedValue({ configured: true });
     render(<App />);
     await enterCatalog();
     expect(screen.queryByLabelText("Clave de catálogo")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Claves ·/ }));
+    expect(
+      await screen.findByRole("heading", { name: "Ajustes", level: 1 }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Claves", current: "page" }),
+    ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Clave de catálogo"), {
       target: { value: "synthetic-key" },
     });
@@ -576,6 +596,92 @@ describe("Catálogo de Libros", () => {
       "",
     );
     expect(catalog.SaveKey).toHaveBeenCalledWith("synthetic-key");
+    expect(screen.getByRole("button", { name: "Claves · 1" })).toBeTruthy();
+  });
+  it("changes Settings immediately and reads the saved language when reopened", async () => {
+    vi.mocked(currentLanguage).mockResolvedValueOnce("en");
+    const view = render(<App />);
+    expect(screen.getByRole("button", { name: "Light Novels" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(
+      screen.getByRole("heading", { name: "Backup and restore" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Language" }));
+    const selector = screen.getByRole("combobox", { name: "Language" });
+    await waitFor(() => expect(selector).toHaveProperty("disabled", false));
+    fireEvent.change(selector, { target: { value: "es" } });
+    expect(await screen.findByRole("heading", { name: "Idioma" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Novelas ligeras" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Idioma" })).toBe(selector);
+    expect(setLanguage).toHaveBeenCalledWith("es");
+    expect(document.documentElement.lang).toBe("es");
+    view.unmount();
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Ajustes" })).toBeTruthy();
+  });
+  it.each([
+    [
+      "en",
+      "Backup and restore",
+      "Choose a backup folder separate from the active data",
+    ],
+    [
+      "es",
+      "Respaldo y restauración",
+      "elegí una carpeta de respaldo separada de los datos activos",
+    ],
+  ])(
+    "shows a backup service error in %s",
+    async (language, heading, expected) => {
+      vi.mocked(currentLanguage).mockResolvedValue(language);
+      vi.mocked(BackupService.ChooseFolder).mockRejectedValue(
+        new Error(
+          "elegí una carpeta de respaldo separada de los datos activos",
+        ),
+      );
+      await act(async () => {
+        render(<App />);
+      });
+      fireEvent.click(await screen.findByRole("button", { name: heading }));
+      const choose = await screen.findByRole("button", {
+        name: language === "en" ? "Choose folder" : "Elegir carpeta",
+      });
+      fireEvent.click(choose);
+      expect(await screen.findByText(expected)).toBeTruthy();
+    },
+  );
+  it("lleva los indicadores a su sección y agrupa StoryGraph en Importadores", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "Respaldo y restauración" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Respaldo y restauración" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Respaldos", current: "page" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Respaldo y restauración" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Proveedores ·/ }));
+    expect(
+      screen.getByRole("button", {
+        name: "Salud de proveedores",
+        current: "page",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: "Respaldo y restauración" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Importadores" }));
+    expect(
+      await screen.findByRole("button", { name: /Abrir CSV/ }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Importar StoryGraph" }),
+    ).toBeNull();
   });
   it("permite seguir con alta manual sin clave y no ofrece catálogo en Novelas ligeras", async () => {
     catalog.State.mockResolvedValue({ configured: false });
@@ -678,7 +784,9 @@ describe("Novelas ligeras locales", () => {
     );
     novelAPI.List.mockResolvedValue([novel]);
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Novelas ligeras" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Novelas ligeras" }),
+    );
     await screen.findByRole("button", {
       name: "Abrir novela Novela sintética",
     });

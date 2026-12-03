@@ -1,14 +1,7 @@
+import { monthNames, useInterfaceLocale } from "../i18n/LanguageProvider";
 import { useState } from "react";
 import type { ReadingYear } from "../../bindings/github.com/Santiparra/Trove/internal/novels/models";
 import { ratingLabel } from "../books/RatingEditor";
-
-const format = new Intl.NumberFormat("es");
-const score = new Intl.NumberFormat("es", { maximumFractionDigits: 2 });
-const months = Array.from({ length: 12 }, (_, i) =>
-  new Intl.DateTimeFormat("es", { month: "long", timeZone: "UTC" }).format(
-    new Date(Date.UTC(2000, i, 1)),
-  ),
-);
 
 export default function NovelAnnual({
   years,
@@ -19,6 +12,11 @@ export default function NovelAnnual({
   busy: boolean;
   onNovel: (id: string, number: number) => void;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+  const format = new Intl.NumberFormat(language);
+  const score = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const months = monthNames(language);
+
   const [selected, setSelected] = useState<number>();
   const [metric, setMetric] = useState<"finished" | "pages">("finished");
   const year = years.find(({ year }) => year === selected) ?? years[0];
@@ -31,16 +29,19 @@ export default function NovelAnnual({
   const ratings = year.ratings ?? [];
   const rated = ratings.reduce((total, bucket) => total + bucket.count, 0);
   const peakRating = Math.max(1, ...ratings.map(({ count }) => count));
-  const unit = metric === "pages" ? "páginas" : "lecturas";
+  const unit =
+    metric === "pages"
+      ? translate("ui.novels.novelannual.pages")
+      : translate("common.readings");
   return (
     <section
       className="portal-card novel-annual"
-      aria-label="Resumen anual de novelas"
+      aria-label={translate("ui.novels.novelannual.annual-novel-summary")}
     >
       <div className="card-heading">
-        <h2>Tu año de lectura</h2>
+        <h2>{translate("ui.novels.novelannual.your-reading-year")}</h2>
         <select
-          aria-label="Año de lectura"
+          aria-label={translate("ui.novels.novelannual.reading-year")}
           value={year.year}
           onChange={(event) => setSelected(Number(event.target.value))}
         >
@@ -53,37 +54,50 @@ export default function NovelAnnual({
       </div>
       <dl className="book-annual-totals">
         <div>
-          <dt>Lecturas de volúmenes terminadas</dt>
+          <dt>
+            {translate("ui.novels.novelannual.completed-volume-readings")}
+          </dt>
           <dd>{format.format(year.finished)}</dd>
-          <small>Incluye relecturas</small>
+          <small>{translate("ui.novels.novelannual.includes-rereads")}</small>
         </div>
         <div>
-          <dt>Páginas leídas</dt>
+          <dt>{translate("ui.novels.novelannual.pages-read")}</dt>
           <dd>{format.format(year.pages)}</dd>
           <small>
             {year.estimated
-              ? `${format.format(year.estimated)} con estimación de 250 páginas`
-              : "Según la publicación"}
+              ? translate(
+                  "ui.novels.novelannual.estimated-at-250-pages",
+                  format.format(year.estimated),
+                )
+              : translate("ui.novels.novelannual.based-on-the-publication")}
           </small>
         </div>
         <div>
-          <dt>Volúmenes empezados y terminados</dt>
+          <dt>
+            {translate("ui.novels.novelannual.volumes-started-and-finished")}
+          </dt>
           <dd>{completion == null ? "—" : `${completion}%`}</dd>
           <small>
             {year.startedVolumes
-              ? `${year.finishedStartedVolumes} de ${year.startedVolumes} en el mismo año`
-              : "Sin inicios registrados"}
+              ? translate(
+                  "ui.novels.novelannual.of-in-the-same-year",
+                  year.finishedStartedVolumes,
+                  year.startedVolumes,
+                )
+              : translate("ui.novels.novelannual.no-starts-recorded")}
           </small>
         </div>
       </dl>
       <div className="book-annual-detail novel-annual-detail">
-        <section aria-label="Actividad mensual">
+        <section
+          aria-label={translate("ui.novels.novelannual.monthly-activity")}
+        >
           <div className="card-heading">
-            <h3>Actividad mensual</h3>
+            <h3>{translate("ui.novels.novelannual.monthly-activity")}</h3>
             <div
               className="book-metric-options"
               role="group"
-              aria-label="Unidad de actividad"
+              aria-label={translate("ui.novels.novelannual.activity-unit")}
             >
               <button
                 type="button"
@@ -91,7 +105,7 @@ export default function NovelAnnual({
                 aria-pressed={metric === "finished"}
                 onClick={() => setMetric("finished")}
               >
-                Volúmenes
+                {translate("ui.novels.novelannual.volumes")}
               </button>
               <button
                 type="button"
@@ -99,7 +113,7 @@ export default function NovelAnnual({
                 aria-pressed={metric === "pages"}
                 onClick={() => setMetric("pages")}
               >
-                Páginas
+                {translate("ui.novels.novelannual.pages-2")}
               </button>
             </div>
           </div>
@@ -125,12 +139,17 @@ export default function NovelAnnual({
           </ol>
           <p className="card-footnote">
             {peak
-              ? `Mayor actividad: ${months.filter((_, i) => values[i] === peak).join(", ")} · ${format.format(peak)} ${unit}`
-              : "Sin finalizaciones con fecha registrada para este año."}
+              ? `${translate("common.peakActivity")}: ${months.filter((_, i) => values[i] === peak).join(", ")} · ${format.format(peak)} ${unit}`
+              : translate(
+                  "ui.novels.novelannual.no-dated-completions-for-this-year",
+                )}
           </p>
         </section>
-        <section className="book-highlights" aria-label="Volúmenes destacados">
-          <h3>Volúmenes destacados</h3>
+        <section
+          className="book-highlights"
+          aria-label={translate("ui.novels.novelannual.volume-highlights")}
+        >
+          <h3>{translate("ui.novels.novelannual.volume-highlights")}</h3>
           {year.highlights.length ? (
             <ol>
               {year.highlights.map((v) => (
@@ -145,33 +164,38 @@ export default function NovelAnnual({
                     <span>
                       {v.title} · Vol. {v.label}
                     </span>
-                    <strong>{ratingLabel(v.rating)}</strong>
+                    <strong>{ratingLabel(v.rating, language)}</strong>
                   </button>
                 </li>
               ))}
             </ol>
           ) : (
             <p className="card-footnote">
-              Los volúmenes terminados que puntúes aparecerán acá.
+              {translate(
+                "ui.novels.novelannual.completed-volumes-you-rate-will-appear-here",
+              )}
             </p>
           )}
         </section>
         <section
           className="novel-rating-breakdown"
-          aria-label="Distribución de calificaciones"
+          aria-label={translate("ui.novels.novelannual.rating-distribution")}
         >
           <div className="card-heading">
-            <h3>Calificaciones de volúmenes</h3>
+            <h3>{translate("ui.novels.novelannual.volume-ratings")}</h3>
             {year.averageRating != null && (
               <strong className="book-average-rating">
-                ★ {ratingLabel(year.averageRating)} <small>promedio</small>
+                ★ {ratingLabel(year.averageRating, language)}{" "}
+                <small>{translate("ui.novels.novelannual.average")}</small>
               </strong>
             )}
           </div>
           {ratings.length ? (
             <ol
               className="book-rating-buckets"
-              aria-label="Lecturas por puntaje personal"
+              aria-label={translate(
+                "ui.novels.novelannual.readings-by-personal-rating",
+              )}
             >
               {ratings.map(({ rating, count }) => (
                 <li
@@ -190,12 +214,16 @@ export default function NovelAnnual({
             </ol>
           ) : (
             <p className="card-footnote">
-              Todavía no hay calificaciones personales para este año.
+              {translate(
+                "ui.novels.novelannual.no-personal-ratings-for-this-year-yet",
+              )}
             </p>
           )}
           {year.finished > 0 && (
             <p className="card-footnote">
-              {rated} con puntaje · {year.finished - rated} sin puntuar
+              {rated} {translate("ui.novels.novelannual.rated")}{" "}
+              {year.finished - rated}{" "}
+              {translate("ui.novels.novelannual.unrated")}
             </p>
           )}
         </section>

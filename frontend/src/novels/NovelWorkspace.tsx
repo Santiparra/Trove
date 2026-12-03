@@ -1,3 +1,5 @@
+import { useBackendText } from "../i18n/useBackendText";
+import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
 import type {
@@ -112,6 +114,10 @@ export default function NovelWorkspace({
   onNotice: (message: string) => void;
   localOnly?: boolean;
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate, language } = useInterfaceLocale();
+
   const [items, setItems] = useState<Novel[]>([]);
   const [selected, setSelected] = useState<Novel | null>(null);
   const [query, setQuery] = useState("");
@@ -419,7 +425,9 @@ export default function NovelWorkspace({
     void action(async () =>
       commit(
         await Novels.SetCompleted(selected.id, value, false),
-        "Progreso actualizado sin modificar fechas.",
+        translate(
+          "ui.novels.novelworkspace.progress-updated-without-changing-dates",
+        ),
         true,
       ),
     );
@@ -568,7 +576,7 @@ export default function NovelWorkspace({
         info={info}
         localOnly={localOnly}
         loadingSeries={browseLoading}
-        browseError={browseError}
+        browseError={displayBackend(browseError)}
         onBusy={onBusy}
         onSearch={search}
         onBack={() => {
@@ -596,14 +604,16 @@ export default function NovelWorkspace({
         novel={selected}
         info={info}
         busy={busy}
-        error={error}
+        error={displayBackend(error)}
         onDirty={onDirty}
         onCancel={() => leave(() => setEditing(false))}
         onSave={(input) =>
           void action(async () =>
             commit(
               await Novels.Save(input),
-              "Novela guardada en la biblioteca local.",
+              translate(
+                "ui.novels.novelworkspace.novel-saved-to-the-local-library",
+              ),
             ),
           )
         }
@@ -618,14 +628,14 @@ export default function NovelWorkspace({
         total={selected.total}
         info={info}
         busy={busy}
-        error={error}
+        error={displayBackend(error)}
         onDirty={onDirty}
         onCancel={() => leave(() => setVolumeEdit(null))}
         onSave={(input) =>
           void action(async () =>
             commit(
               await Novels.SaveVolume(selected.id, input),
-              "Datos del volumen guardados.",
+              translate("ui.novels.novelworkspace.volume-details-saved"),
             ),
           )
         }
@@ -687,7 +697,7 @@ export default function NovelWorkspace({
             <ClassificationEditor
               compact
               key={`${selected.id}-classification-${historyRevision}`}
-              title="Clasificación de novela"
+              title={translate("ui.novels.novelworkspace.novel-classification")}
               onFilter={filterNovelTerm}
               manual={selected.classification}
               effective={selected.effectiveClassification}
@@ -697,7 +707,9 @@ export default function NovelWorkspace({
                 action(async () =>
                   commit(
                     await Novels.SetClassification(selected.id, "", input),
-                    "Clasificación de novela guardada.",
+                    translate(
+                      "ui.novels.novelworkspace.novel-classification-saved",
+                    ),
                   ),
                 )
               }
@@ -706,7 +718,10 @@ export default function NovelWorkspace({
               <ClassificationEditor
                 compact
                 key={`${current.id}-classification-${historyRevision}`}
-                title={`Clasificación del volumen ${shownLabel}`}
+                title={translate(
+                  "ui.novels.novelworkspace.classification-for-volume",
+                  shownLabel,
+                )}
                 manual={current.classification}
                 effective={current.effectiveClassification}
                 busy={busy}
@@ -719,7 +734,9 @@ export default function NovelWorkspace({
                         current.id,
                         input,
                       ),
-                      "Clasificación del volumen guardada.",
+                      translate(
+                        "ui.novels.novelworkspace.volume-classification-saved",
+                      ),
                     ),
                   )
                 }
@@ -732,7 +749,7 @@ export default function NovelWorkspace({
           !!current?.catalog?.warnings.length && (
             <ul className="catalog-warnings">
               {current.catalog.warnings.map((warning, index) => (
-                <li key={index}>{warning}</li>
+                <li key={index}>{displayBackend(warning)}</li>
               ))}
             </ul>
           )
@@ -752,7 +769,10 @@ export default function NovelWorkspace({
                   secondary
                   caption={`Vol. ${shownLabel}`}
                   rating={current.catalog.rating}
-                  provider={`RanobeDB · volumen ${shownLabel}`}
+                  provider={translate(
+                    "ui.novels.novelworkspace.ranobedb-volume",
+                    shownLabel,
+                  )}
                 />
               )}
             </div>
@@ -762,9 +782,13 @@ export default function NovelWorkspace({
         metadataActions={
           <section
             className="metadata-actions"
-            aria-label="Gestión de metadata"
+            aria-label={translate(
+              "ui.novels.novelworkspace.metadata-management",
+            )}
           >
-            <h3>Catálogo y metadata</h3>
+            <h3>
+              {translate("ui.novels.novelworkspace.catalog-and-metadata")}
+            </h3>
             <div className="catalog-actions">
               {selected.catalog && (
                 <button
@@ -772,7 +796,9 @@ export default function NovelWorkspace({
                   disabled={busy || localOnly}
                   onClick={choosePublication}
                 >
-                  Elegir volumen o publicación
+                  {translate(
+                    "ui.novels.novelworkspace.choose-volume-or-publication",
+                  )}
                 </button>
               )}
               {selected.catalog ? (
@@ -788,11 +814,16 @@ export default function NovelWorkspace({
                           true,
                         );
                         setMetadataError("");
-                        commit(updated, "Metadata de novela actualizada.");
+                        commit(
+                          updated,
+                          translate(
+                            "ui.novels.novelworkspace.novel-metadata-refreshed",
+                          ),
+                        );
                       })
                     }
                   >
-                    Refrescar metadata
+                    {translate("ui.novels.novelworkspace.refresh-metadata")}
                   </button>
                   <button
                     className="quiet danger-text"
@@ -800,18 +831,22 @@ export default function NovelWorkspace({
                     onClick={() => {
                       if (
                         window.confirm(
-                          "¿Quitar el vínculo y sus snapshots? Se conservan progreso, fechas y datos personales.",
+                          translate(
+                            "ui.novels.novelworkspace.remove-the-catalog-link-and-its-snapshots",
+                          ),
                         )
                       )
                         void action(async () =>
                           commit(
                             await Novels.UnlinkCatalog(selected.id),
-                            "Catálogo desvinculado.",
+                            translate(
+                              "ui.novels.novelworkspace.catalog-unlinked",
+                            ),
                           ),
                         );
                     }}
                   >
-                    Desvincular catálogo
+                    {translate("ui.novels.novelworkspace.unlink-catalog")}
                   </button>
                 </>
               ) : (
@@ -825,16 +860,23 @@ export default function NovelWorkspace({
                     })
                   }
                 >
-                  Vincular catálogo
+                  {translate("ui.novels.novelworkspace.link-catalog")}
                 </button>
               )}
             </div>
             {linking && (
-              <section className="edition-picker" aria-label="Vincular novela">
+              <section
+                className="edition-picker"
+                aria-label={translate("ui.novels.novelworkspace.link-novel")}
+              >
                 <div className="card-heading">
-                  <h2>Buscar novela para vincular</h2>
+                  <h2>
+                    {translate(
+                      "ui.novels.novelworkspace.search-for-a-novel-to-link",
+                    )}
+                  </h2>
                   <button className="quiet" onClick={() => setLinking(false)}>
-                    Cerrar búsqueda
+                    {translate("ui.novels.novelworkspace.close-search")}
                   </button>
                 </div>
                 <NovelSearch
@@ -852,8 +894,20 @@ export default function NovelWorkspace({
           </section>
         }
         book={book}
-        ariaLabel="Detalle de novela"
-        subtitle={`${progress(selected)} volúmenes completados${shown ? ` · Volumen ${shownLabel}${current?.title || current?.catalog?.title ? `: ${current?.title || current?.catalog?.title}` : ""}` : ""}`}
+        ariaLabel={translate("ui.novels.novelworkspace.novel-details")}
+        subtitle={translate(
+          "ui.novels.novelworkspace.completed-volumes-2",
+          progress(selected),
+          shown
+            ? translate(
+                "ui.novels.novelworkspace.volume-2",
+                shownLabel,
+                current?.title || current?.catalog?.title
+                  ? `: ${current?.title || current?.catalog?.title}`
+                  : "",
+              )
+            : "",
+        )}
         description={
           current?.description ||
           current?.catalog?.description ||
@@ -864,7 +918,7 @@ export default function NovelWorkspace({
         formatLabel={
           current?.catalog?.releaseFormat === "print" &&
           current?.edition.format === "other"
-            ? "Impreso"
+            ? translate("ui.novels.novelworkspace.print")
             : undefined
         }
         sourceDetails={
@@ -885,17 +939,21 @@ export default function NovelWorkspace({
           <>
             <section
               className="management-group novel-tracking-actions"
-              aria-label="Seguimiento de novela"
+              aria-label={translate("ui.novels.novelworkspace.novel-tracking")}
             >
-              <h3>Seguimiento</h3>
+              <h3>{translate("ui.novels.novelworkspace.tracking")}</h3>
               {run && (
                 <span className="management-hint">
-                  Recorrido de relectura · {run.volumeIDs.length} volúmenes
+                  {translate("ui.novels.novelworkspace.reread-journey")}{" "}
+                  {run.volumeIDs.length}{" "}
+                  {translate("ui.novels.novelworkspace.volumes")}
                 </span>
               )}
               {selected.activeVolumeID && (
                 <span className="management-hint">
-                  Relectura individual en curso
+                  {translate(
+                    "ui.novels.novelworkspace.individual-reread-in-progress",
+                  )}
                 </span>
               )}
               <select
@@ -904,7 +962,10 @@ export default function NovelWorkspace({
                   color: novelColors[selected.status],
                   borderColor: novelColors[selected.status],
                 }}
-                aria-label={`Estado de ${selected.title}`}
+                aria-label={translate(
+                  "ui.novels.novelworkspace.status-of",
+                  selected.title,
+                )}
                 value={selected.status}
                 disabled={busy}
                 onChange={(event) =>
@@ -914,29 +975,45 @@ export default function NovelWorkspace({
                         selected.id,
                         event.target.value,
                       ),
-                      "Estado de la novela actualizado.",
+                      translate(
+                        "ui.novels.novelworkspace.novel-status-updated",
+                      ),
                     ),
                   )
                 }
               >
                 {info.statuses.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.value === "read" ? "Leída" : option.label}
+                    {option.value === "read"
+                      ? translate("ui.novels.novelworkspace.read")
+                      : choiceLabel(
+                          language,
+                          "status",
+                          option.value,
+                          option.label,
+                        )}
                   </option>
                 ))}
               </select>
               <div
                 className="novel-progress-control"
                 role="group"
-                aria-label={`Progreso: ${progress(selected)}`}
+                aria-label={translate(
+                  "ui.novels.novelworkspace.progress-2",
+                  progress(selected),
+                )}
               >
                 <strong className="novel-progress">
                   {selected.completed ?? "?"}
                 </strong>
                 <span className="novel-progress-arrows">
                   <button
-                    aria-label="Aumentar volúmenes completados"
-                    title="Aumentar progreso sin cambiar fechas"
+                    aria-label={translate(
+                      "ui.novels.novelworkspace.increase-completed-volumes",
+                    )}
+                    title={translate(
+                      "ui.novels.novelworkspace.increase-progress-without-changing-dates",
+                    )}
                     disabled={
                       busy ||
                       !!run ||
@@ -950,8 +1027,12 @@ export default function NovelWorkspace({
                     ▴
                   </button>
                   <button
-                    aria-label="Reducir volúmenes completados"
-                    title="Reducir progreso sin cambiar fechas"
+                    aria-label={translate(
+                      "ui.novels.novelworkspace.decrease-completed-volumes",
+                    )}
+                    title={translate(
+                      "ui.novels.novelworkspace.decrease-progress-without-changing-dates",
+                    )}
                     disabled={
                       busy ||
                       !!run ||
@@ -968,14 +1049,17 @@ export default function NovelWorkspace({
                   /{progressTotal(selected) ?? "?"}
                 </strong>
               </div>
-              <span className="management-hint">Volúmenes completados</span>
+              <span className="management-hint">
+                {translate("ui.novels.novelworkspace.completed-volumes")}
+              </span>
               {viewedNumber != null && !!next && viewedNumber !== next && (
                 <button
                   className="quiet"
                   disabled={busy}
                   onClick={() => setViewedNumber(null)}
                 >
-                  Volver al volumen actual {nextLabel}
+                  {translate("ui.novels.novelworkspace.back-to-current-volume")}{" "}
+                  {nextLabel}
                 </button>
               )}
               {selected.total != null &&
@@ -988,12 +1072,14 @@ export default function NovelWorkspace({
                       void action(async () =>
                         commit(
                           await Novels.ChangeStatus(selected.id, "read"),
-                          "Novela marcada como leída.",
+                          translate(
+                            "ui.novels.novelworkspace.novel-marked-as-read",
+                          ),
                         ),
                       )
                     }
                   >
-                    Marcar novela como leída
+                    {translate("ui.novels.novelworkspace.mark-novel-as-read")}
                   </button>
                 )}
               <button
@@ -1008,13 +1094,17 @@ export default function NovelWorkspace({
                   void action(async () =>
                     commit(
                       await Novels.StartVolume(selected.id),
-                      `Volumen ${next} iniciado.`,
+                      translate(
+                        "ui.novels.novelworkspace.volume-started",
+                        next,
+                      ),
                       true,
                     ),
                   )
                 }
               >
-                Empezar volumen{next ? ` ${nextLabel}` : ""}
+                {translate("ui.novels.novelworkspace.start-volume")}
+                {next ? ` ${nextLabel}` : ""}
               </button>
               <button
                 className="secondary"
@@ -1023,22 +1113,28 @@ export default function NovelWorkspace({
                   void action(async () =>
                     commit(
                       await Novels.FinishVolume(selected.id),
-                      "Volumen terminado. Progreso actualizado.",
+                      translate(
+                        "ui.novels.novelworkspace.volume-finished-progress-updated",
+                      ),
                       true,
                     ),
                   )
                 }
               >
                 {next && selected.total === next
-                  ? "Terminar último volumen y marcar leída"
-                  : "Volumen terminado"}
+                  ? translate(
+                      "ui.novels.novelworkspace.finish-last-volume-and-mark-as-read",
+                    )
+                  : translate("ui.novels.novelworkspace.volume-finished")}
               </button>
             </section>
             <section
               className="management-group"
-              aria-label="Gestión de novela"
+              aria-label={translate(
+                "ui.novels.novelworkspace.novel-management",
+              )}
             >
-              <h3>Novela</h3>
+              <h3>{translate("ui.novels.novelworkspace.novel")}</h3>
               <div className="novel-record-buttons">
                 <button
                   className={`flag-button ${selected.favorite ? "is-active" : ""}`}
@@ -1051,18 +1147,18 @@ export default function NovelWorkspace({
                           ...asInput(selected),
                           favorite: !selected.favorite,
                         }),
-                        "Favorita actualizada.",
+                        translate("ui.novels.novelworkspace.favorite-updated"),
                       ),
                     )
                   }
                 >
-                  Favorita
+                  {translate("ui.novels.novelworkspace.favorite")}
                 </button>
               </div>
               <div className="novel-personal-rating-row">
                 <RatingEditor
                   key={`${selected.id}-rating`}
-                  title="Puntaje de la novela"
+                  title={translate("ui.novels.novelworkspace.novel-rating")}
                   value={selected.rating}
                   mode={selected.ratingMode}
                   allowAuto
@@ -1071,7 +1167,9 @@ export default function NovelWorkspace({
                     action(async () =>
                       commit(
                         await Novels.SetRating(selected.id, mode, value),
-                        "Puntaje de novela guardado.",
+                        translate(
+                          "ui.novels.novelworkspace.novel-rating-saved",
+                        ),
                       ),
                     )
                   }
@@ -1080,14 +1178,21 @@ export default function NovelWorkspace({
             </section>
             <section
               className="management-group"
-              aria-label="Gestión de volumen"
+              aria-label={translate(
+                "ui.novels.novelworkspace.volume-management",
+              )}
             >
-              <h3>Volumen {shownLabel}</h3>
+              <h3>
+                {translate("ui.novels.novelworkspace.volume")} {shownLabel}
+              </h3>
               {current && (
                 <div className="novel-personal-rating-row">
                   <RatingEditor
                     key={`${current.id}-${current.cycle.id}-rating`}
-                    title={`Puntaje del volumen ${shownLabel}`}
+                    title={translate(
+                      "ui.novels.novelworkspace.rating-for-volume",
+                      shownLabel,
+                    )}
                     value={current.cycle.rating}
                     busy={busy}
                     onSave={(_, rating) =>
@@ -1101,7 +1206,9 @@ export default function NovelWorkspace({
                             rating,
                             edition: current.cycle.edition || null,
                           }),
-                          "Puntaje del volumen guardado.",
+                          translate(
+                            "ui.novels.novelworkspace.volume-rating-saved",
+                          ),
                         ),
                       )
                     }
@@ -1109,17 +1216,21 @@ export default function NovelWorkspace({
                 </div>
               )}
               {metadataLoading && (
-                <small role="status">Consultando metadata del volumen…</small>
+                <small role="status">
+                  {translate(
+                    "ui.novels.novelworkspace.looking-up-volume-metadata",
+                  )}
+                </small>
               )}
               {metadataError && (
                 <p className="management-hint" role="alert">
-                  {metadataError}
+                  {displayBackend(metadataError)}
                 </p>
               )}
             </section>
             {error && !confirmation && (
               <p className="error-banner" role="alert">
-                {error}
+                {displayBackend(error)}
               </p>
             )}
           </>
@@ -1127,9 +1238,12 @@ export default function NovelWorkspace({
       />
     );
     const gallery = (
-      <section className="novel-volumes" aria-label="Volúmenes de la novela">
+      <section
+        className="novel-volumes"
+        aria-label={translate("ui.novels.novelworkspace.novel-volumes")}
+      >
         <div className="card-heading">
-          <h2>Volúmenes</h2>
+          <h2>{translate("ui.novels.novelworkspace.volumes-2")}</h2>
           <button
             className="secondary"
             disabled={
@@ -1146,14 +1260,14 @@ export default function NovelWorkspace({
               )
             }
           >
-            Registrar volumen
+            {translate("ui.novels.novelworkspace.record-volume")}
           </button>
         </div>
         {!selected.volumes.length && (
           <p className="management-hint">
-            Sin volúmenes registrados. Empezar, terminar o declarar un progreso
-            conocido crea sus registros; una cantidad desconocida no inventa
-            volúmenes.
+            {translate(
+              "ui.novels.novelworkspace.no-volumes-recorded-starting-finishing-or-entering",
+            )}
           </p>
         )}
         <VolumeGallery
@@ -1187,7 +1301,7 @@ export default function NovelWorkspace({
     const notesPanel = (
       <section className="portal-card profile-notes">
         <div className="card-heading">
-          <h2>Notas de la novela</h2>
+          <h2>{translate("ui.novels.novelworkspace.novel-notes")}</h2>
           <button
             className="small-save"
             disabled={busy || notes === selected.notes}
@@ -1195,16 +1309,18 @@ export default function NovelWorkspace({
               void action(async () =>
                 commit(
                   await Novels.Save({ ...asInput(selected), notes }),
-                  "Notas de la novela guardadas.",
+                  translate("ui.novels.novelworkspace.novel-notes-saved"),
                 ),
               )
             }
           >
-            Guardar notas
+            {translate("ui.novels.novelworkspace.save-notes")}
           </button>
         </div>
         <label>
-          <span className="sr-only">Notas de la novela</span>
+          <span className="sr-only">
+            {translate("ui.novels.novelworkspace.novel-notes")}
+          </span>
           <textarea
             rows={4}
             disabled={busy}
@@ -1218,7 +1334,7 @@ export default function NovelWorkspace({
       <div className="novel-runs-column">
         <ReadingHistory
           key={`${selected.id}-runs-${historyRevision}`}
-          title="Recorridos de novela"
+          title={translate("ui.novels.novelworkspace.novel-reading-journeys")}
           current={
             run?.cycle || {
               ...selected.readings?.[0]?.cycle,
@@ -1234,12 +1350,20 @@ export default function NovelWorkspace({
           labels={Object.fromEntries(
             (selected.readings || []).map((r, i) => [
               r.id,
-              `${i === 0 ? "Lectura inicial" : `Recorrido ${i + 1}`} · ${r.completed}/${r.volumeIDs.length} volúmenes · ${r.volumeIDs
-                .map((id) => {
-                  const v = selected.volumes.find((v) => v.id === id);
-                  return v ? volumeLabel(selected, v.number) : "";
-                })
-                .join(", ")}`,
+              translate(
+                "ui.novels.novelworkspace.volumes-3",
+                i === 0
+                  ? translate("ui.novels.novelworkspace.first-reading")
+                  : translate("ui.novels.novelworkspace.journey", i + 1),
+                r.completed,
+                r.volumeIDs.length,
+                r.volumeIDs
+                  .map((id) => {
+                    const v = selected.volumes.find((v) => v.id === id);
+                    return v ? volumeLabel(selected, v.number) : "";
+                  })
+                  .join(", "),
+              ),
             ]),
           )}
           info={info}
@@ -1247,7 +1371,7 @@ export default function NovelWorkspace({
           allowAdd={false}
           editableCurrent={!!run}
           canReread={!!rereadable.length && !selected.activeVolumeID}
-          rereadLabel="Releer novela"
+          rereadLabel={translate("ui.novels.novelworkspace.reread-novel")}
           onReread={() =>
             leave(() => setRereadSelection(rereadable.map((v) => v.id)))
           }
@@ -1256,7 +1380,7 @@ export default function NovelWorkspace({
             action(async () =>
               commit(
                 await Novels.SaveRun(selected.id, input),
-                "Recorrido corregido.",
+                translate("ui.novels.novelworkspace.reading-journey-updated"),
               ),
             )
           }
@@ -1264,12 +1388,15 @@ export default function NovelWorkspace({
         {rereadSelection && (
           <section
             className="portal-card reread-selection"
-            aria-label="Nuevo recorrido de novela"
+            aria-label={translate(
+              "ui.novels.novelworkspace.new-novel-reading-journey",
+            )}
           >
-            <h2>Releer novela</h2>
+            <h2>{translate("ui.novels.novelworkspace.reread-novel")}</h2>
             <p>
-              Elegí los volúmenes del nuevo recorrido. Sus lecturas anteriores
-              se conservan; se iniciarán cuando elijas Empezar volumen.
+              {translate(
+                "ui.novels.novelworkspace.choose-the-volumes-for-the-new-journey",
+              )}
             </p>
             {rereadable.map((v) => (
               <label key={v.id}>
@@ -1285,7 +1412,8 @@ export default function NovelWorkspace({
                     )
                   }
                 />
-                Volumen {volumeLabel(selected, v.number)}
+                {translate("ui.novels.novelworkspace.volume")}{" "}
+                {volumeLabel(selected, v.number)}
                 {v.title ? ` · ${v.title}` : ""}
               </label>
             ))}
@@ -1297,20 +1425,22 @@ export default function NovelWorkspace({
                   void action(async () =>
                     commit(
                       await Novels.RereadNovel(selected.id, rereadSelection),
-                      "Nuevo recorrido preparado. El historial anterior se conserva.",
+                      translate(
+                        "ui.novels.novelworkspace.new-journey-prepared-previous-history-is-kept",
+                      ),
                       true,
                     ),
                   )
                 }
               >
-                Crear recorrido
+                {translate("ui.novels.novelworkspace.create-journey")}
               </button>
               <button
                 className="quiet"
                 disabled={busy}
                 onClick={() => setRereadSelection(null)}
               >
-                Cancelar
+                {translate("ui.novels.novelworkspace.cancel")}
               </button>
             </div>
           </section>
@@ -1320,20 +1450,23 @@ export default function NovelWorkspace({
     const volumeHistory = current ? (
       <ReadingHistory
         key={`${selected.id}-${current.id}-${historyRevision}`}
-        title={`Lecturas del volumen ${shownLabel}`}
+        title={translate(
+          "ui.novels.novelworkspace.readings-for-volume",
+          shownLabel,
+        )}
         current={current.cycle}
         history={current.history}
         info={info}
         busy={busy}
         onDirty={setReadingDirty}
-        rereadLabel="Releer volumen"
+        rereadLabel={translate("ui.novels.novelworkspace.reread-volume")}
         onReread={
           !selected.activeVolumeID
             ? () =>
                 void action(async () =>
                   commit(
                     await Novels.RereadVolume(selected.id, current.id),
-                    "Relectura de volumen iniciada.",
+                    translate("ui.novels.novelworkspace.volume-reread-started"),
                     true,
                   ),
                 )
@@ -1343,40 +1476,56 @@ export default function NovelWorkspace({
           action(async () =>
             commit(
               await Novels.SaveReading(selected.id, current.id, input),
-              "Lectura del volumen guardada.",
+              translate("ui.novels.novelworkspace.volume-reading-saved"),
             ),
           )
         }
       />
     ) : (
       <p className="management-hint">
-        Seleccioná un volumen registrado para ver sus lecturas.
+        {translate(
+          "ui.novels.novelworkspace.select-a-recorded-volume-to-see-its",
+        )}
       </p>
     );
     return (
       <>
         {renderProfile(
           [
-            { label: "Notas", content: notesPanel },
-            { label: "Recorridos", content: runsPanel },
-            { label: "Lecturas del volumen", content: volumeHistory },
             {
-              label: "Gestionar",
+              label: translate("ui.novels.novelworkspace.notes"),
+              content: notesPanel,
+            },
+            {
+              label: translate("ui.novels.novelworkspace.journeys"),
+              content: runsPanel,
+            },
+            {
+              label: translate("ui.novels.novelworkspace.volume-readings"),
+              content: volumeHistory,
+            },
+            {
+              label: translate("ui.novels.novelworkspace.manage"),
               content: (
                 <div className="novel-profile-tools">
                   <button
                     className="secondary"
                     disabled={busy}
                     onClick={() => leave(() => setEditing(true))}
-                    aria-label="Editar novela y progreso"
+                    aria-label={translate(
+                      "ui.novels.novelworkspace.edit-novel-and-progress",
+                    )}
                   >
-                    Editar novela
+                    {translate("ui.novels.novelworkspace.edit-novel")}
                   </button>
                   {shown > 0 && (
                     <button
                       className="secondary"
                       disabled={busy || metadataLoading}
-                      aria-label={`Editar datos del volumen ${shownLabel}`}
+                      aria-label={translate(
+                        "ui.novels.novelworkspace.edit-details-for-volume",
+                        shownLabel,
+                      )}
                       onClick={() =>
                         leave(() =>
                           setVolumeEdit({
@@ -1386,13 +1535,15 @@ export default function NovelWorkspace({
                         )
                       }
                     >
-                      Editar volumen
+                      {translate("ui.novels.novelworkspace.edit-volume")}
                     </button>
                   )}
                   <button
                     className="quiet danger-text"
                     disabled={busy}
-                    aria-label="Eliminar novela"
+                    aria-label={translate(
+                      "ui.novels.novelworkspace.delete-novel",
+                    )}
                     onClick={() => {
                       if (canLeave()) {
                         setError("");
@@ -1400,9 +1551,12 @@ export default function NovelWorkspace({
                       }
                     }}
                   >
-                    Eliminar novela
+                    {translate("ui.novels.novelworkspace.delete-novel")}
                   </button>
-                  <small>Alta: {dateLabel(selected.addedOn)}</small>
+                  <small>
+                    {translate("ui.novels.novelworkspace.added")}{" "}
+                    {dateLabel(selected.addedOn, language)}
+                  </small>
                 </div>
               ),
             },
@@ -1413,31 +1567,37 @@ export default function NovelWorkspace({
           <DeleteDialog
             book={book}
             busy={busy}
-            error={error}
+            error={displayBackend(error)}
             heading={
               confirmation.kind === "delete"
-                ? "¿Eliminar esta novela?"
-                : "¿Marcar la novela como leída?"
+                ? translate("ui.novels.novelworkspace.delete-this-novel")
+                : translate("ui.novels.novelworkspace.mark-the-novel-as-read")
             }
             description={
               confirmation.kind === "delete" ? (
                 <>
-                  <strong>{selected.title}</strong> y todos sus volúmenes se
-                  eliminarán junto a sus notas y seguimiento. No afecta a otras
-                  novelas ni a Libros.
+                  <strong>{selected.title}</strong>{" "}
+                  {translate(
+                    "ui.novels.novelworkspace.and-all-its-volumes-will-be-deleted",
+                  )}
                 </>
               ) : (
                 <>
-                  El progreso llegará a {selected.total}/{selected.total}. Se
-                  marcará Leída sin inventar ni cambiar fechas de lectura.
+                  {translate("ui.novels.novelworkspace.progress-will-reach")}{" "}
+                  {selected.total}/{selected.total}
+                  {translate(
+                    "ui.novels.novelworkspace.the-novel-will-be-marked-as-read",
+                  )}
                 </>
               )
             }
             danger={confirmation.kind === "delete"}
             confirmLabel={
               confirmation.kind === "delete"
-                ? "Eliminar definitivamente"
-                : "Completar y marcar leída"
+                ? translate("ui.novels.novelworkspace.delete-permanently")
+                : translate(
+                    "ui.novels.novelworkspace.complete-and-mark-as-read",
+                  )
             }
             onCancel={() => {
               if (!busy) {
@@ -1452,7 +1612,11 @@ export default function NovelWorkspace({
                   setSelected(null);
                   setRevision((value) => value + 1);
                   onDirty(false);
-                  onNotice("Novela y volúmenes eliminados.");
+                  onNotice(
+                    translate(
+                      "ui.novels.novelworkspace.novel-and-volumes-deleted",
+                    ),
+                  );
                 } else {
                   commit(
                     await Novels.SetCompleted(
@@ -1460,7 +1624,9 @@ export default function NovelWorkspace({
                       confirmation.count,
                       true,
                     ),
-                    "Progreso completado sin modificar fechas.",
+                    translate(
+                      "ui.novels.novelworkspace.progress-completed-without-changing-dates",
+                    ),
                     true,
                   );
                 }
@@ -1474,10 +1640,18 @@ export default function NovelWorkspace({
   }
   const portal = !all && !query && !status;
   const statusLabel = (value: string) =>
-    info.statuses.find((option) => option.value === value)?.label ?? value;
+    choiceLabel(
+      language,
+      "status",
+      value,
+      info.statuses.find((option) => option.value === value)?.label ?? value,
+    );
   const visible = orderNovels(items, order, statusLabel);
   return (
-    <section className="novel-workspace" aria-label="Biblioteca de novelas">
+    <section
+      className="novel-workspace"
+      aria-label={translate("ui.novels.novelworkspace.novel-library")}
+    >
       {!portal && (
         <div className="list-navigation">
           <button
@@ -1494,10 +1668,13 @@ export default function NovelWorkspace({
             }}
           >
             <Icon name="arrow" size={17} />
-            Volver al portal
+            {translate("ui.novels.novelworkspace.back-to-overview")}
           </button>
           {!filtering && (
-            <nav className="status-tabs" aria-label="Estados de novelas">
+            <nav
+              className="status-tabs"
+              aria-label={translate("ui.novels.novelworkspace.novel-statuses")}
+            >
               <button
                 aria-pressed={!status}
                 disabled={busy}
@@ -1506,7 +1683,7 @@ export default function NovelWorkspace({
                   setAll(true);
                 }}
               >
-                Todas
+                {translate("ui.novels.novelworkspace.all")}
               </button>
               {info.statuses.map((option) => (
                 <button
@@ -1518,7 +1695,14 @@ export default function NovelWorkspace({
                     setAll(true);
                   }}
                 >
-                  {option.value === "read" ? "Leídas" : option.label}
+                  {option.value === "read"
+                    ? translate("ui.novels.novelworkspace.read-2")
+                    : choiceLabel(
+                        language,
+                        "status",
+                        option.value,
+                        option.label,
+                      )}
                 </button>
               ))}
             </nav>
@@ -1526,7 +1710,11 @@ export default function NovelWorkspace({
         </div>
       )}
       <div className="page-heading">
-        <h1>{all || query || status ? "Novelas ligeras" : "Tus novelas"}</h1>
+        <h1>
+          {all || query || status
+            ? translate("ui.novels.novelworkspace.light-novels")
+            : translate("ui.novels.novelworkspace.your-novels")}
+        </h1>
         <button
           className="primary"
           disabled={busy}
@@ -1537,7 +1725,8 @@ export default function NovelWorkspace({
             })
           }
         >
-          <Icon name="plus" size={17} /> Añadir novela
+          <Icon name="plus" size={17} />{" "}
+          {translate("ui.novels.novelworkspace.add-novel")}
         </button>
       </div>
       <div className="library-toolbar reading-list-toolbar">
@@ -1573,7 +1762,7 @@ export default function NovelWorkspace({
       </div>
       {portal ? (
         <>
-          {portalError && <p role="alert">{portalError}</p>}
+          {portalError && <p role="alert">{displayBackend(portalError)}</p>}
           {dashboard ? (
             <NovelPortal
               dashboard={dashboard}
@@ -1583,29 +1772,43 @@ export default function NovelWorkspace({
               onNovel={openByID}
             />
           ) : (
-            !portalError && <p role="status">Cargando portal…</p>
+            !portalError && (
+              <p role="status">
+                {translate("ui.novels.novelworkspace.loading-overview")}
+              </p>
+            )
           )}
         </>
       ) : (
         <>
           {error && (
             <p className="error-banner" role="alert">
-              {error}
+              {displayBackend(error)}
               <button onClick={() => setRevision((value) => value + 1)}>
-                Reintentar
+                {translate("ui.novels.novelworkspace.retry")}
               </button>
             </p>
           )}
-          {loading && <p role="status">Cargando novelas…</p>}
+          {loading && (
+            <p role="status">
+              {translate("ui.novels.novelworkspace.loading-novels")}
+            </p>
+          )}
           {!loading && !visible.length && !error && (
             <div className="empty-state">
               <h2>
                 {query || status || filtering
-                  ? "No hay coincidencias locales"
-                  : "Tu biblioteca de novelas está vacía"}
+                  ? translate("ui.novels.novelworkspace.no-local-matches")
+                  : translate(
+                      "ui.novels.novelworkspace.your-novel-library-is-empty",
+                    )}
               </h2>
               {!query && !status && !filtering && (
-                <p>Agregá una novela y registrá sus volúmenes y progreso.</p>
+                <p>
+                  {translate(
+                    "ui.novels.novelworkspace.add-a-novel-and-track-its-volumes",
+                  )}
+                </p>
               )}
             </div>
           )}
@@ -1613,17 +1816,29 @@ export default function NovelWorkspace({
             <div className="novel-list-table-wrap">
               <table
                 className="novel-list-table"
-                aria-label="Listado de novelas"
+                aria-label={translate("ui.novels.novelworkspace.novel-list")}
               >
                 <thead>
                   <tr>
                     {(
                       [
-                        ["title", "Título"],
-                        ["authors", "Autoría"],
-                        ["status", "Estado"],
-                        ["completed", "Progreso"],
-                        ["rating", "Puntaje personal"],
+                        ["title", translate("ui.novels.novelworkspace.title")],
+                        [
+                          "authors",
+                          translate("ui.novels.novelworkspace.authors"),
+                        ],
+                        [
+                          "status",
+                          translate("ui.novels.novelworkspace.status"),
+                        ],
+                        [
+                          "completed",
+                          translate("ui.novels.novelworkspace.progress"),
+                        ],
+                        [
+                          "rating",
+                          translate("ui.novels.novelworkspace.personal-rating"),
+                        ],
                       ] as [NovelColumn, string][]
                     ).map(([column, label]) => (
                       <th
@@ -1670,7 +1885,10 @@ export default function NovelWorkspace({
                         <button
                           className="quiet novel-list-title"
                           disabled={busy}
-                          aria-label={`Abrir novela ${novel.title}`}
+                          aria-label={translate(
+                            "ui.novels.novelworkspace.open-novel",
+                            novel.title,
+                          )}
                           onClick={() => open(novel)}
                         >
                           <span className="novel-list-cover">
@@ -1689,12 +1907,15 @@ export default function NovelWorkspace({
                         <strong>{progress(novel)}</strong>
                         {!!nextNumber(novel) && (
                           <small>
-                            Volumen {volumeLabel(novel, nextNumber(novel))}
+                            {translate("ui.novels.novelworkspace.volume")}{" "}
+                            {volumeLabel(novel, nextNumber(novel))}
                           </small>
                         )}
                       </td>
                       <td>
-                        {novel.rating == null ? "—" : ratingLabel(novel.rating)}
+                        {novel.rating == null
+                          ? "—"
+                          : ratingLabel(novel.rating, language)}
                         {novel.rating != null &&
                           novel.ratingMode === "auto" && <small>Auto</small>}
                       </td>
@@ -1707,14 +1928,20 @@ export default function NovelWorkspace({
           {query && !status && !localOnly && !filtering && (
             <section
               className="catalog-results"
-              aria-label="Resultados RanobeDB"
+              aria-label={translate(
+                "ui.novels.novelworkspace.ranobedb-results",
+              )}
             >
-              {remoteLoading && <p role="status">Buscando en RanobeDB…</p>}
+              {remoteLoading && (
+                <p role="status">
+                  {translate("ui.novels.novelworkspace.searching-ranobedb")}
+                </p>
+              )}
               {remoteError && (
                 <p className="error-banner" role="alert">
-                  {remoteError}
+                  {displayBackend(remoteError)}
                   <button onClick={() => setRevision((value) => value + 1)}>
-                    Reintentar catálogo
+                    {translate("ui.novels.novelworkspace.retry-catalog")}
                   </button>
                 </p>
               )}
@@ -1736,7 +1963,7 @@ export default function NovelWorkspace({
                 ))}
               {remote && !remote.items.length && (
                 <p className="management-hint">
-                  Sin coincidencias en RanobeDB.
+                  {translate("ui.novels.novelworkspace.no-matches-in-ranobedb")}
                 </p>
               )}
               {!!remote && remote.pages > 1 && (
@@ -1746,17 +1973,18 @@ export default function NovelWorkspace({
                     disabled={busy || page <= 1}
                     onClick={() => setPage((value) => value - 1)}
                   >
-                    Anterior
+                    {translate("ui.novels.novelworkspace.previous")}
                   </button>
                   <span>
-                    Página {page} de {remote.pages}
+                    {translate("ui.novels.novelworkspace.page")}{" "}
+                    {translate("common.pageCount", page, remote.pages)}
                   </span>
                   <button
                     className="quiet"
                     disabled={busy || page >= remote.pages}
                     onClick={() => setPage((value) => value + 1)}
                   >
-                    Siguiente
+                    {translate("ui.novels.novelworkspace.next")}
                   </button>
                 </div>
               )}

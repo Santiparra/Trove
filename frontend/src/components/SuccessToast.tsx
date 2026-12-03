@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 
@@ -8,6 +9,8 @@ export default function SuccessToast({
   message: string;
   onDismiss: () => void;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   const [paused, setPaused] = useState(false);
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
@@ -32,7 +35,12 @@ export default function SuccessToast({
     >
       <Icon name="check" size={18} />
       <span>{message}</span>
-      <button aria-label="Cerrar aviso" onClick={onDismiss}>
+      <button
+        aria-label={translate(
+          "ui.components.successtoast.dismiss-notification",
+        )}
+        onClick={onDismiss}
+      >
         ×
       </button>
     </div>

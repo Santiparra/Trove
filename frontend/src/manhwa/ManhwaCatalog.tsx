@@ -1,3 +1,5 @@
+import { useBackendText } from "../i18n/useBackendText";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useState } from "react";
 import { Browser } from "@wailsio/runtime";
 import * as Manhwa from "../../bindings/github.com/Santiparra/Trove/internal/desktop/manhwa";
@@ -28,6 +30,10 @@ export function CatalogSearch({
   onQueryChange?: (query: string) => void;
   initialQuery?: string;
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate } = useInterfaceLocale();
+
   const [query, setQuery] = useState(entry?.title ?? initialQuery);
   const [results, setResults] = useState<Candidate[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -99,9 +105,13 @@ export function CatalogSearch({
         <input
           type="search"
           aria-label={
-            entry ? "Buscar en catálogos para vincular" : "Buscar manhwa"
+            entry
+              ? translate("ui.manhwa.manhwacatalog.search-catalogs-to-link")
+              : translate("ui.manhwa.manhwacatalog.search-manhwa")
           }
-          placeholder="Título, título alternativo o autoría…"
+          placeholder={translate(
+            "ui.manhwa.manhwacatalog.title-alternate-title-or-author",
+          )}
           value={query}
           maxLength={200}
           disabled={busy}
@@ -117,7 +127,7 @@ export function CatalogSearch({
       {open && term.length >= 2 && (
         <div
           className="manhwa-search-results"
-          aria-label="Resultados de manhwa"
+          aria-label={translate("ui.manhwa.manhwacatalog.manhwa-results")}
         >
           {local.map((item) => (
             <button
@@ -128,7 +138,7 @@ export function CatalogSearch({
               onClick={() => select(() => onLocal?.(item))}
             >
               {item.title}
-              <small>Tu biblioteca</small>
+              <small>{translate("ui.manhwa.manhwacatalog.your-library")}</small>
             </button>
           ))}
           {remote.map((item) => (
@@ -151,15 +161,21 @@ export function CatalogSearch({
               className="quiet"
               onClick={() => select(() => onAll(term))}
             >
-              Ver todos los resultados locales
+              {translate("ui.manhwa.manhwacatalog.see-all-local-results")}
             </button>
           )}
-          {loading && <p role="status">Buscando en catálogos…</p>}
-          {error && <p role="alert">{error}</p>}
+          {loading && (
+            <p role="status">
+              {translate("ui.manhwa.manhwacatalog.searching-catalogs")}
+            </p>
+          )}
+          {error && <p role="alert">{displayBackend(error)}</p>}
           {!loading &&
             !local.length &&
             !remote.length &&
-            (localOnly || results) && <p>No hay manhwas que coincidan.</p>}
+            (localOnly || results) && (
+              <p>{translate("ui.manhwa.manhwacatalog.no-matching-manhwa")}</p>
+            )}
         </div>
       )}
     </div>
@@ -175,6 +191,8 @@ function MangaDexAvailability({
   language: string;
   blocked: boolean;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
   return (
@@ -201,12 +219,14 @@ function MangaDexAvailability({
         }}
       >
         {loading
-          ? "Consultando MangaDex…"
-          : "Consultar disponibilidad en MangaDex"}
+          ? translate("ui.manhwa.manhwacatalog.checking-mangadex")
+          : translate("ui.manhwa.manhwacatalog.check-mangadex-availability")}
       </button>
       {status && <p role="status">{status}</p>}
       <small>
-        Disponibilidad en MangaDex por idioma, independiente del grupo seguido.
+        {translate(
+          "ui.manhwa.manhwacatalog.mangadex-availability-by-language-independent-of-the",
+        )}
       </small>
     </div>
   );
@@ -227,12 +247,16 @@ export function CatalogSources({
   onRefresh: () => void;
   panel: "official" | "groups" | "tracking" | "metadata";
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate } = useInterfaceLocale();
+
   const catalog = entry.catalog;
   const [error, setError] = useState("");
   if (!catalog) return null;
   const open = (url: string) =>
     void Browser.OpenURL(url).catch(() =>
-      setError("No se pudo abrir el enlace."),
+      setError(translate("ui.manhwa.manhwacatalog.could-not-open-the-link")),
     );
   const seasons = catalog.publicationNotes
     .split("\n")
@@ -240,15 +264,17 @@ export function CatalogSources({
   return (
     <section
       className="portal-card manhwa-notes manhwa-catalog"
-      aria-label="Catálogo y traducciones"
+      aria-label={translate("ui.manhwa.manhwacatalog.catalog-and-translations")}
     >
       {panel === "metadata" && (
         <div className="card-heading">
-          <h2>Catálogo y traducciones</h2>
+          <h2>
+            {translate("ui.manhwa.manhwacatalog.catalog-and-translations")}
+          </h2>
           <div className="catalog-actions">
             {catalog.url && (
               <button className="quiet" onClick={() => open(catalog.url)}>
-                Ver ficha en{" "}
+                {translate("ui.manhwa.manhwacatalog.view-on")}{" "}
                 {catalog.id.startsWith("mangadex:")
                   ? "MangaDex"
                   : "MangaUpdates"}
@@ -259,15 +285,15 @@ export function CatalogSources({
               disabled={busy || localOnly}
               onClick={onRefresh}
             >
-              Refrescar metadata
+              {translate("ui.manhwa.manhwacatalog.refresh-metadata")}
             </button>
           </div>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{displayBackend(error)}</p>}
       {panel === "metadata" && seasons.length > 0 && (
         <div>
-          <h3>Temporadas</h3>
+          <h3>{translate("ui.manhwa.manhwacatalog.seasons")}</h3>
           <ol className="manhwa-seasons">
             {seasons.map((line, i) => (
               <li key={i}>{line}</li>
@@ -286,7 +312,9 @@ export function CatalogSources({
       <div className="manhwa-source-columns">
         {panel === "official" && (
           <div>
-            <h3>Traducciones oficiales</h3>
+            <h3>
+              {translate("ui.manhwa.manhwacatalog.official-translations")}
+            </h3>
             {catalog.official?.length ? (
               <ul>
                 {catalog.official.map((source, i) => (
@@ -308,7 +336,9 @@ export function CatalogSources({
               </ul>
             ) : (
               <p className="card-footnote">
-                Sin editoriales de traducción registradas.
+                {translate(
+                  "ui.manhwa.manhwacatalog.no-translation-publishers-recorded",
+                )}
               </p>
             )}
           </div>
@@ -317,7 +347,9 @@ export function CatalogSources({
           <div>
             {panel === "groups" && (
               <>
-                <h3>Grupos de scanlation</h3>
+                <h3>
+                  {translate("ui.manhwa.manhwacatalog.scanlation-groups")}
+                </h3>
                 {catalog.groups?.length ? (
                   <ul>
                     {catalog.groups.map((group) => (
@@ -337,7 +369,9 @@ export function CatalogSources({
                   </ul>
                 ) : (
                   <p className="card-footnote">
-                    Sin grupos en los registros recientes.
+                    {translate(
+                      "ui.manhwa.manhwacatalog.no-groups-in-recent-records",
+                    )}
                   </p>
                 )}
               </>
@@ -345,7 +379,11 @@ export function CatalogSources({
             {panel === "tracking" &&
               !!(catalog.groups?.length || entry.translationGroupId) && (
                 <label className="manhwa-field">
-                  <span>Grupo que seguís en inglés</span>
+                  <span>
+                    {translate(
+                      "ui.manhwa.manhwacatalog.followed-english-group",
+                    )}
+                  </span>
                   <select
                     disabled={
                       busy || entry.translationLanguage.toLowerCase() !== "en"
@@ -353,7 +391,11 @@ export function CatalogSources({
                     value={entry.translationGroupId ?? ""}
                     onChange={(e) => onGroup(e.target.value)}
                   >
-                    <option value="">Sin seguimiento automático</option>
+                    <option value="">
+                      {translate(
+                        "ui.manhwa.manhwacatalog.no-automatic-tracking",
+                      )}
+                    </option>
                     {entry.translationGroupId &&
                       !catalog.groups?.some(
                         ({ id }) => id === entry.translationGroupId,
@@ -369,9 +411,9 @@ export function CatalogSources({
                     ))}
                   </select>
                   <small>
-                    MangaUpdates no identifica el idioma de cada release. Elegí
-                    un grupo solo si sabés que publica la traducción inglesa que
-                    leés.
+                    {translate(
+                      "ui.manhwa.manhwacatalog.mangaupdates-does-not-identify-the-language-of",
+                    )}
                   </small>
                 </label>
               )}

@@ -1,3 +1,9 @@
+import {
+  monthNames,
+  useInterfaceLocale,
+  message,
+  type Language,
+} from "../i18n/LanguageProvider";
 import { useState } from "react";
 import type {
   Book,
@@ -13,28 +19,12 @@ import { ratingLabel } from "./RatingEditor";
 import { readingLabels } from "./readingMedia";
 import "./book-portal.css";
 
-const months = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-];
-const format = new Intl.NumberFormat("es");
-const scoreFormat = new Intl.NumberFormat("es", { maximumFractionDigits: 2 });
-const languageNames = new Intl.DisplayNames(["es"], { type: "language" });
-
-function languageLabel(code: string) {
-  if (!code) return "Sin idioma registrado";
+function languageLabel(code: string, language: Language) {
+  if (!code) return message(language, "common.unknownLanguage");
   try {
-    return languageNames.of(code) ?? code;
+    return (
+      new Intl.DisplayNames([language], { type: "language" }).of(code) ?? code
+    );
   } catch {
     return code;
   }
@@ -47,6 +37,8 @@ function ReadingBars({
   entries: { label: string; count: number }[];
   label: string;
 }) {
+  const { language } = useInterfaceLocale();
+  const format = new Intl.NumberFormat(language);
   const max = Math.max(1, ...entries.map((item) => item.count));
   return (
     <ol className="book-ranking" aria-label={label}>
@@ -66,6 +58,11 @@ function ReadingBars({
 }
 
 function AnnualBreakdown({ year }: { year: ReadingYear }) {
+  const { t: translate, language } = useInterfaceLocale();
+  const scoreFormat = new Intl.NumberFormat(language, {
+    maximumFractionDigits: 2,
+  });
+
   const ratings = year.ratings ?? [];
   const rated = ratings.reduce((sum, rating) => sum + rating.count, 0);
   const max = Math.max(1, ...ratings.map((rating) => rating.count));
@@ -74,37 +71,53 @@ function AnnualBreakdown({ year }: { year: ReadingYear }) {
   return (
     <div
       className="book-annual-breakdown"
-      aria-label={`Más estadísticas de ${year.year}`}
+      aria-label={translate(
+        "ui.books.bookportal.more-statistics-for",
+        year.year,
+      )}
     >
-      <section className="portal-card" aria-label="Autores más leídos">
-        <h3>Autores más leídos</h3>
+      <section
+        className="portal-card"
+        aria-label={translate("ui.books.bookportal.most-read-authors")}
+      >
+        <h3>{translate("ui.books.bookportal.most-read-authors")}</h3>
         {authors.length ? (
-          <ReadingBars entries={authors} label="Libros distintos por autor" />
+          <ReadingBars
+            entries={authors}
+            label={translate("ui.books.bookportal.distinct-books-per-author")}
+          />
         ) : (
           <p className="card-footnote">
-            Sin autoría registrada en libros terminados este año.
+            {translate(
+              "ui.books.bookportal.no-authors-recorded-for-books-completed-this",
+            )}
           </p>
         )}
         {authors.length > 0 && (
-          <p className="card-footnote">Libros distintos por autor</p>
+          <p className="card-footnote">
+            {translate("ui.books.bookportal.distinct-books-per-author")}
+          </p>
         )}
       </section>
       <section
         className="portal-card book-rating-breakdown"
-        aria-label="Distribución de calificaciones"
+        aria-label={translate("ui.books.bookportal.rating-distribution")}
       >
         <div className="card-heading">
-          <h3>Distribución de calificaciones</h3>
+          <h3>{translate("ui.books.bookportal.rating-distribution")}</h3>
           {year.averageRating != null && (
             <strong className="book-average-rating">
-              ★ {ratingLabel(year.averageRating)} <small>promedio</small>
+              ★ {ratingLabel(year.averageRating, language)}{" "}
+              <small>{translate("ui.books.bookportal.average")}</small>
             </strong>
           )}
         </div>
         {ratings.length ? (
           <ol
             className="book-rating-buckets"
-            aria-label="Cantidad de lecturas por puntaje personal"
+            aria-label={translate(
+              "ui.books.bookportal.readings-by-personal-rating",
+            )}
           >
             {ratings.map(({ rating, count }) => (
               <li
@@ -121,28 +134,36 @@ function AnnualBreakdown({ year }: { year: ReadingYear }) {
           </ol>
         ) : (
           <p className="card-footnote">
-            Todavía no hay calificaciones personales para este año.
+            {translate(
+              "ui.books.bookportal.no-personal-ratings-for-this-year-yet",
+            )}
           </p>
         )}
         {year.finished > 0 && (
           <p className="card-footnote">
-            {rated} con puntaje · {year.finished - rated} sin puntuar
+            {rated} {translate("ui.books.bookportal.rated")}{" "}
+            {year.finished - rated} {translate("ui.books.bookportal.unrated")}
           </p>
         )}
       </section>
-      <section className="portal-card" aria-label="Idiomas de lectura">
-        <h3>Idiomas de lectura</h3>
+      <section
+        className="portal-card"
+        aria-label={translate("ui.books.bookportal.reading-languages")}
+      >
+        <h3>{translate("ui.books.bookportal.reading-languages")}</h3>
         {languages.length ? (
           <ReadingBars
             entries={languages.map(({ label, count }) => ({
-              label: languageLabel(label),
+              label: languageLabel(label, language),
               count,
             }))}
-            label="Lecturas terminadas por idioma"
+            label={translate(
+              "ui.books.bookportal.completed-readings-by-language",
+            )}
           />
         ) : (
           <p className="card-footnote">
-            Sin lecturas terminadas para este año.
+            {translate("ui.books.bookportal.no-completed-readings-this-year")}
           </p>
         )}
       </section>
@@ -159,6 +180,10 @@ function AnnualReading({
   busy: boolean;
   onBook: (book: Pick<Book, "id">) => void;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+  const format = new Intl.NumberFormat(language);
+  const months = monthNames(language);
+
   const [selectedYear, setSelectedYear] = useState<number>();
   const [metric, setMetric] = useState<"finished" | "pages">("finished");
   const year = years.find((item) => item.year === selectedYear) ?? years[0];
@@ -171,11 +196,14 @@ function AnnualReading({
   const peakMonths = peak ? months.filter((_, i) => values[i] === peak) : [];
   return (
     <>
-      <section className="book-annual portal-card" aria-label="Resumen anual">
+      <section
+        className="book-annual portal-card"
+        aria-label={translate("ui.books.bookportal.annual-summary")}
+      >
         <div className="card-heading">
-          <h2>Tu año de lectura</h2>
+          <h2>{translate("ui.books.bookportal.your-reading-year")}</h2>
           <select
-            aria-label="Año de lectura"
+            aria-label={translate("ui.books.bookportal.reading-year")}
             value={year.year}
             onChange={(e) => setSelectedYear(Number(e.target.value))}
           >
@@ -188,37 +216,49 @@ function AnnualReading({
         </div>
         <dl className="book-annual-totals">
           <div>
-            <dt>Lecturas terminadas</dt>
+            <dt>{translate("ui.books.bookportal.completed-readings")}</dt>
             <dd>{format.format(year.finished)}</dd>
-            <small>Incluye relecturas</small>
+            <small>{translate("ui.books.bookportal.includes-rereads")}</small>
           </div>
           <div>
-            <dt>Páginas leídas</dt>
+            <dt>{translate("ui.books.bookportal.pages-read")}</dt>
             <dd>{format.format(year.pages)}</dd>
             <small>
               {year.estimated
-                ? `${format.format(year.estimated)} con páginas estimadas`
-                : "Según la edición"}
+                ? translate(
+                    "ui.books.bookportal.with-estimated-pages",
+                    format.format(year.estimated),
+                  )
+                : translate("ui.books.bookportal.based-on-the-edition")}
             </small>
           </div>
           <div>
-            <dt>Libros empezados y terminados</dt>
+            <dt>
+              {translate("ui.books.bookportal.books-started-and-finished")}
+            </dt>
             <dd>{completion == null ? "—" : `${completion}%`}</dd>
             <small>
               {year.startedBooks
-                ? `${year.finishedStartedBooks} de ${year.startedBooks} en el mismo año`
-                : "Sin inicios registrados"}
+                ? translate(
+                    "ui.books.bookportal.of-in-the-same-year",
+                    year.finishedStartedBooks,
+                    year.startedBooks,
+                  )
+                : translate("ui.books.bookportal.no-starts-recorded")}
             </small>
           </div>
         </dl>
         <div className="book-annual-detail">
-          <section aria-label="Actividad mensual" className="book-activity">
+          <section
+            aria-label={translate("ui.books.bookportal.monthly-activity")}
+            className="book-activity"
+          >
             <div className="card-heading">
-              <h3>Actividad mensual</h3>
+              <h3>{translate("ui.books.bookportal.monthly-activity")}</h3>
               <div
                 className="book-metric-options"
                 role="group"
-                aria-label="Unidad de actividad"
+                aria-label={translate("ui.books.bookportal.activity-unit")}
               >
                 <button
                   type="button"
@@ -226,7 +266,7 @@ function AnnualReading({
                   aria-pressed={metric === "finished"}
                   onClick={() => setMetric("finished")}
                 >
-                  Libros
+                  {translate("ui.books.bookportal.books")}
                 </button>
                 <button
                   type="button"
@@ -234,7 +274,7 @@ function AnnualReading({
                   aria-pressed={metric === "pages"}
                   onClick={() => setMetric("pages")}
                 >
-                  Páginas
+                  {translate("ui.books.bookportal.pages")}
                 </button>
               </div>
             </div>
@@ -242,13 +282,13 @@ function AnnualReading({
               className="book-months"
               aria-label={
                 metric === "finished"
-                  ? "Lecturas terminadas por mes"
-                  : "Páginas leídas por mes"
+                  ? translate("ui.books.bookportal.completed-readings-by-month")
+                  : translate("ui.books.bookportal.pages-read-by-month")
               }
             >
               {months.map((month, i) => {
                 const value = values[i] ?? 0;
-                const label = `${month}: ${format.format(value)} ${metric === "finished" ? "lecturas" : "páginas"}`;
+                const label = `${month}: ${format.format(value)} ${metric === "finished" ? translate("common.readings") : translate("ui.books.bookportal.pages-2")}`;
                 return (
                   <li key={month} title={label} aria-label={label}>
                     <div className="book-month-track" aria-hidden="true">
@@ -268,18 +308,24 @@ function AnnualReading({
             </ol>
             <p className="card-footnote">
               {peakMonths.length
-                ? `Mayor actividad: ${peakMonths.join(", ")} · ${format.format(peak)} ${metric === "finished" ? "lecturas" : "páginas"}`
-                : "Sin finalizaciones con fecha registrada para este año."}
+                ? `${translate("common.peakActivity")}: ${peakMonths.join(", ")} · ${format.format(peak)} ${metric === "finished" ? translate("common.readings") : translate("ui.books.bookportal.pages-2")}`
+                : translate(
+                    "ui.books.bookportal.no-dated-completions-for-this-year",
+                  )}
             </p>
             {metric === "pages" && year.estimated > 0 && (
               <p className="card-footnote">
-                Se estiman 300 páginas por lectura sin un total de páginas
-                disponible.
+                {translate(
+                  "ui.books.bookportal.readings-without-a-page-count-are-estimated",
+                )}
               </p>
             )}
           </section>
-          <section className="book-highlights" aria-label="Destacados del año">
-            <h3>Destacados del año</h3>
+          <section
+            className="book-highlights"
+            aria-label={translate("ui.books.bookportal.this-year-s-highlights")}
+          >
+            <h3>{translate("ui.books.bookportal.this-year-s-highlights")}</h3>
             {year.highlights.length ? (
               <ol>
                 {year.highlights.map((item) => (
@@ -291,14 +337,16 @@ function AnnualReading({
                       onClick={() => onBook({ id: item.bookId })}
                     >
                       <span>{item.title}</span>
-                      <strong>{ratingLabel(item.rating)}</strong>
+                      <strong>{ratingLabel(item.rating, language)}</strong>
                     </button>
                   </li>
                 ))}
               </ol>
             ) : (
               <p className="card-footnote">
-                Los libros terminados que puntúes aparecerán acá.
+                {translate(
+                  "ui.books.bookportal.completed-books-you-rate-will-appear-here",
+                )}
               </p>
             )}
           </section>
@@ -322,28 +370,33 @@ export default function BookPortal({
   onList: (status: string) => void;
   onBook: (book: Pick<Book, "id">) => void;
 }) {
-  const labels = readingLabels(summary.medium);
+  const { t: translate, language } = useInterfaceLocale();
+  const format = new Intl.NumberFormat(language);
+
+  const labels = readingLabels(summary.medium, language);
   const shelves = [
     {
-      title: "Leyendo ahora",
-      action: "Ver listado",
+      title: translate("ui.books.bookportal.currently-reading"),
+      action: translate("ui.books.bookportal.view-list"),
       status: "reading",
       books: summary.currentlyReading,
-      empty: "No tenés lecturas en curso.",
+      empty: translate("ui.books.bookportal.no-readings-in-progress"),
     },
     {
-      title: `Últimos ${labels.plural} leídos`,
-      action: "Ver leídos",
+      title: translate("books.recent", labels.plural),
+      action: translate("ui.books.bookportal.view-read-books"),
       status: "read",
       books: summary.recentlyFinished,
-      empty: "Tus finalizaciones con fecha registrada aparecerán acá.",
+      empty: translate(
+        "ui.books.bookportal.readings-with-a-recorded-finish-date-will",
+      ),
     },
   ];
   return (
     <div className="book-portal-layout">
       <section className="portal-card book-library-card">
         <div className="card-heading">
-          <h2>Tu biblioteca</h2>
+          <h2>{translate("ui.books.bookportal.your-library")}</h2>
           <span>
             {summary.total} {summary.total === 1 ? labels.item : labels.plural}
           </span>
@@ -354,10 +407,10 @@ export default function BookPortal({
               key={item.status}
               onClick={() => onList(item.status)}
               disabled={busy}
-              aria-label={`${labelFor(statuses, item.status)}: ${item.count}`}
+              aria-label={`${labelFor(statuses, item.status, language)}: ${item.count}`}
             >
               <span className={`state-dot dot-${item.status}`} />
-              <span>{labelFor(statuses, item.status)}</span>
+              <span>{labelFor(statuses, item.status, language)}</span>
               <strong>{item.count}</strong>
               <Icon name="chevron" size={14} />
             </button>
@@ -368,7 +421,8 @@ export default function BookPortal({
           onClick={() => onList("")}
           disabled={busy}
         >
-          <Icon name="list" size={16} /> Ver todos los {labels.plural}
+          <Icon name="list" size={16} />{" "}
+          {translate("ui.books.bookportal.view-all")} {labels.plural}
           <Icon name="chevron" size={15} />
         </button>
       </section>
@@ -395,7 +449,10 @@ export default function BookPortal({
                   <button
                     key={book.id}
                     className="cover-button"
-                    aria-label={`Abrir ${book.title}`}
+                    aria-label={translate(
+                      "ui.books.bookportal.open",
+                      book.title,
+                    )}
                     title={book.title}
                     onClick={() => onBook(book)}
                     disabled={busy}
@@ -409,8 +466,9 @@ export default function BookPortal({
             )}
             {status === "read" && summary.readWithoutDate > 0 && (
               <p className="card-footnote">
-                Sin fecha de finalización: {summary.readWithoutDate}. Siguen en
-                tu listado de leídos.
+                {translate("ui.books.bookportal.no-finish-date")}{" "}
+                {summary.readWithoutDate}
+                {translate("ui.books.bookportal.they-remain-in-your-read-list")}
               </p>
             )}
           </section>
@@ -419,10 +477,10 @@ export default function BookPortal({
       <AnnualReading years={summary.annual ?? []} busy={busy} onBook={onBook} />
       <section
         className="portal-card book-favorites"
-        aria-label="Favoritos de todos los tiempos"
+        aria-label={translate("ui.books.bookportal.all-time-favorites")}
       >
         <div className="card-heading">
-          <h2>Favoritos de todos los tiempos</h2>
+          <h2>{translate("ui.books.bookportal.all-time-favorites")}</h2>
           <span>{format.format(summary.favorites?.length ?? 0)}</span>
         </div>
         {summary.favorites?.length ? (
@@ -432,7 +490,10 @@ export default function BookPortal({
                 key={book.id}
                 type="button"
                 className="cover-button book-favorite-cover"
-                aria-label={`Abrir favorito ${book.title}`}
+                aria-label={translate(
+                  "ui.books.bookportal.open-favorite",
+                  book.title,
+                )}
                 title={book.title}
                 disabled={busy}
                 onClick={() => onBook({ id: book.id })}
@@ -455,7 +516,7 @@ export default function BookPortal({
           </div>
         ) : (
           <p className="card-footnote">
-            Marcá un libro como favorito para verlo acá.
+            {translate("ui.books.bookportal.mark-a-book-as-a-favorite-to")}
           </p>
         )}
       </section>

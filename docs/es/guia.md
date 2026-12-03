@@ -1,8 +1,8 @@
 # Cómo empezar y usar Trove
 
-Trove es una biblioteca y bitácora multimedia local para Windows x64. Es un proyecto personal abierto a quien quiera usarlo o contribuir. La interfaz sigue en español; la [documentación pública principal](../../README.md) se mantiene en inglés.
+Trove es una biblioteca y bitácora multimedia local para Windows x64. La interfaz arranca en inglés si todavía no elegiste un idioma. Para seguir esta guía, abrí **Settings → Language**, elegí **Español** y seguí usando Trove sin reiniciarlo. La preferencia se guarda por perfil. La [documentación pública principal](../../README.md) se mantiene en inglés.
 
-Guía revisada para la publicación de StoryGraph. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
+Guía revisada para la publicación de Ajustes y la interfaz bilingüe. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
 
 ## 1. Descargar, ejecutar o desarrollar
 
@@ -49,9 +49,15 @@ El trabajo cotidiano se integra en `dev`. Los PR a `main` ejecutan verificacione
 - La galería muestra portadas de volúmenes registrados y futuros disponibles. El círculo indica el estado y se resalta el siguiente pendiente. Navegar no registra ni empieza una lectura.
 - El portal reúne **Tu biblioteca**, **Leyendo ahora**, **A continuación** y **Últimos volúmenes leídos**. Estos últimos requieren fecha conocida. Los listados muestran miniaturas y **Todas** incluye todos los estados.
 
+### Ajustes y refresco de metadatos
+
+Entrá a **Ajustes** desde la barra lateral para abrir **Respaldos**, **Claves**, **Salud de proveedores** o **Importadores**. Los indicadores del encabezado abren su sección directamente.
+
+En **Metadatos**, marcá **Libros**, **Novelas ligeras** o **Manhwa** y elegí **Refrescar todo**. El lote actualiza las obras vinculadas en segundo plano; en Novelas ligeras incluye cada serie y sus volúmenes ya vinculados. Podés volver a ver el avance o cancelar lo pendiente cuando termine la obra en curso. Los fallos conservan los metadatos guardados y el modo solo local impide iniciar el lote.
+
 ### Importar desde StoryGraph
 
-1. Exportá tu biblioteca como CSV desde StoryGraph y elegí **Abrir CSV** en Trove. Asigná cada fila a **Libros**, **Novelas ligeras**, **Ambos** o **Desestimar**.
+1. Exportá tu biblioteca como CSV desde StoryGraph. En Trove, entrá a **Ajustes → Importadores** y elegí **Abrir CSV**. Asigná cada fila a **Libros**, **Novelas ligeras**, **Ambos** o **Desestimar**.
 2. Elegí una política por biblioteca y pulsá **Buscar coincidencias**. Podés pausar la cola y volver más tarde. En **Modo solo local**, las consultas remotas quedan en espera.
 3. En **Revisar destino**, elegí una coincidencia, añadí sin catálogo o descartá ese destino. Para Novelas ligeras, confirmá el volumen correspondiente.
 4. Revisá el impacto antes de aplicar. Las políticas de conservación permiten aplicar las filas resueltas y dejar las demás pendientes. **Reconstruir** exige resolver o descartar todas las filas de ese destino, confirmar el reemplazo y guardar una copia previa.

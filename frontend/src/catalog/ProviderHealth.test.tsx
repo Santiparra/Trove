@@ -6,7 +6,32 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import ProviderHealth from "./ProviderHealth";
+import { useState } from "react";
+import HealthPanel, {
+  ProviderHealthIndicator,
+  useProviderHealth,
+} from "./ProviderHealth";
+
+function ProviderHealth({
+  disabled,
+  configured,
+}: {
+  disabled: boolean;
+  configured: boolean;
+}) {
+  const health = useProviderHealth(configured);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ProviderHealthIndicator
+        report={health.report}
+        disabled={disabled}
+        onOpen={() => setOpen(true)}
+      />
+      {open && <HealthPanel health={health} disabled={disabled} />}
+    </>
+  );
+}
 
 const api = vi.hoisted(() => ({
   state: vi.fn(),
@@ -66,10 +91,6 @@ it("muestra el resumen compacto y permite comprobar sin bloquear el resto de la 
     true,
   );
   expect(api.check).toHaveBeenCalledOnce();
-  fireEvent.keyDown(document, { key: "Escape" });
-  expect(
-    screen.queryByRole("region", { name: "Salud de proveedores" }),
-  ).toBeNull();
 });
 
 it.each([
@@ -129,17 +150,13 @@ it("un fallo del estado local no se presenta como proveedores saludables", async
 });
 it("activa solo local sin confundirlo con una caída ni lanzar una comprobación", async () => {
   api.mode.mockResolvedValue({ ...report, localOnly: true });
-  const onLocalOnly = vi.fn();
-  render(
-    <ProviderHealth disabled={false} configured onLocalOnly={onLocalOnly} />,
-  );
+  render(<ProviderHealth disabled={false} configured />);
   fireEvent.click(
     await screen.findByRole("button", { name: "Proveedores · OK" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Modo solo local" }));
   await screen.findByRole("button", { name: "Proveedores · Solo local" });
   expect(api.mode).toHaveBeenCalledExactlyOnceWith(true);
-  expect(onLocalOnly).toHaveBeenLastCalledWith(true);
   expect(
     screen.getByRole("button", { name: "Comprobar ahora" }),
   ).toHaveProperty("disabled", true);

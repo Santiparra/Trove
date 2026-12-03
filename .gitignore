@@ -8,6 +8,8 @@
 /frontend/dist/*
 !/frontend/dist/.gitkeep
 *.syso
+!/internal/branding/devres/trove_windows_amd64.syso
+!/internal/branding/stableres/trove_windows_amd64.syso
 *.log
 /data/
 /.local/

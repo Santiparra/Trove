@@ -45,6 +45,12 @@ func CatalogMissing(err error) bool {
 	return errors.As(err, &problem) && problem.kind == "missing"
 }
 
+// CatalogPaused reports that the provider monitor declined the query.
+func CatalogPaused(err error) bool {
+	var problem *providerError
+	return errors.As(err, &problem) && problem.kind == "paused"
+}
+
 type monitor struct {
 	mu        sync.Mutex
 	status    ProviderStatus

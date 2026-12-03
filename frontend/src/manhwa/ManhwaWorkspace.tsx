@@ -1,3 +1,5 @@
+import { useBackendText } from "../i18n/useBackendText";
+import { useInterfaceLocale, type Language } from "../i18n/LanguageProvider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clipboard } from "@wailsio/runtime";
 import * as Manhwa from "../../bindings/github.com/Santiparra/Trove/internal/desktop/manhwa";
@@ -17,6 +19,8 @@ import {
   ReleaseBadge,
   hasNewChapter as newChapter,
   entryTerms,
+  publication,
+  publicationKey,
 } from "./ManhwaPortal";
 import { emptyTerms, type TermFilters } from "../catalog/ClassificationFilters";
 import { CatalogSearch, CatalogSources } from "./ManhwaCatalog";
@@ -26,19 +30,10 @@ import { dateLabel, errorMessage } from "../books/presentation";
 import "./manhwa.css";
 
 const statuses = manhwaStatuses();
-const visibleStatuses = (value: string) =>
-  value === "up-next"
-    ? [...statuses, ["up-next", "A continuación (anterior)"]]
-    : statuses;
-const publication = [
-  ["", "Sin dato"],
-  ["ongoing", "En publicación"],
-  ["completed", "Terminada"],
-  ["hiatus", "En pausa"],
-  ["cancelled", "Cancelada"],
-];
-const statusLabel = (value: string) =>
-  visibleStatuses(value).find(([key]) => key === value)?.[1] ?? value;
+const visibleStatuses = (value: string, language: Language) =>
+  manhwaStatuses(value === "up-next", language);
+const statusLabel = (value: string, language: Language) =>
+  visibleStatuses(value, language).find(([key]) => key === value)?.[1] ?? value;
 const maxChapter = 1_000_000;
 function synopsisParts(value: string) {
   const lines = value.split("\n");
@@ -61,6 +56,8 @@ function CommunityRating({
   snapshot?: Snapshot | null;
   localOnly: boolean;
 }) {
+  const { t: translate, language } = useInterfaceLocale();
+
   const [buckets, setBuckets] = useState<{ rating: number; count: number }[]>();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -76,7 +73,7 @@ function CommunityRating({
   return snapshot?.rating != null ? (
     <div
       className="external-rating is-badge manhwa-rating-detail"
-      aria-label="Puntaje de MangaUpdates"
+      aria-label={translate("ui.manhwa.manhwaworkspace.mangaupdates-rating")}
       onMouseEnter={load}
       onKeyDown={(e) => {
         if (e.key === "Escape") setOpen(false);
@@ -87,7 +84,7 @@ function CommunityRating({
         <button
           type="button"
           className="quiet"
-          aria-label="Desglose de calificaciones"
+          aria-label={translate("ui.manhwa.manhwaworkspace.rating-breakdown")}
           aria-expanded={open}
           onFocus={load}
           onClick={() => {
@@ -95,10 +92,10 @@ function CommunityRating({
             setOpen(!open);
           }}
         >
-          <strong>{ratingLabel(snapshot.rating)}</strong>
+          <strong>{ratingLabel(snapshot.rating, language)}</strong>
         </button>
       ) : (
-        <strong>{ratingLabel(snapshot.rating)}</strong>
+        <strong>{ratingLabel(snapshot.rating, language)}</strong>
       )}
       <small>
         {snapshot.votes} {snapshot.votes === 1 ? "voto" : "votos"}
@@ -107,21 +104,23 @@ function CommunityRating({
         <div
           className="manhwa-rating-popover"
           role="group"
-          aria-label="Votos por puntaje"
+          aria-label={translate("ui.manhwa.manhwaworkspace.votes-by-rating")}
         >
           <strong className="manhwa-rating-source">MangaUpdates</strong>
           {failed ? (
-            "Desglose no disponible."
+            translate("ui.manhwa.manhwaworkspace.breakdown-unavailable")
           ) : !buckets ? (
-            "Cargando desglose…"
+            translate("ui.manhwa.manhwaworkspace.loading-breakdown")
           ) : !buckets.length ? (
-            "Sin desglose disponible."
+            translate("ui.manhwa.manhwaworkspace.no-breakdown-available")
           ) : (
             <dl>
               {buckets.map(({ rating, count }) => (
                 <div key={rating}>
                   <dt>{rating}/10</dt>
-                  <dd>{count} votos</dd>
+                  <dd>
+                    {count} {translate("ui.manhwa.manhwaworkspace.votes")}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -132,10 +131,12 @@ function CommunityRating({
   ) : null;
 }
 function ManhwaTerms({ entry }: { entry: Entry }) {
+  const { t: translate } = useInterfaceLocale();
+
   return (
     [
-      ["genres", "Géneros", "genre"],
-      ["tags", "Etiquetas", "tag"],
+      ["genres", translate("ui.manhwa.manhwaworkspace.genres"), "genre"],
+      ["tags", translate("ui.manhwa.manhwaworkspace.tags"), "tag"],
     ] as const
   ).map(([key, label, kind]) => {
     const names = entryTerms(entry, key);
@@ -157,7 +158,10 @@ function ManhwaTerms({ entry }: { entry: Entry }) {
         {chips(names.slice(0, 10))}
         {names.length > 10 && (
           <details>
-            <summary>Ver {names.length - 10} más</summary>
+            <summary>
+              {translate("ui.manhwa.manhwaworkspace.view")} {names.length - 10}{" "}
+              {translate("ui.manhwa.manhwaworkspace.more")}
+            </summary>
             {chips(names.slice(10))}
           </details>
         )}
@@ -193,6 +197,10 @@ function Editor({
   onClose: () => void;
   onDirty: (dirty: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate, language } = useInterfaceLocale();
+
   const [draft, setDraft] = useState(entry);
   const [fileError, setFileError] = useState("");
   const [readingCover, setReadingCover] = useState(false);
@@ -208,16 +216,19 @@ function Editor({
     onDirty(true);
   }
   const fields = [
-    ["alternativeTitles", "Títulos alternativos"],
-    ["authors", "Autoría"],
-    ["artists", "Arte"],
-    ["genres", "Géneros"],
-    ["tags", "Etiquetas"],
+    [
+      "alternativeTitles",
+      translate("ui.manhwa.manhwaworkspace.alternate-titles"),
+    ],
+    ["authors", translate("ui.manhwa.manhwaworkspace.authors")],
+    ["artists", translate("ui.manhwa.manhwaworkspace.art")],
+    ["genres", translate("ui.manhwa.manhwaworkspace.genres")],
+    ["tags", translate("ui.manhwa.manhwaworkspace.tags")],
   ] as const;
   return (
     <form
       className="portal-card manhwa-editor"
-      aria-label="Editar ficha de manhwa"
+      aria-label={translate("ui.manhwa.manhwaworkspace.edit-manhwa-details")}
       onSubmit={(event) => {
         event.preventDefault();
         if (!busy && !readingCover)
@@ -234,10 +245,14 @@ function Editor({
           });
       }}
     >
-      <h1>{entry.id ? "Editar manhwa" : "Añadir manhwa"}</h1>
+      <h1>
+        {entry.id
+          ? translate("ui.manhwa.manhwaworkspace.edit-manhwa")
+          : translate("ui.manhwa.manhwaworkspace.add-manhwa")}
+      </h1>
       <fieldset disabled={busy}>
         <div className="manhwa-fields">
-          <Field label="Título">
+          <Field label={translate("ui.manhwa.manhwaworkspace.title")}>
             <input
               required
               maxLength={512}
@@ -245,31 +260,38 @@ function Editor({
               onChange={(e) => update("title", e.target.value)}
             />
           </Field>
-          <Field label="Estado de lectura">
+          <Field label={translate("ui.manhwa.manhwaworkspace.reading-status")}>
             <select
               value={draft.status}
               onChange={(e) => update("status", e.target.value)}
             >
-              {visibleStatuses(draft.status).map(([value, label]) => (
+              {visibleStatuses(draft.status, language).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Estado de publicación">
+          <Field
+            label={translate("ui.manhwa.manhwaworkspace.publication-status")}
+          >
             <select
               value={draft.publicationStatus}
               onChange={(e) => update("publicationStatus", e.target.value)}
             >
-              {publication.map(([value, label]) => (
+              <option value="">
+                {translate("ui.manhwa.manhwaworkspace.unknown")}
+              </option>
+              {Object.entries(publication).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {translate(label)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Último capítulo leído">
+          <Field
+            label={translate("ui.manhwa.manhwaworkspace.last-chapter-read")}
+          >
             <input
               type="number"
               required
@@ -282,8 +304,18 @@ function Editor({
           </Field>
           {(
             [
-              ["originalChapters", "Capítulos publicados en el original"],
-              ["translatedChapter", "Último capítulo traducido"],
+              [
+                "originalChapters",
+                translate(
+                  "ui.manhwa.manhwaworkspace.chapters-published-in-the-original",
+                ),
+              ],
+              [
+                "translatedChapter",
+                translate(
+                  "ui.manhwa.manhwaworkspace.latest-translated-chapter",
+                ),
+              ],
             ] as const
           ).map(([key, label]) => (
             <Field key={key} label={label}>
@@ -292,7 +324,7 @@ function Editor({
                 min={0}
                 max={maxChapter}
                 step={1}
-                placeholder="Sin dato"
+                placeholder={translate("ui.manhwa.manhwaworkspace.unknown")}
                 value={draft[key] ?? ""}
                 onChange={(e) =>
                   update(
@@ -303,7 +335,9 @@ function Editor({
               />
             </Field>
           ))}
-          <Field label="Idioma de traducción">
+          <Field
+            label={translate("ui.manhwa.manhwaworkspace.translation-language")}
+          >
             <input
               maxLength={35}
               value={draft.translationLanguage}
@@ -311,22 +345,26 @@ function Editor({
               onChange={(e) => update("translationLanguage", e.target.value)}
             />
           </Field>
-          <Field label="Fuente de traducción">
+          <Field
+            label={translate("ui.manhwa.manhwaworkspace.translation-source")}
+          >
             <input
               maxLength={2048}
               value={draft.translationSource}
-              placeholder="Plataforma o grupo (opcional)"
+              placeholder={translate(
+                "ui.manhwa.manhwaworkspace.platform-or-group-optional",
+              )}
               onChange={(e) => update("translationSource", e.target.value)}
             />
           </Field>
-          <Field label="Fecha de inicio">
+          <Field label={translate("ui.manhwa.manhwaworkspace.start-date")}>
             <input
               type="date"
               value={draft.startedOn}
               onChange={(e) => update("startedOn", e.target.value)}
             />
           </Field>
-          <Field label="Fecha de finalización">
+          <Field label={translate("ui.manhwa.manhwaworkspace.finish-date")}>
             <input
               type="date"
               min={draft.startedOn || undefined}
@@ -338,7 +376,9 @@ function Editor({
             <Field key={key} label={label}>
               <textarea
                 rows={2}
-                placeholder="Uno por línea"
+                placeholder={translate(
+                  "ui.manhwa.manhwaworkspace.one-per-line",
+                )}
                 value={lists[key]}
                 onChange={(e) => {
                   setLists({ ...lists, [key]: e.target.value });
@@ -347,7 +387,11 @@ function Editor({
               />
             </Field>
           ))}
-          <Field label="Portada local (PNG o JPG, hasta 1 MB)">
+          <Field
+            label={translate(
+              "ui.manhwa.manhwaworkspace.local-cover-png-or-jpg-up-to",
+            )}
+          >
             <input
               type="file"
               accept="image/png,image/jpeg"
@@ -360,7 +404,11 @@ function Editor({
                   !["image/png", "image/jpeg"].includes(file.type) ||
                   file.size > 1024 * 1024
                 ) {
-                  setFileError("Elegí una imagen PNG o JPG de hasta 1 MB.");
+                  setFileError(
+                    translate(
+                      "ui.manhwa.manhwaworkspace.choose-a-png-or-jpg-image-under",
+                    ),
+                  );
                   return;
                 }
                 setFileError("");
@@ -374,7 +422,11 @@ function Editor({
                 };
                 reader.onerror = () => {
                   setReadingCover(false);
-                  setFileError("No se pudo leer la portada.");
+                  setFileError(
+                    translate(
+                      "ui.manhwa.manhwaworkspace.could-not-read-the-cover-image",
+                    ),
+                  );
                 };
                 reader.readAsDataURL(file);
               }}
@@ -383,7 +435,7 @@ function Editor({
         </div>
         {fileError && (
           <p className="error-banner" role="alert">
-            {fileError}
+            {displayBackend(fileError)}
           </p>
         )}
         {draft.cover && (
@@ -395,11 +447,11 @@ function Editor({
               disabled={readingCover}
               onClick={() => update("cover", "")}
             >
-              Quitar portada
+              {translate("ui.manhwa.manhwaworkspace.remove-cover")}
             </button>
           </div>
         )}
-        <Field label="Sinopsis">
+        <Field label={translate("ui.manhwa.manhwaworkspace.synopsis")}>
           <textarea
             rows={4}
             maxLength={64000}
@@ -407,7 +459,7 @@ function Editor({
             onChange={(e) => update("synopsis", e.target.value)}
           />
         </Field>
-        <Field label="Notas personales">
+        <Field label={translate("ui.manhwa.manhwaworkspace.personal-notes")}>
           <textarea
             rows={3}
             maxLength={64000}
@@ -421,9 +473,9 @@ function Editor({
             checked={draft.favorite}
             onChange={(e) => update("favorite", e.target.checked)}
           />{" "}
-          Favorito
+          {translate("ui.manhwa.manhwaworkspace.favorite")}
         </label>
-        <Field label="Dónde lo leo">
+        <Field label={translate("ui.manhwa.manhwaworkspace.where-i-read-it")}>
           <input
             maxLength={2048}
             value={draft.readingLocation ?? ""}
@@ -436,7 +488,7 @@ function Editor({
             checked={!!draft.owned}
             onChange={(e) => update("owned", e.target.checked)}
           />{" "}
-          En propiedad
+          {translate("ui.manhwa.manhwaworkspace.owned")}
         </label>
         <RatingEditor
           busy={busy}
@@ -449,7 +501,7 @@ function Editor({
       </fieldset>
       <div className="catalog-actions">
         <button className="primary" disabled={busy || readingCover}>
-          Guardar manhwa
+          {translate("ui.manhwa.manhwaworkspace.save-manhwa")}
         </button>
         <button
           type="button"
@@ -457,7 +509,7 @@ function Editor({
           disabled={busy || readingCover}
           onClick={onClose}
         >
-          Cancelar
+          {translate("ui.manhwa.manhwaworkspace.cancel")}
         </button>
       </div>
     </form>
@@ -475,6 +527,10 @@ export default function ManhwaWorkspace({
   onBusy: (busy: boolean) => void;
   onDirty: (dirty: boolean) => void;
 }) {
+  const displayBackend = useBackendText();
+
+  const { t: translate, language } = useInterfaceLocale();
+
   const [items, setItems] = useState<Entry[]>([]);
   const [localEntry, setSelected] = useState<Entry>();
   const [preview, setPreview] = useState<Entry>();
@@ -631,14 +687,17 @@ export default function ManhwaWorkspace({
       ? Number(chapter)
       : null;
   const list = useManhwaSort(visible, [
-    ["Título", (e) => e.title],
+    [translate("ui.manhwa.manhwaworkspace.title"), (e) => e.title],
     [
-      "Autoría",
+      translate("ui.manhwa.manhwaworkspace.authors"),
       (e) => e.authors?.join(" · ") || e.catalog?.authors?.join(" · "),
     ],
-    ["Estado", (e) => statuses.findIndex(([status]) => status === e.status)],
-    ["Progreso", (e) => e.chapter],
-    ["Puntaje personal", (e) => e.rating],
+    [
+      translate("ui.manhwa.manhwaworkspace.status"),
+      (e) => statuses.findIndex(([status]) => status === e.status),
+    ],
+    [translate("ui.manhwa.manhwaworkspace.progress"), (e) => e.chapter],
+    [translate("ui.manhwa.manhwaworkspace.personal-rating"), (e) => e.rating],
   ]);
   const chapterDirty = !!selected && chapter !== String(selected.chapter);
   const locationDirty =
@@ -658,10 +717,13 @@ export default function ManhwaWorkspace({
     run(() => Manhwa.SetChapter(selected.id, value), rememberTracking);
   const catalog = selected?.catalog;
   return (
-    <section className="manhwa-workspace" aria-label="Biblioteca de manhwa">
+    <section
+      className="manhwa-workspace"
+      aria-label={translate("ui.manhwa.manhwaworkspace.manhwa-library")}
+    >
       {error && (
         <p role="alert" className="error-banner">
-          {error}
+          {displayBackend(error)}
         </p>
       )}
       {editing ? (
@@ -690,17 +752,21 @@ export default function ManhwaWorkspace({
             }}
           >
             {preview
-              ? "Volver"
+              ? translate("ui.manhwa.manhwaworkspace.back")
               : view === "portal"
-                ? "Volver al portal"
+                ? translate("ui.manhwa.manhwaworkspace.back-to-overview")
                 : view === "choices"
-                  ? "Volver a ¿Qué leo ahora?"
-                  : "Volver al listado"}
+                  ? translate(
+                      "ui.manhwa.manhwaworkspace.back-to-what-should-i-read-next",
+                    )
+                  : translate("ui.manhwa.manhwaworkspace.back-to-list")}
           </button>
           <div
             className="manhwa-profile"
             aria-label={
-              preview ? "Ficha de catálogo de manhwa" : "Ficha de manhwa"
+              preview
+                ? translate("ui.manhwa.manhwaworkspace.manhwa-catalog-details")
+                : translate("ui.manhwa.manhwaworkspace.manhwa-details")
             }
             role="region"
           >
@@ -712,18 +778,28 @@ export default function ManhwaWorkspace({
                   <button
                     type="button"
                     className="quiet"
-                    aria-label="Copiar título"
-                    title="Copiar título"
+                    aria-label={translate(
+                      "ui.manhwa.manhwaworkspace.copy-title",
+                    )}
+                    title={translate("ui.manhwa.manhwaworkspace.copy-title")}
                     onClick={() =>
                       void Clipboard.SetText(selected.title)
                         .then(() => setCopied(selected.title))
-                        .catch(() => setError("No se pudo copiar el título."))
+                        .catch(() =>
+                          setError(
+                            translate(
+                              "ui.manhwa.manhwaworkspace.could-not-copy-the-title",
+                            ),
+                          ),
+                        )
                     }
                   >
                     <span aria-hidden="true">⧉</span>
                   </button>
                   {copied === selected.title && (
-                    <small role="status">Copiado</small>
+                    <small role="status">
+                      {translate("ui.manhwa.manhwaworkspace.copied")}
+                    </small>
                   )}
                 </div>
                 <CommunityRating
@@ -736,7 +812,7 @@ export default function ManhwaWorkspace({
                 key={preview ? `catalog:${catalog?.id}` : selected.id}
                 tabs={[
                   {
-                    label: "Resumen",
+                    label: translate("ui.manhwa.manhwaworkspace.overview"),
                     content: (
                       <>
                         {!!(
@@ -753,37 +829,50 @@ export default function ManhwaWorkspace({
                           </p>
                         )}
                         <dl className="profile-facts">
-                          <dt>Autoría</dt>
+                          <dt>
+                            {translate("ui.manhwa.manhwaworkspace.authors")}
+                          </dt>
                           <dd>
                             {selected.authors?.join(" · ") ||
                               catalog?.authors?.join(" · ") ||
-                              "Sin dato"}
+                              translate("ui.manhwa.manhwaworkspace.unknown")}
                           </dd>
-                          <dt>Arte</dt>
+                          <dt>{translate("ui.manhwa.manhwaworkspace.art")}</dt>
                           <dd>
                             {selected.artists?.join(" · ") ||
                               catalog?.artists?.join(" · ") ||
-                              "Sin dato"}
+                              translate("ui.manhwa.manhwaworkspace.unknown")}
                           </dd>
-                          <dt>Publicación</dt>
+                          <dt>
+                            {translate("ui.manhwa.manhwaworkspace.publication")}
+                          </dt>
                           <dd>
-                            {publication.find(
-                              ([key]) =>
-                                key ===
-                                (selected.publicationStatus ||
+                            {translate(
+                              publicationKey(
+                                selected.publicationStatus ||
                                   catalog?.publicationStatus ||
-                                  ""),
-                            )?.[1] ?? "Sin dato"}
+                                  "",
+                              ) ?? "ui.manhwa.manhwaworkspace.unknown",
+                            )}
                           </dd>
-                          <dt>Capítulos del original</dt>
+                          <dt>
+                            {translate(
+                              "ui.manhwa.manhwaworkspace.original-chapters",
+                            )}
+                          </dt>
                           <dd>
                             {selected.originalChapters ??
                               catalog?.originalChapters ??
-                              "Sin dato"}
+                              translate("ui.manhwa.manhwaworkspace.unknown")}
                           </dd>
-                          <dt>Último capítulo traducido</dt>
+                          <dt>
+                            {translate(
+                              "ui.manhwa.manhwaworkspace.latest-translated-chapter",
+                            )}
+                          </dt>
                           <dd>
-                            {selected.translatedChapter ?? "Sin dato"}
+                            {selected.translatedChapter ??
+                              translate("ui.manhwa.manhwaworkspace.unknown")}
                             {selected.releaseCheck?.chapter != null && (
                               <small>
                                 {" "}
@@ -792,29 +881,45 @@ export default function ManhwaWorkspace({
                               </small>
                             )}
                           </dd>
-                          <dt>Idioma de traducción</dt>
+                          <dt>
+                            {translate(
+                              "ui.manhwa.manhwaworkspace.translation-language",
+                            )}
+                          </dt>
                           <dd>
                             {selected.translationLanguage === "en"
-                              ? "Inglés"
+                              ? translate("ui.manhwa.manhwaworkspace.english")
                               : selected.translationLanguage}
                           </dd>
-                          <dt>Fuente seguida</dt>
+                          <dt>
+                            {translate(
+                              "ui.manhwa.manhwaworkspace.followed-source",
+                            )}
+                          </dt>
                           <dd>
-                            {selected.translationSource || "Sin especificar"}
+                            {selected.translationSource ||
+                              translate(
+                                "ui.manhwa.manhwaworkspace.unspecified",
+                              )}
                           </dd>
                         </dl>
                         {newChapter(selected) && (
                           <p role="status" className="manhwa-release-alert">
-                            ! Cap. {selected.releaseCheck?.chapter} registrado ·
-                            leíste hasta el {selected.chapter}
+                            {translate(
+                              "manhwa.releaseProgress",
+                              selected.releaseCheck?.chapter,
+                              selected.chapter,
+                            )}
                           </p>
                         )}
                         {selected.releaseCheck && (
                           <p className="card-footnote">
-                            Última comprobación:{" "}
+                            {translate(
+                              "ui.manhwa.manhwaworkspace.last-checked",
+                            )}{" "}
                             {new Date(
                               selected.releaseCheck.checkedAt,
-                            ).toLocaleString("es")}
+                            ).toLocaleString(language)}
                           </p>
                         )}
                         <ManhwaTerms entry={selected} />
@@ -839,10 +944,14 @@ export default function ManhwaWorkspace({
                     ),
                   },
                   {
-                    label: "Notas",
+                    label: translate("ui.manhwa.manhwaworkspace.notes"),
                     content: (
                       <>
-                        <Field label="Notas personales">
+                        <Field
+                          label={translate(
+                            "ui.manhwa.manhwaworkspace.personal-notes",
+                          )}
+                        >
                           <textarea
                             rows={5}
                             maxLength={64000}
@@ -873,7 +982,7 @@ export default function ManhwaWorkspace({
                             )
                           }
                         >
-                          Guardar notas
+                          {translate("ui.manhwa.manhwaworkspace.save-notes")}
                         </button>
                       </>
                     ),
@@ -920,7 +1029,12 @@ export default function ManhwaWorkspace({
                   },
                   ...(
                     [
-                      ["official", "Traducciones oficiales"],
+                      [
+                        "official",
+                        translate(
+                          "ui.manhwa.manhwaworkspace.official-translations",
+                        ),
+                      ],
                       ["groups", "Scanlation"],
                     ] as const
                   ).map(([panel, label]) => ({
@@ -935,14 +1049,22 @@ export default function ManhwaWorkspace({
                         onRefresh={() => {}}
                       />
                     ) : (
-                      <p>Sin catálogo vinculado.</p>
+                      <p>
+                        {translate(
+                          "ui.manhwa.manhwaworkspace.no-linked-catalog-entry",
+                        )}
+                      </p>
                     ),
                   })),
                   {
-                    label: "Seguimiento",
+                    label: translate("ui.manhwa.manhwaworkspace.tracking"),
                     content: (
                       <>
-                        <Field label="Dónde lo leo">
+                        <Field
+                          label={translate(
+                            "ui.manhwa.manhwaworkspace.where-i-read-it",
+                          )}
+                        >
                           <input
                             maxLength={2048}
                             value={preview ? "" : location}
@@ -977,7 +1099,9 @@ export default function ManhwaWorkspace({
                             )
                           }
                         >
-                          Guardar lugar de lectura
+                          {translate(
+                            "ui.manhwa.manhwaworkspace.save-reading-location",
+                          )}
                         </button>
                         <label className="manhwa-check">
                           <input
@@ -1001,7 +1125,9 @@ export default function ManhwaWorkspace({
                               )
                             }
                           />{" "}
-                          Tiene edición R+19
+                          {translate(
+                            "ui.manhwa.manhwaworkspace.has-an-r-19-edition",
+                          )}
                         </label>
                         <CatalogSources
                           panel="tracking"
@@ -1026,7 +1152,7 @@ export default function ManhwaWorkspace({
                     ),
                   },
                   {
-                    label: "Enlaces",
+                    label: translate("ui.manhwa.manhwaworkspace.links"),
                     content:
                       catalog && synopsisParts(catalog.synopsis).sources ? (
                         <DescriptionText
@@ -1034,20 +1160,29 @@ export default function ManhwaWorkspace({
                           showSourceActions={false}
                         />
                       ) : (
-                        <p>Sin enlaces adicionales en la sinopsis.</p>
+                        <p>
+                          {translate(
+                            "ui.manhwa.manhwaworkspace.no-additional-links-in-the-synopsis",
+                          )}
+                        </p>
                       ),
                   },
                   {
-                    label: "Identificadores y fuentes",
+                    label: translate(
+                      "ui.manhwa.manhwaworkspace.identifiers-and-sources",
+                    ),
                     content: (
                       <dl className="profile-facts">
                         <dt>ID local</dt>
-                        <dd>{selected.id || "No agregada"}</dd>
+                        <dd>
+                          {selected.id ||
+                            translate("ui.manhwa.manhwaworkspace.not-added")}
+                        </dd>
                         <dt>ID de MangaUpdates</dt>
                         <dd>
                           {catalog && !catalog.id.startsWith("mangadex:")
                             ? catalog.id
-                            : "Sin dato"}
+                            : translate("ui.manhwa.manhwaworkspace.unknown")}
                         </dd>
                         {catalog?.mangaDexId && (
                           <>
@@ -1055,7 +1190,11 @@ export default function ManhwaWorkspace({
                             <dd>{catalog.mangaDexId}</dd>
                           </>
                         )}
-                        <dt>Fuente de metadata</dt>
+                        <dt>
+                          {translate(
+                            "ui.manhwa.manhwaworkspace.metadata-source",
+                          )}
+                        </dt>
                         <dd>
                           {catalog
                             ? catalog.id.startsWith("mangadex:")
@@ -1063,17 +1202,27 @@ export default function ManhwaWorkspace({
                               : catalog.mangaDexId
                                 ? "MangaUpdates · MangaDex (complemento)"
                                 : "MangaUpdates"
-                            : "Registro manual"}
+                            : translate(
+                                "ui.manhwa.manhwaworkspace.manual-entry",
+                              )}
                         </dd>
-                        <dt>Última actualización</dt>
+                        <dt>
+                          {translate("ui.manhwa.manhwaworkspace.last-updated")}
+                        </dt>
                         <dd>
                           {catalog?.fetchedAt
-                            ? new Date(catalog.fetchedAt).toLocaleString("es")
-                            : "Sin dato"}
+                            ? new Date(catalog.fetchedAt).toLocaleString(
+                                language,
+                              )
+                            : translate("ui.manhwa.manhwaworkspace.unknown")}
                         </dd>
                         {selected.translationGroupId && (
                           <>
-                            <dt>ID del grupo seguido</dt>
+                            <dt>
+                              {translate(
+                                "ui.manhwa.manhwaworkspace.followed-group-id",
+                              )}
+                            </dt>
                             <dd>{selected.translationGroupId}</dd>
                           </>
                         )}
@@ -1085,7 +1234,7 @@ export default function ManhwaWorkspace({
             </section>
             <section
               className="portal-card manhwa-tracking"
-              aria-label="Seguimiento"
+              aria-label={translate("ui.manhwa.manhwaworkspace.tracking")}
             >
               {preview && (
                 <button
@@ -1102,12 +1251,16 @@ export default function ManhwaWorkspace({
                     )
                   }
                 >
-                  {linkTarget ? "Confirmar vínculo" : "Añadir a mi biblioteca"}
+                  {linkTarget
+                    ? translate("ui.manhwa.manhwaworkspace.confirm-link")
+                    : translate("ui.manhwa.manhwaworkspace.add-to-my-library")}
                 </button>
               )}
-              <h2>Seguimiento</h2>
+              <h2>{translate("ui.manhwa.manhwaworkspace.tracking")}</h2>
               <fieldset disabled={!!preview || busy}>
-                <Field label="Estado de lectura">
+                <Field
+                  label={translate("ui.manhwa.manhwaworkspace.reading-status")}
+                >
                   <select
                     value={selected.status}
                     disabled={
@@ -1123,11 +1276,13 @@ export default function ManhwaWorkspace({
                       )
                     }
                   >
-                    {visibleStatuses(selected.status).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
+                    {visibleStatuses(selected.status, language).map(
+                      ([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ),
+                    )}
                   </select>
                 </Field>
                 <form
@@ -1136,19 +1291,25 @@ export default function ManhwaWorkspace({
                     e.currentTarget.querySelector("input")?.blur();
                   }}
                 >
-                  <span>Último capítulo leído</span>
+                  <span>
+                    {translate("ui.manhwa.manhwaworkspace.last-chapter-read")}
+                  </span>
                   <div className="manhwa-chapter">
                     <button
                       type="button"
                       className="secondary"
-                      aria-label="Restar un capítulo"
+                      aria-label={translate(
+                        "ui.manhwa.manhwaworkspace.subtract-one-chapter",
+                      )}
                       disabled={busy || chapterDirty || selected.chapter <= 0}
                       onClick={() => void saveChapter(selected.chapter - 1)}
                     >
                       −1
                     </button>
                     <input
-                      aria-label="Último capítulo leído"
+                      aria-label={translate(
+                        "ui.manhwa.manhwaworkspace.last-chapter-read",
+                      )}
                       inputMode="numeric"
                       value={chapter}
                       disabled={busy}
@@ -1162,7 +1323,9 @@ export default function ManhwaWorkspace({
                           onDirty(notes !== selected.notes || locationDirty);
                           if (draftChapter === null)
                             setError(
-                              "Ingresá un capítulo entero entre 0 y 1.000.000.",
+                              translate(
+                                "ui.manhwa.manhwaworkspace.enter-a-whole-chapter-number-between-0",
+                              ),
                             );
                         } else void saveChapter(draftChapter);
                       }}
@@ -1178,7 +1341,9 @@ export default function ManhwaWorkspace({
                     <button
                       type="button"
                       className="secondary"
-                      aria-label="Sumar un capítulo"
+                      aria-label={translate(
+                        "ui.manhwa.manhwaworkspace.add-one-chapter",
+                      )}
                       disabled={
                         busy || chapterDirty || selected.chapter >= maxChapter
                       }
@@ -1221,7 +1386,7 @@ export default function ManhwaWorkspace({
                     )
                   }
                 >
-                  Favorito
+                  {translate("ui.manhwa.manhwaworkspace.favorite")}
                 </button>
                 <label className="manhwa-check">
                   <input
@@ -1241,18 +1406,21 @@ export default function ManhwaWorkspace({
                       )
                     }
                   />{" "}
-                  En propiedad
+                  {translate("ui.manhwa.manhwaworkspace.owned")}
                 </label>
                 {selected.readingLocation && (
                   <p className="manhwa-reading-location">
-                    <strong>Dónde lo leo:</strong> {selected.readingLocation}
+                    <strong>
+                      {translate("ui.manhwa.manhwaworkspace.where-i-read-it-2")}
+                    </strong>{" "}
+                    {selected.readingLocation}
                   </p>
                 )}
                 <dl className="profile-facts">
-                  <dt>Inicio</dt>
-                  <dd>{dateLabel(selected.startedOn)}</dd>
-                  <dt>Finalización</dt>
-                  <dd>{dateLabel(selected.finishedOn)}</dd>
+                  <dt>{translate("ui.manhwa.manhwaworkspace.started")}</dt>
+                  <dd>{dateLabel(selected.startedOn, language)}</dd>
+                  <dt>{translate("ui.manhwa.manhwaworkspace.finished")}</dt>
+                  <dd>{dateLabel(selected.finishedOn, language)}</dd>
                 </dl>
                 <button
                   type="button"
@@ -1267,7 +1435,7 @@ export default function ManhwaWorkspace({
                     }
                   }}
                 >
-                  Editar ficha
+                  {translate("ui.manhwa.manhwaworkspace.edit-details")}
                 </button>
                 <button
                   type="button"
@@ -1277,7 +1445,10 @@ export default function ManhwaWorkspace({
                     if (
                       canLeave() &&
                       window.confirm(
-                        `¿Eliminar «${selected.title}» de la biblioteca?`,
+                        translate(
+                          "ui.manhwa.manhwaworkspace.delete-from-the-library",
+                          selected.title,
+                        ),
                       )
                     )
                       void run(
@@ -1291,7 +1462,7 @@ export default function ManhwaWorkspace({
                       );
                   }}
                 >
-                  Eliminar manhwa
+                  {translate("ui.manhwa.manhwaworkspace.delete-manhwa")}
                 </button>
               </fieldset>
             </section>
@@ -1300,11 +1471,18 @@ export default function ManhwaWorkspace({
       ) : (
         <>
           {!localOnly && checking && (
-            <p role="status">Comprobando novedades de traducción…</p>
+            <p role="status">
+              {translate(
+                "ui.manhwa.manhwaworkspace.checking-for-translation-updates",
+              )}
+            </p>
           )}
           {!localOnly && checkError && (
             <p className="card-footnote">
-              No se completó la revisión: {checkError}
+              {translate(
+                "ui.manhwa.manhwaworkspace.the-check-could-not-be-completed",
+              )}{" "}
+              {displayBackend(checkError)}
             </p>
           )}
           {view !== "portal" && (
@@ -1313,20 +1491,26 @@ export default function ManhwaWorkspace({
                 className="back-link list-back"
                 onClick={() => setView("portal")}
               >
-                Volver al portal
+                {translate("ui.manhwa.manhwaworkspace.back-to-overview")}
               </button>
               {view === "list" && (
-                <nav className="status-tabs" aria-label="Estados de manhwa">
+                <nav
+                  className="status-tabs"
+                  aria-label={translate(
+                    "ui.manhwa.manhwaworkspace.manhwa-statuses",
+                  )}
+                >
                   <button
                     aria-pressed={filter === ""}
                     onClick={() => setFilter("")}
                   >
-                    Todos
+                    {translate("ui.manhwa.manhwaworkspace.all")}
                   </button>
                   {visibleStatuses(
                     items.some((item) => item.status === "up-next")
                       ? "up-next"
                       : "",
+                    language,
                   ).map(([value, label]) => (
                     <button
                       key={value}
@@ -1342,7 +1526,14 @@ export default function ManhwaWorkspace({
           )}
           <div className="page-heading">
             <h1 className="manhwa-page-title">
-              Manhwa{view === "choices" && <span>¿Qué leo ahora?</span>}
+              Manhwa
+              {view === "choices" && (
+                <span>
+                  {translate(
+                    "ui.manhwa.manhwaworkspace.what-should-i-read-next",
+                  )}
+                </span>
+              )}
             </h1>
             <button
               type="button"
@@ -1355,7 +1546,7 @@ export default function ManhwaWorkspace({
                 );
               }}
             >
-              Añadir manhwa
+              {translate("ui.manhwa.manhwaworkspace.add-manhwa")}
             </button>
           </div>
           {view !== "choices" && hasLoaded && (
@@ -1376,7 +1567,9 @@ export default function ManhwaWorkspace({
             />
           )}
           {loading ? (
-            <p role="status">Cargando manhwa…</p>
+            <p role="status">
+              {translate("ui.manhwa.manhwaworkspace.loading-manhwa")}
+            </p>
           ) : !hasLoaded ? (
             <button
               className="secondary"
@@ -1385,7 +1578,7 @@ export default function ManhwaWorkspace({
                 setReload((value) => value + 1);
               }}
             >
-              Reintentar
+              {translate("ui.manhwa.manhwaworkspace.retry")}
             </button>
           ) : view === "choices" ? (
             <ReadingChoices
@@ -1410,21 +1603,25 @@ export default function ManhwaWorkspace({
               />
               {!items.length && (
                 <p className="card-footnote">
-                  Añadí tu primer manhwa para seguir sus capítulos.
+                  {translate(
+                    "ui.manhwa.manhwaworkspace.add-your-first-manhwa-to-track-its",
+                  )}
                 </p>
               )}
             </>
           ) : !visible.length ? (
             <p className="empty-state">
               {items.length
-                ? "No hay coincidencias en este listado."
-                : "Añadí tu primer manhwa para seguir sus capítulos."}
+                ? translate("ui.manhwa.manhwaworkspace.no-matches-in-this-list")
+                : translate(
+                    "ui.manhwa.manhwaworkspace.add-your-first-manhwa-to-track-its",
+                  )}
             </p>
           ) : (
             <div className="novel-list-table-wrap">
               <table
                 className="novel-list-table manhwa-table"
-                aria-label="Listado de manhwa"
+                aria-label={translate("ui.manhwa.manhwaworkspace.manhwa-list")}
               >
                 {list.headers}
                 <tbody>
@@ -1450,10 +1647,15 @@ export default function ManhwaWorkspace({
                           entry.catalog?.authors?.join(" · ") ||
                           "—"}
                       </td>
-                      <td>{statusLabel(entry.status)}</td>
-                      <td>Cap. {entry.chapter}</td>
+                      <td>{statusLabel(entry.status, language)}</td>
                       <td>
-                        {entry.rating == null ? "—" : ratingLabel(entry.rating)}
+                        {translate("ui.manhwa.manhwaworkspace.ch")}{" "}
+                        {entry.chapter}
+                      </td>
+                      <td>
+                        {entry.rating == null
+                          ? "—"
+                          : ratingLabel(entry.rating, language)}
                       </td>
                     </tr>
                   ))}

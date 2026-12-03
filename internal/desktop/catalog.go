@@ -231,7 +231,23 @@ func (c *Catalog) Link(bookID, token string) (books.Book, error) {
 	return s.LinkCatalog(context.Background(), bookID, snapshot)
 }
 func (c *Catalog) Refresh(bookID string) (books.Book, error) {
-	before, err := c.library.GetBook(bookID, books.MediumBooks)
+	return c.refresh(context.Background(), bookID, nil)
+}
+
+func (c *Catalog) refresh(parent context.Context, bookID string, expectedEpoch *uint64) (books.Book, error) {
+	ctx, cancel := context.WithTimeout(parent, 25*time.Second)
+	defer cancel()
+	c.library.gate.RLock()
+	epoch := c.library.dataEpoch
+	s, err := c.library.scoped(books.MediumBooks, true)
+	var before books.Book
+	if err == nil && expectedEpoch != nil && epoch != *expectedEpoch {
+		err = errRefreshInterrupted
+	}
+	if err == nil {
+		before, err = s.Get(ctx, bookID)
+	}
+	c.library.gate.RUnlock()
 	if err != nil {
 		return books.Book{}, err
 	}
@@ -239,8 +255,6 @@ func (c *Catalog) Refresh(bookID string) (books.Book, error) {
 	if old == nil {
 		return books.Book{}, errors.New("esta edición no está vinculada")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
-	defer cancel()
 	fresh, err := c.service.Resolve(ctx, old.Edition.ID)
 	if err != nil {
 		return books.Book{}, err
@@ -250,7 +264,9 @@ func (c *Catalog) Refresh(bookID string) (books.Book, error) {
 	if c.library.closing {
 		return books.Book{}, errors.New("Trove se está cerrando")
 	}
-	s, _ := c.library.service.ForMedium(books.MediumBooks)
+	if epoch != c.library.dataEpoch || (c.health != nil && c.health.State().LocalOnly) {
+		return books.Book{}, errRefreshInterrupted
+	}
 	current, err := s.Get(ctx, bookID)
 	if err != nil {
 		return books.Book{}, err

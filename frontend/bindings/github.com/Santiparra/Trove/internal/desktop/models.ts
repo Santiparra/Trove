@@ -20,6 +20,9 @@ import * as novelcatalog$0 from "../novelcatalog/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as novels$0 from "../novels/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as storygraph$0 from "../storygraph/models.js";
 
 export class BookReadingChoices {
     "items": books$0.Book[];
@@ -194,6 +197,59 @@ export class Info {
     }
 }
 
+export class MetadataRefreshStatus {
+    "phase": string;
+    "total": number;
+    "updated": number;
+    "skipped": number;
+    "paused": number;
+    "failed": number;
+    "pending": number;
+    "current": string;
+    "detail": string;
+
+    /** Creates a new MetadataRefreshStatus instance. */
+    constructor($$source: Partial<MetadataRefreshStatus> = {}) {
+        if (!("phase" in $$source)) {
+            this["phase"] = "";
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("updated" in $$source)) {
+            this["updated"] = 0;
+        }
+        if (!("skipped" in $$source)) {
+            this["skipped"] = 0;
+        }
+        if (!("paused" in $$source)) {
+            this["paused"] = 0;
+        }
+        if (!("failed" in $$source)) {
+            this["failed"] = 0;
+        }
+        if (!("pending" in $$source)) {
+            this["pending"] = 0;
+        }
+        if (!("current" in $$source)) {
+            this["current"] = "";
+        }
+        if (!("detail" in $$source)) {
+            this["detail"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MetadataRefreshStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MetadataRefreshStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MetadataRefreshStatus($$parsedSource as Partial<MetadataRefreshStatus>);
+    }
+}
+
 export class NovelPreview {
     "token": string;
     "series": novelcatalog$0.Series;
@@ -272,6 +328,72 @@ export class NovelReadingChoices {
     }
 }
 
+export class StoryManualChoice {
+    "number": number;
+    "title": string;
+    "volume": number;
+
+    /** Creates a new StoryManualChoice instance. */
+    constructor($$source: Partial<StoryManualChoice> = {}) {
+        if (!("number" in $$source)) {
+            this["number"] = 0;
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("volume" in $$source)) {
+            this["volume"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StoryManualChoice instance from a string or object.
+     */
+    static createFrom($$source: any = {}): StoryManualChoice {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StoryManualChoice($$parsedSource as Partial<StoryManualChoice>);
+    }
+}
+
+export class StoryTargetDetails {
+    "target": storygraph$0.Target;
+    "authors"?: string[];
+    "coverURL"?: string;
+    "publishedOn"?: string;
+    "publisher"?: string;
+    "language"?: string;
+    "format"?: string;
+    "isbn"?: string;
+    "volumeTitle"?: string;
+
+    /** Creates a new StoryTargetDetails instance. */
+    constructor($$source: Partial<StoryTargetDetails> = {}) {
+        if (!("target" in $$source)) {
+            this["target"] = (new storygraph$0.Target());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StoryTargetDetails instance from a string or object.
+     */
+    static createFrom($$source: any = {}): StoryTargetDetails {
+        const $$createField0_0 = $$createType13;
+        const $$createField1_0 = $$createType14;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("target" in $$parsedSource) {
+            $$parsedSource["target"] = $$createField0_0($$parsedSource["target"]);
+        }
+        if ("authors" in $$parsedSource) {
+            $$parsedSource["authors"] = $$createField1_0($$parsedSource["authors"]);
+        }
+        return new StoryTargetDetails($$parsedSource as Partial<StoryTargetDetails>);
+    }
+}
+
 // Private type creation functions
 const $$createType0 = books$0.Book.createFrom;
 const $$createType1 = $Create.Array($$createType0);
@@ -286,3 +408,5 @@ const $$createType9 = novelcatalog$0.Publication.createFrom;
 const $$createType10 = novels$0.CatalogMatch.createFrom;
 const $$createType11 = novels$0.Novel.createFrom;
 const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = storygraph$0.Target.createFrom;
+const $$createType14 = $Create.Array($Create.Any);

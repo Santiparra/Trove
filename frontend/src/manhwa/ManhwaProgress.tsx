@@ -1,3 +1,4 @@
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 export default function ManhwaProgress({
   chapter,
   total,
@@ -7,6 +8,8 @@ export default function ManhwaProgress({
   total?: number | null;
   notes?: string;
 }) {
+  const { t: translate } = useInterfaceLocale();
+
   if (!total || total < 1) return null;
   const seasons = (notes ?? "").split("\n").flatMap((line) => {
     const match =
@@ -22,14 +25,19 @@ export default function ManhwaProgress({
   return (
     <section
       className="manhwa-progress"
-      aria-label="Progreso respecto al original"
+      aria-label={translate(
+        "ui.manhwa.manhwaprogress.progress-through-the-original",
+      )}
     >
       <strong>
-        Progreso · {chapter} / {total} capítulos
+        {translate("ui.manhwa.manhwaprogress.progress")} {chapter} / {total}{" "}
+        {translate("ui.manhwa.manhwaprogress.chapters")}
       </strong>
       <div className="manhwa-progress-track">
         <progress
-          aria-label="Capítulos leídos del original"
+          aria-label={translate(
+            "ui.manhwa.manhwaprogress.original-chapters-read",
+          )}
           value={Math.min(chapter, total)}
           max={total}
         />
@@ -39,7 +47,11 @@ export default function ManhwaProgress({
             <span
               key={i}
               style={{ left: `${(end / total) * 100}%` }}
-              title={`Fin de temporada ${season}: capítulo ${end}`}
+              title={translate(
+                "ui.manhwa.manhwaprogress.end-of-season-chapter",
+                season,
+                end,
+              )}
             />
           ))}
       </div>
