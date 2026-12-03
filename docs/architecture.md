@@ -56,7 +56,9 @@ Each medium has its own identity and rules. Sharing mechanisms does not require 
 
 Books uses Hardcover as its primary catalog. Open Library supplements missing fields for the selected edition using a safe ISBN match. It is not automatically promoted to primary and is not queried for every search candidate. Snapshots keep remote references, sources, and warnings separate from personal data. Refreshing does not overwrite title, authors, series, notes, status, or dates; a failed refresh preserves the previous snapshot.
 
-Go prepares a selection and confirms it through a temporary token, rather than accepting a frontend-supplied snapshot. Local matches require review before linking; an already-linked entity opens without creating a duplicate. External-service importers are not implemented yet.
+Go prepares a selection and confirms it through a temporary token, rather than accepting a frontend-supplied snapshot. Local matches require review before linking; an already-linked entity opens without creating a duplicate.
+
+StoryGraph CSV import is separate from native recovery. Go parses the CSV and persists the review and reconciliation queue. Impact is computed per destination and checked again at confirmation. SQLite applies the destination's write set and reimport receipts in one transaction; a rebuild first creates a recoverable snapshot. The frontend presents review decisions, impact, and confirmation.
 
 Light Novels uses RanobeDB series identities, explicitly ordered main-book references, and single complete releases. Original titles and source ordering are preserved separately from local reading positions. Hardcover supplements only verified ISBN/language/format matches and checks its structured book category; community genre tags are not used as medium classification. The novel path does not invoke Open Library or approximate Hardcover title searches.
 

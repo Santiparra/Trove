@@ -4,12 +4,13 @@ A local multimedia library and personal activity journal for **Windows x64**. Yo
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release: Manhwa.** Track chapters, follow translation updates, and pick your next read from your own backlog. See the [release notes](docs/releases/manhwa-library.md) for changes since v0.1.13.
+**This release: StoryGraph import.** Review a StoryGraph CSV, match its entries, and apply changes to Books or Light Novels. See the [release notes](docs/releases/storygraph-import.md) for changes since v0.1.16.
 
 Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. The application currently uses a Spanish interface. Public documentation is maintained in English, with a short Spanish guide reviewed when preparing PRs to `main`.
 
 ## Available features
 
+- **StoryGraph import:** assign rows to Books, Light Novels, or both; review catalog matches and inspect the impact before applying changes. Unresolved rows can stay in the saved review while you import the resolved ones.
 - **Manhwa:** an independent library with chapter tracking, personal ratings and notes, optional MangaUpdates and MangaDex metadata, and a separate **Al día** status. The portal highlights new chapters from verified followed groups, while **¿Qué leo ahora?** helps you compare and filter your local backlog.
 
 - **Books:** unified search across the local library and Hardcover, with Open Library providing complementary metadata for a safely identified edition.
@@ -31,7 +32,7 @@ Trove is a personal project, publicly available for anyone who finds it useful o
 
 Hardcover requires a catalog access key; RanobeDB and Open Library do not. Light Novels can use RanobeDB without configuring Hardcover, with reduced complementary metadata. Manual entry creation and personal library management work without a key or connection. See the [user guide](docs/usage.md).
 
-Other media sections are under construction. Importing from external services is not implemented. Lists, searches, series, and operations are scoped to the selected medium.
+Other media sections are under construction. StoryGraph CSV import supports Books and Light Novels. Lists, searches, series, and operations are scoped to the selected medium.
 
 ## Download and run
 

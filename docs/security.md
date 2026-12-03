@@ -2,6 +2,8 @@
 
 Trove keeps your library local. It has no Trove accounts, telemetry, or integrated AI. Books queries Hardcover with optional Open Library supplementation. Light Novels queries RanobeDB with verified Hardcover ISBN supplementation. Manhwa queries MangaUpdates and MangaDex for optional catalog data; release checks send the linked work and selected group identifiers, not your reading progress. The packaged frontend does not load arbitrary remote scripts or images.
 
+StoryGraph CSV files are parsed locally. Catalog reconciliation can send ISBNs, catalog identifiers, or text entered in the catalog search to the relevant providers. Personal fields from the CSV stay in the local review and library. Backups can contain retained CSV fields in the review and reimport receipts; treat them as private library data.
+
 SQLite and backups are not encrypted by Trove: anyone with access to those files can read them. Device and storage-account protection depend on Windows and the configured storage service. Credentials, libraries, and personal paths are not bundled in the executable.
 
 ## Files and recovery
