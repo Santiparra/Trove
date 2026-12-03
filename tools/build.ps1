@@ -21,8 +21,9 @@ try {
     [System.IO.Directory]::CreateDirectory($out) | Out-Null
     $exe = Join-Path $out 'Trove.exe'
     $env:CGO_ENABLED = '0'
+    $tags = if ($Profile -eq 'habitual') { 'production,trove_stable' } else { 'production' }
     $flags = "-H windowsgui -X main.defaultProfile=$Profile -X main.version=$Version -X main.revision=$Revision -X main.buildID=$BuildID"
-    Invoke-Checked 'go' @('build', '-tags', 'production', '-trimpath', '-buildvcs=false', '-ldflags', $flags, '-o', $exe, '.')
+    Invoke-Checked 'go' @('build', '-tags', $tags, '-trimpath', '-buildvcs=false', '-ldflags', $flags, '-o', $exe, '.')
     Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $out 'LICENSE')
     $identity = [ordered]@{ version = $Version; revision = $Revision; profile = $Profile; platform = 'windows-x64'; buildID = $BuildID }
     $identity | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'build-info.json') -Encoding UTF8

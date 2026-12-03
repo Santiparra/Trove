@@ -12,6 +12,7 @@ import (
 
 	"github.com/Santiparra/Trove/internal/backup"
 	"github.com/Santiparra/Trove/internal/books"
+	_ "github.com/Santiparra/Trove/internal/branding"
 	"github.com/Santiparra/Trove/internal/catalog"
 	"github.com/Santiparra/Trove/internal/config"
 	"github.com/Santiparra/Trove/internal/credentials"

@@ -36,7 +36,8 @@ try {
     $flags = "-H windowsgui -X main.defaultProfile=$($identity.profile) -X main.version=$($identity.version) -X main.revision=$($identity.revision) -X main.buildID=$($identity.buildID)"
     $env:CGO_ENABLED = '0'
     $exe = Join-Path $work 'Trove.exe'
-    Invoke-Checked 'go' @('build', '-tags', 'production', '-trimpath', '-buildvcs=false', '-ldflags', $flags, '-o', $exe, '.')
+    $tags = if ($identity.profile -eq 'habitual') { 'production,trove_stable' } else { 'production' }
+    Invoke-Checked 'go' @('build', '-tags', $tags, '-trimpath', '-buildvcs=false', '-ldflags', $flags, '-o', $exe, '.')
     Test-ExecutableIdentity $exe (Join-Path $work 'empty-cwd') $identity.version $identity.revision $identity.profile
     Test-ExecutableIdentity (Join-Path $portable 'Trove.exe') (Join-Path $work 'portable-cwd') $identity.version $identity.revision $identity.profile
 }
