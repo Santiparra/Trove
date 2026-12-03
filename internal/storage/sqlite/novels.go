@@ -11,7 +11,9 @@ import (
 	"github.com/Santiparra/Trove/internal/novels"
 )
 
-func readNovels(ctx context.Context, db *sql.DB) ([]novels.Novel, error) {
+func readNovels(ctx context.Context, db interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}) ([]novels.Novel, error) {
 	items := []novels.Novel{}
 	rows, err := db.QueryContext(ctx, "SELECT id,data_json FROM novels ORDER BY id")
 	if err != nil {

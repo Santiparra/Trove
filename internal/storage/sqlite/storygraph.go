@@ -9,7 +9,12 @@ import (
 	"github.com/Santiparra/Trove/internal/storygraph"
 )
 
-func readStoryGraph(ctx context.Context, db *sql.DB) (*storygraph.Review, error) {
+type storyGraphReader interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+func readStoryGraph(ctx context.Context, db storyGraphReader) (*storygraph.Review, error) {
 	var raw string
 	if err := db.QueryRowContext(ctx, "SELECT data_json FROM storygraph_review WHERE id=1").Scan(&raw); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -64,4 +69,37 @@ func (s *Store) ChangeStoryGraphReview(ctx context.Context, change func(*storygr
 	}
 	s.changed()
 	return review, nil
+}
+
+func readStoryGraphReceipts(ctx context.Context, db storyGraphReader, medium string) ([]storygraph.Receipt, error) {
+	rows, err := db.QueryContext(ctx, `SELECT data_json FROM storygraph_receipts WHERE (?='' OR medium=?) ORDER BY medium,source_key`, medium, medium)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []storygraph.Receipt
+	for rows.Next() {
+		var raw string
+		var receipt storygraph.Receipt
+		if err = rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		if err = json.Unmarshal([]byte(raw), &receipt); err != nil {
+			return nil, err
+		}
+		if !receipt.Valid() {
+			return nil, errors.New("procedencia de StoryGraph inválida")
+		}
+		out = append(out, receipt)
+	}
+	return out, rows.Err()
+}
+
+func writeStoryGraphReceipt(ctx context.Context, tx *sql.Tx, receipt storygraph.Receipt) error {
+	raw, err := json.Marshal(receipt)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO storygraph_receipts(medium,source_key,data_json) VALUES(?,?,?) ON CONFLICT(medium,source_key) DO UPDATE SET data_json=excluded.data_json`, receipt.Medium, receipt.Key, string(raw))
+	return err
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/Santiparra/Trove/internal/storygraph"
 )
@@ -12,9 +13,12 @@ import (
 type storyGraphStore interface {
 	StoryGraphReview(context.Context) (*storygraph.Review, error)
 	ChangeStoryGraphReview(context.Context, func(*storygraph.Review) (*storygraph.Review, error)) (*storygraph.Review, error)
+	StoryGraphApplication(context.Context, string, string, string, map[int]storygraph.Material) (storygraph.Applied, error)
 }
 
 type StoryGraph struct {
+	plansMu  sync.Mutex
+	plans    map[string]storyApplication
 	resolver *storyResolver
 	store    storyGraphStore
 	library  *Library

@@ -5,6 +5,138 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+export class Applied {
+    "impact": Impact;
+    "backupPath"?: string;
+
+    /** Creates a new Applied instance. */
+    constructor($$source: Partial<Applied> = {}) {
+        if (!("impact" in $$source)) {
+            this["impact"] = (new Impact());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Applied instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Applied {
+        const $$createField0_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("impact" in $$parsedSource) {
+            $$parsedSource["impact"] = $$createField0_0($$parsedSource["impact"]);
+        }
+        return new Applied($$parsedSource as Partial<Applied>);
+    }
+}
+
+export class Change {
+    "field": string;
+    "before": string;
+    "after": string;
+
+    /** Creates a new Change instance. */
+    constructor($$source: Partial<Change> = {}) {
+        if (!("field" in $$source)) {
+            this["field"] = "";
+        }
+        if (!("before" in $$source)) {
+            this["before"] = "";
+        }
+        if (!("after" in $$source)) {
+            this["after"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Change instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Change {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Change($$parsedSource as Partial<Change>);
+    }
+}
+
+export class Impact {
+    "medium": string;
+    "policy": string;
+    "token": string;
+    "allowed": boolean;
+    "added": number;
+    "updated": number;
+    "kept": number;
+    "pending": number;
+    "undecided": number;
+    "discarded": number;
+    "removed": number;
+    "removedVolumes": number;
+    "clearsLibrary": boolean;
+    "rows": RowImpact[];
+
+    /** Creates a new Impact instance. */
+    constructor($$source: Partial<Impact> = {}) {
+        if (!("medium" in $$source)) {
+            this["medium"] = "";
+        }
+        if (!("policy" in $$source)) {
+            this["policy"] = "";
+        }
+        if (!("token" in $$source)) {
+            this["token"] = "";
+        }
+        if (!("allowed" in $$source)) {
+            this["allowed"] = false;
+        }
+        if (!("added" in $$source)) {
+            this["added"] = 0;
+        }
+        if (!("updated" in $$source)) {
+            this["updated"] = 0;
+        }
+        if (!("kept" in $$source)) {
+            this["kept"] = 0;
+        }
+        if (!("pending" in $$source)) {
+            this["pending"] = 0;
+        }
+        if (!("undecided" in $$source)) {
+            this["undecided"] = 0;
+        }
+        if (!("discarded" in $$source)) {
+            this["discarded"] = 0;
+        }
+        if (!("removed" in $$source)) {
+            this["removed"] = 0;
+        }
+        if (!("removedVolumes" in $$source)) {
+            this["removedVolumes"] = 0;
+        }
+        if (!("clearsLibrary" in $$source)) {
+            this["clearsLibrary"] = false;
+        }
+        if (!("rows" in $$source)) {
+            this["rows"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Impact instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Impact {
+        const $$createField13_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("rows" in $$parsedSource) {
+            $$parsedSource["rows"] = $$createField13_0($$parsedSource["rows"]);
+        }
+        return new Impact($$parsedSource as Partial<Impact>);
+    }
+}
+
 export class Match {
     "state": string;
     "detail"?: string;
@@ -28,8 +160,8 @@ export class Match {
      * Creates a new Match instance from a string or object.
      */
     static createFrom($$source: any = {}): Match {
-        const $$createField2_0 = $$createType1;
-        const $$createField3_0 = $$createType2;
+        const $$createField2_0 = $$createType4;
+        const $$createField3_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("choices" in $$parsedSource) {
             $$parsedSource["choices"] = $$createField2_0($$parsedSource["choices"]);
@@ -74,7 +206,7 @@ export class Review {
      * Creates a new Review instance from a string or object.
      */
     static createFrom($$source: any = {}): Review {
-        const $$createField5_0 = $$createType4;
+        const $$createField5_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("rows" in $$parsedSource) {
             $$parsedSource["rows"] = $$createField5_0($$parsedSource["rows"]);
@@ -114,8 +246,8 @@ export class Row {
      * Creates a new Row instance from a string or object.
      */
     static createFrom($$source: any = {}): Row {
-        const $$createField0_0 = $$createType6;
-        const $$createField2_0 = $$createType7;
+        const $$createField0_0 = $$createType9;
+        const $$createField2_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("matches" in $$parsedSource) {
             $$parsedSource["matches"] = $$createField0_0($$parsedSource["matches"]);
@@ -124,6 +256,42 @@ export class Row {
             $$parsedSource["fields"] = $$createField2_0($$parsedSource["fields"]);
         }
         return new Row($$parsedSource as Partial<Row>);
+    }
+}
+
+export class RowImpact {
+    "needsCatalog"?: boolean;
+    "number": number;
+    "title": string;
+    "action": string;
+    "detail"?: string;
+    "changes"?: Change[];
+
+    /** Creates a new RowImpact instance. */
+    constructor($$source: Partial<RowImpact> = {}) {
+        if (!("number" in $$source)) {
+            this["number"] = 0;
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("action" in $$source)) {
+            this["action"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RowImpact instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RowImpact {
+        const $$createField5_0 = $$createType12;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("changes" in $$parsedSource) {
+            $$parsedSource["changes"] = $$createField5_0($$parsedSource["changes"]);
+        }
+        return new RowImpact($$parsedSource as Partial<RowImpact>);
     }
 }
 
@@ -160,11 +328,16 @@ export class Target {
 }
 
 // Private type creation functions
-const $$createType0 = Target.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $Create.Nullable($$createType0);
-const $$createType3 = Row.createFrom;
+const $$createType0 = Impact.createFrom;
+const $$createType1 = RowImpact.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = Target.createFrom;
 const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = Match.createFrom;
-const $$createType6 = $Create.Map($Create.Any, $$createType5);
-const $$createType7 = $Create.Map($Create.Any, $Create.Any);
+const $$createType5 = $Create.Nullable($$createType3);
+const $$createType6 = Row.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = Match.createFrom;
+const $$createType9 = $Create.Map($Create.Any, $$createType8);
+const $$createType10 = $Create.Map($Create.Any, $Create.Any);
+const $$createType11 = Change.createFrom;
+const $$createType12 = $Create.Array($$createType11);

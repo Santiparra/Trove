@@ -3,6 +3,7 @@ import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { errorMessage } from "../books/presentation";
 import Conciliation, { queueCounts } from "./Conciliation";
+import ImportApplication from "./ImportApplication";
 import "./storygraph.css";
 
 const destinations = [
@@ -125,6 +126,12 @@ export default function StoryGraphReview({
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
   const undecided = review?.rows.filter((row) => !row.destination).length ?? 0;
   const counts = review ? queueCounts(review) : null;
+  function applicationBusy(value: boolean) {
+    writing.current = value;
+    generation.current++;
+    setBusy(value);
+    onBusy(value);
+  }
 
   return (
     <section className="storygraph" aria-label="Revisión de StoryGraph">
@@ -147,7 +154,8 @@ export default function StoryGraphReview({
       </div>
       <p className="card-footnote">
         Asigná destinos y elegí una política por biblioteca. La revisión se
-        guarda en este perfil y todavía no modifica tus bibliotecas.
+        guarda en este perfil. Los cambios se escriben cuando confirmás el
+        impacto.
       </p>
       {loading && <p role="status">Cargando revisión guardada…</p>}
       {error && (
@@ -280,6 +288,12 @@ export default function StoryGraphReview({
               </small>
             )}
           </section>
+          <ImportApplication
+            key={review.id}
+            review={review}
+            busy={busy}
+            onBusy={applicationBusy}
+          />
           <div className="storygraph-toolbar">
             <input
               type="search"

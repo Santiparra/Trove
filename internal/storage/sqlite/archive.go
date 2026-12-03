@@ -263,6 +263,12 @@ func exportCatalog(ctx context.Context, db *sql.DB, doc backup.Document) (backup
 			return doc, err
 		}
 	}
+	if version >= 11 && doc.Version >= 11 {
+		doc.Catalog.StoryGraphReceipts, err = readStoryGraphReceipts(ctx, db, "")
+		if err != nil {
+			return doc, err
+		}
+	}
 	return doc, doc.Validate()
 }
 
@@ -376,6 +382,11 @@ func (s *Store) Prepare(ctx context.Context, doc backup.Document, path string) e
 	}
 	if doc.Catalog.StoryGraph != nil {
 		if err = writeStoryGraph(ctx, tx, doc.Catalog.StoryGraph); err != nil {
+			return err
+		}
+	}
+	for _, receipt := range doc.Catalog.StoryGraphReceipts {
+		if err = writeStoryGraphReceipt(ctx, tx, receipt); err != nil {
 			return err
 		}
 	}

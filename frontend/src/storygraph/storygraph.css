@@ -110,3 +110,26 @@
   text-align: left;
   justify-self: start;
 }
+.storygraph-application {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.storygraph-application h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.storygraph .storygraph-replace-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.storygraph-impact-details {
+  margin-top: 12px;
+}
+.storygraph-impact-details summary {
+  cursor: pointer;
+}
+.storygraph-impact-details p {
+  margin: 4px 0;
+}

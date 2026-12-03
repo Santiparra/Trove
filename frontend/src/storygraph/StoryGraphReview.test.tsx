@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type {
+  Impact,
   Review,
   Target,
 } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
@@ -19,6 +20,8 @@ const api = vi.hoisted(() => ({
   SetDestinations: vi.fn(),
   SetPolicies: vi.fn(),
   Decide: vi.fn(),
+  InspectImpact: vi.fn(),
+  Apply: vi.fn(),
 }));
 vi.mock(
   "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph",
@@ -28,6 +31,75 @@ vi.mock(
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+});
+
+it("blocks a pending reconstruction and requires confirmation after reviewing its new impact", async () => {
+  const review: Review = {
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "replace",
+    novelsPolicy: "add",
+    rows: [
+      {
+        number: 2,
+        fields: { title: "Example" },
+        rating: null,
+        destination: "books",
+      },
+    ],
+  };
+  const impact: Impact = {
+    medium: "books",
+    policy: "replace",
+    token: "blocked",
+    allowed: false,
+    added: 0,
+    updated: 0,
+    kept: 0,
+    pending: 1,
+    undecided: 0,
+    discarded: 0,
+    removed: 1,
+    removedVolumes: 0,
+    clearsLibrary: false,
+    rows: [],
+  };
+  const ready = {
+    ...impact,
+    token: "confirmed",
+    allowed: true,
+    pending: 0,
+    added: 1,
+  };
+  api.Current.mockResolvedValue(review);
+  api.InspectImpact.mockResolvedValueOnce(impact).mockResolvedValueOnce(ready);
+  api.Apply.mockResolvedValue({ impact: ready, backupPath: "example.sqlite" });
+
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  const inspect = await screen.findByRole("button", {
+    name: "Revisar impacto en Libros",
+  });
+  fireEvent.click(inspect);
+  const name = { name: "Reconstruir Libros" };
+  expect(await screen.findByRole("button", name)).toHaveProperty(
+    "disabled",
+    true,
+  );
+  expect(api.Apply).not.toHaveBeenCalled();
+
+  fireEvent.click(inspect);
+  const confirmation = await screen.findByRole("checkbox", {
+    name: /Confirmo reconstruir/,
+  });
+  expect(screen.getByRole("button", name)).toHaveProperty("disabled", true);
+  fireEvent.click(confirmation);
+  fireEvent.click(screen.getByRole("button", name));
+  expect(api.Apply).toHaveBeenCalledExactlyOnceWith(
+    "review",
+    "books",
+    "confirmed",
+  );
+  await screen.findByText("Copia previa: example.sqlite");
 });
 
 it("confirms a manual novel volume without changing the book match", async () => {
