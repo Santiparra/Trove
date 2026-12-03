@@ -23,10 +23,11 @@ import (
 	"github.com/Santiparra/Trove/internal/classification"
 	"github.com/Santiparra/Trove/internal/manhwa"
 	"github.com/Santiparra/Trove/internal/novels"
+	"github.com/Santiparra/Trove/internal/storygraph"
 )
 
 const Format = "trove-library"
-const Version = 9
+const Version = 11
 
 func SupportedVersion(version int) bool { return version >= 1 && version <= Version }
 
@@ -72,12 +73,14 @@ type Cycle struct {
 	RunID      string                `json:"runID,omitempty"`
 }
 type Catalog struct {
-	Novels   []novels.Novel `json:"novels,omitempty"`
-	Manhwa   []manhwa.Entry `json:"manhwa,omitempty"`
-	Series   []Series       `json:"series"`
-	Works    []Work         `json:"works"`
-	Editions []Edition      `json:"editions"`
-	Cycles   []Cycle        `json:"cycles"`
+	Novels             []novels.Novel       `json:"novels,omitempty"`
+	Manhwa             []manhwa.Entry       `json:"manhwa,omitempty"`
+	StoryGraph         *storygraph.Review   `json:"storyGraphReview,omitempty"`
+	StoryGraphReceipts []storygraph.Receipt `json:"storyGraphReceipts,omitempty"`
+	Series             []Series             `json:"series"`
+	Works              []Work               `json:"works"`
+	Editions           []Edition            `json:"editions"`
+	Cycles             []Cycle              `json:"cycles"`
 }
 type Document struct {
 	Format     string  `json:"format"`
@@ -265,6 +268,22 @@ func (d *Document) Validate() error {
 				}
 			}
 		}
+	}
+	if review := d.Catalog.StoryGraph; review != nil {
+		if d.Version < 10 {
+			return errors.New("el formato de respaldo no admite revisiones de StoryGraph")
+		}
+		if err := review.Validate(); err != nil {
+			return err
+		}
+	}
+	seenReceipts := map[string]bool{}
+	for _, receipt := range d.Catalog.StoryGraphReceipts {
+		key := receipt.Medium + "/" + receipt.Key
+		if d.Version < 11 || !receipt.Valid() || seenReceipts[key] {
+			return errors.New("procedencia de StoryGraph inválida")
+		}
+		seenReceipts[key] = true
 	}
 	if d.Version < 9 && len(d.Catalog.Manhwa) > 0 {
 		return errors.New("el formato de respaldo no admite manhwa")

@@ -57,6 +57,16 @@ A missing preferred publication means that no matching language/format could be 
 
 Disambiguation checks RanobeDB series → main book → single complete release, then Hardcover ISBN/language/format and structured book category. Explicit manga annotations and incompatible categories are rejected. Community genre tags such as "Manga" or "Comics" are not authoritative: a real light novel may have them. Hardcover is never searched by approximate title to fill novel metadata.
 
+## StoryGraph import
+
+1. Export your library as a CSV from StoryGraph. In Trove, open **StoryGraph** and choose **Abrir CSV**.
+2. Assign rows to **Libros**, **Novelas ligeras**, **Ambos**, or **Desestimar**. Choose a policy for each library: keep existing records and add new ones, update matches, or rebuild that library.
+3. Select **Buscar coincidencias**. Trove checks local ISBNs first, then uses available catalog matches. The queue can be paused and resumed and survives a restart. In **Modo solo local**, remote lookups wait; local searches and manual decisions still work.
+4. Use **Revisar destino** to resolve ambiguous rows. You can pick a local or catalog match, choose **Añadir sin catálogo**, or discard that destination. Light Novel entries need a specific volume number.
+5. Select **Revisar impacto** for the library you want to apply. Review additions, updates, removals, and pending rows. Keep policies can apply resolved rows on their own. Rebuilding requires all rows to be assigned or excluded, and all rows selected for that destination to be resolved or discarded. It requires confirmation and creates a SQLite safety copy first.
+
+For updates, empty CSV values keep existing data. StoryGraph reviews are kept in a labeled note block, personal tags are merged, and an explicit ownership value can change the local flag. Trove imports identifiable reading dates without turning a read count into extra cycles. If a date could refer to a local reading without a completion date, the destination stays pending until you clarify the local history or discard it. A volume marked as read does not complete its novel. Reimporting the same entries uses their saved identity when applicable; a newly confirmed catalog target takes precedence.
+
 ## Manhwa library
 
 - Add a work manually or open a MangaUpdates or MangaDex result and confirm that you want to add or link it. **Resumen**, **Notas**, and the source tabs separate personal information from optional catalog details.
@@ -180,4 +190,4 @@ If a damaged database prevents startup, open a new data root and restore there w
 
 Supported formats, limits, and relationships are documented in the [backup format](backup-format.md).
 
-The current SQLite schema and logical backup format are both version 9. Backups preserve earlier reading cycles, novel reread journeys, Manhwa progress and manually attached covers, ratings, personal classification, and catalog snapshots. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; a novel or Manhwa metadata request started before restoration cannot write over the recovered snapshot afterwards.
+The current SQLite schema and logical backup format are both version 11. Backups preserve reading history, novel reread journeys, Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and StoryGraph review and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.

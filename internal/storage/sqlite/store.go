@@ -64,7 +64,7 @@ func (s *Store) initialize(path string) error {
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	files := []string{"migrations/001_books.sql", "migrations/002_personal_flags.sql", "migrations/003_reading_media.sql", "migrations/004_catalog.sql", "migrations/005_novels.sql", "migrations/006_novel_catalog.sql", "migrations/007_reading_history.sql", "migrations/008_classification.sql", "migrations/009_manhwa.sql"}
+	files := []string{"migrations/001_books.sql", "migrations/002_personal_flags.sql", "migrations/003_reading_media.sql", "migrations/004_catalog.sql", "migrations/005_novels.sql", "migrations/006_novel_catalog.sql", "migrations/007_reading_history.sql", "migrations/008_classification.sql", "migrations/009_manhwa.sql", "migrations/010_storygraph_review.sql", "migrations/011_storygraph_receipts.sql"}
 	if version > len(files) {
 		return errors.New("la base pertenece a una versión más nueva de Trove")
 	}
@@ -252,6 +252,19 @@ func (s *Store) Save(ctx context.Context, b books.Book) (books.Book, error) {
 		return b, err
 	}
 	defer tx.Rollback()
+	b, err = writeBook(ctx, tx, b)
+	if err != nil {
+		return b, err
+	}
+	if err = tx.Commit(); err != nil {
+		return b, err
+	}
+	s.changed()
+	return b, nil
+}
+
+func writeBook(ctx context.Context, tx *sql.Tx, b books.Book) (books.Book, error) {
+	var err error
 	var seriesID any
 	if b.Series != nil {
 		key := seriesKey(b.Medium, b.Series.Name)
@@ -309,10 +322,6 @@ func (s *Store) Save(ctx context.Context, b books.Book) (books.Book, error) {
 	if err = writeBookReadings(ctx, tx, b); err != nil {
 		return b, err
 	}
-	if err = tx.Commit(); err != nil {
-		return b, err
-	}
-	s.changed()
 	return b, nil
 }
 

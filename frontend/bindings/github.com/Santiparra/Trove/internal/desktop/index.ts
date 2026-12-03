@@ -6,12 +6,14 @@ import * as Catalog from "./catalog.js";
 import * as Library from "./library.js";
 import * as Manhwa from "./manhwa.js";
 import * as Novels from "./novels.js";
+import * as StoryGraph from "./storygraph.js";
 export {
     Backups,
     Catalog,
     Library,
     Manhwa,
-    Novels
+    Novels,
+    StoryGraph
 };
 
 export {

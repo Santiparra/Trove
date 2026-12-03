@@ -2,7 +2,7 @@
 
 Trove es una biblioteca y bitácora multimedia local para Windows x64. Es un proyecto personal abierto a quien quiera usarlo o contribuir. La interfaz sigue en español; la [documentación pública principal](../../README.md) se mantiene en inglés.
 
-Guía revisada para el corte de Novelas enriquecidas posterior a v0.1.7. Se actualiza al preparar PRs a `main`, no con cada iteración de desarrollo. El número de publicación lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
+Guía revisada para la publicación de StoryGraph. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
 
 ## 1. Descargar, ejecutar o desarrollar
 
@@ -48,6 +48,15 @@ El trabajo cotidiano se integra en `dev`. Los PR a `main` ejecutan verificacione
 - **Elegir volumen o publicación** permite revisar idioma y formato. Los registros ya vinculados abren su copia local; las coincidencias ambiguas se revisan antes de vincular.
 - La galería muestra portadas de volúmenes registrados y futuros disponibles. El círculo indica el estado y se resalta el siguiente pendiente. Navegar no registra ni empieza una lectura.
 - El portal reúne **Tu biblioteca**, **Leyendo ahora**, **A continuación** y **Últimos volúmenes leídos**. Estos últimos requieren fecha conocida. Los listados muestran miniaturas y **Todas** incluye todos los estados.
+
+### Importar desde StoryGraph
+
+1. Exportá tu biblioteca como CSV desde StoryGraph y elegí **Abrir CSV** en Trove. Asigná cada fila a **Libros**, **Novelas ligeras**, **Ambos** o **Desestimar**.
+2. Elegí una política por biblioteca y pulsá **Buscar coincidencias**. Podés pausar la cola y volver más tarde. En **Modo solo local**, las consultas remotas quedan en espera.
+3. En **Revisar destino**, elegí una coincidencia, añadí sin catálogo o descartá ese destino. Para Novelas ligeras, confirmá el volumen correspondiente.
+4. Revisá el impacto antes de aplicar. Las políticas de conservación permiten aplicar las filas resueltas y dejar las demás pendientes. **Reconstruir** exige resolver o descartar todas las filas de ese destino, confirmar el reemplazo y guardar una copia previa.
+
+Reimportar las mismas entradas no debería duplicar obras ni lecturas. Si una fecha del CSV podría corresponder a una lectura local sin fecha de finalización, revisá el historial local o descartá ese destino. Marcar un volumen como leído no completa toda la novela.
 
 ### Manhwa
 
@@ -95,4 +104,4 @@ Los éxitos aparecen como avisos flotantes; los errores quedan junto a la operac
 
 ### Alcance actual
 
-La importación desde otros servicios y la gestión avanzada de ejemplares aún no están disponibles. La documentación de [metadata de catálogo](../metadata.md) explica las fuentes y cómo se guardan sus datos.
+La importación es por CSV de StoryGraph para Libros y Novelas ligeras. La gestión avanzada de ejemplares aún no está disponible. La documentación de [metadata de catálogo](../metadata.md) explica las fuentes y cómo se guardan sus datos.

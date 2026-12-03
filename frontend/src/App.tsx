@@ -39,6 +39,7 @@ import ProviderHealth from "./catalog/ProviderHealth";
 import SuccessToast from "./components/SuccessToast";
 import NovelWorkspace from "./novels/NovelWorkspace";
 import ManhwaWorkspace from "./manhwa/ManhwaWorkspace";
+import StoryGraphReview from "./storygraph/StoryGraphReview";
 import EditionPicker from "./catalog/EditionPicker";
 
 const media: { key: string; label: string; icon: IconName }[] = [
@@ -502,7 +503,10 @@ export default function App() {
       setBusy(false);
     }
   }
-  const activeLabel = media.find((item) => item.key === section)?.label;
+  const activeLabel =
+    section === "storygraph"
+      ? "StoryGraph"
+      : media.find((item) => item.key === section)?.label;
   const title =
     view === "series"
       ? selectedSeries?.name || "Serie"
@@ -539,6 +543,14 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <button
+          className={`nav-item ${section === "storygraph" ? "active" : ""}`}
+          aria-current={section === "storygraph" ? "page" : undefined}
+          disabled={busy || !!deleteTarget}
+          onClick={() => navigate("storygraph")}
+        >
+          <Icon name="list" /> Importar StoryGraph
+        </button>
         <div className="sidebar-bottom">
           <span className="connection-dot" />
           Todo queda en tu PC<small>Biblioteca local. Catálogo opcional.</small>
@@ -665,7 +677,9 @@ export default function App() {
             {actionError}
           </div>
         )}
-        {section === "manhwa" ? (
+        {section === "storygraph" ? (
+          <StoryGraphReview key={revision} onBusy={setBusy} />
+        ) : section === "manhwa" ? (
           <ManhwaWorkspace
             localOnly={localOnly}
             key={revision}

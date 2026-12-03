@@ -46,6 +46,26 @@ func (s *Service) Editions(ctx context.Context, id string) ([]Edition, error) {
 	}
 	return s.primary.Editions(ctx, id)
 }
+
+// ISBNEvidence looks up secondary evidence without promoting it to a linked snapshot.
+func (s *Service) ISBNEvidence(ctx context.Context, isbn string) (Supplement, error) {
+	if s.secondary == nil {
+		return Supplement{}, nil
+	}
+	return s.secondary.Lookup(ctx, isbn)
+}
+
+func (s *Service) SearchISBNEditions(ctx context.Context, isbn string) ([]Work, error) {
+	if !ValidISBN13(isbn) {
+		return nil, errors.New("ISBN inválido")
+	}
+	if primary, ok := s.primary.(interface {
+		SearchISBNEditions(context.Context, string) ([]Work, error)
+	}); ok {
+		return primary.SearchISBNEditions(ctx, isbn)
+	}
+	return s.primary.Search(ctx, isbn)
+}
 func (s *Service) Resolve(ctx context.Context, id string) (Snapshot, error) {
 	if !ValidID(Hardcover, id) {
 		return Snapshot{}, errors.New("edición de catálogo inválida")

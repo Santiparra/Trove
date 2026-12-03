@@ -1,0 +1,258 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type {
+  Impact,
+  Review,
+  Target,
+} from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
+import StoryGraphReview from "./StoryGraphReview";
+
+const api = vi.hoisted(() => ({
+  Current: vi.fn(),
+  OpenCSV: vi.fn(),
+  SetDestinations: vi.fn(),
+  SetPolicies: vi.fn(),
+  Decide: vi.fn(),
+  InspectImpact: vi.fn(),
+  Apply: vi.fn(),
+}));
+vi.mock(
+  "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph",
+  () => api,
+);
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+it("blocks a pending reconstruction and requires confirmation after reviewing its new impact", async () => {
+  const review: Review = {
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "replace",
+    novelsPolicy: "add",
+    rows: [
+      {
+        number: 2,
+        fields: { title: "Example" },
+        rating: null,
+        destination: "books",
+      },
+    ],
+  };
+  const impact: Impact = {
+    medium: "books",
+    policy: "replace",
+    token: "blocked",
+    allowed: false,
+    added: 0,
+    updated: 0,
+    kept: 0,
+    pending: 1,
+    undecided: 0,
+    discarded: 0,
+    removed: 1,
+    removedVolumes: 0,
+    clearsLibrary: false,
+    rows: [],
+  };
+  const ready = {
+    ...impact,
+    token: "confirmed",
+    allowed: true,
+    pending: 0,
+    added: 1,
+  };
+  api.Current.mockResolvedValue(review);
+  api.InspectImpact.mockResolvedValueOnce(impact).mockResolvedValueOnce(ready);
+  api.Apply.mockResolvedValue({ impact: ready, backupPath: "example.sqlite" });
+
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  const inspect = await screen.findByRole("button", {
+    name: "Revisar impacto en Libros",
+  });
+  fireEvent.click(inspect);
+  const name = { name: "Reconstruir Libros" };
+  expect(await screen.findByRole("button", name)).toHaveProperty(
+    "disabled",
+    true,
+  );
+  expect(api.Apply).not.toHaveBeenCalled();
+
+  fireEvent.click(inspect);
+  const confirmation = await screen.findByRole("checkbox", {
+    name: /Confirmo reconstruir/,
+  });
+  expect(screen.getByRole("button", name)).toHaveProperty("disabled", true);
+  fireEvent.click(confirmation);
+  fireEvent.click(screen.getByRole("button", name));
+  expect(api.Apply).toHaveBeenCalledExactlyOnceWith(
+    "review",
+    "books",
+    "confirmed",
+  );
+  await screen.findByText("Copia previa: example.sqlite");
+});
+
+it("confirms a manual novel volume without changing the book match", async () => {
+  const review: Review = {
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "add",
+    novelsPolicy: "add",
+    queue: "paused",
+    rows: [
+      {
+        number: 2,
+        fields: { title: "Example" },
+        rating: null,
+        destination: "both",
+        matches: {
+          books: {
+            state: "ready",
+            target: { kind: "local", id: "local-book", title: "Local book" },
+          },
+          "light-novels": { state: "review", target: null },
+        },
+      },
+    ],
+  };
+  api.Current.mockResolvedValue(review);
+  api.Decide.mockImplementation(
+    async (_id, _number, medium, target: Target) => ({
+      ...review,
+      rows: [
+        {
+          ...review.rows[0],
+          matches: {
+            ...review.rows[0].matches,
+            [medium]: { state: "ready", target },
+          },
+        },
+      ],
+    }),
+  );
+
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  const novel = await screen.findByRole("region", {
+    name: "Conciliación en Novelas ligeras",
+  });
+  fireEvent.click(
+    within(novel).getByRole("button", { name: "Revisar destino" }),
+  );
+  fireEvent.click(
+    within(novel).getByRole("button", { name: "Añadir sin catálogo" }),
+  );
+  const confirm = within(novel).getByRole("button", {
+    name: "Confirmar destino del volumen",
+  });
+  expect(confirm).toHaveProperty("disabled", true);
+  fireEvent.change(within(novel).getByLabelText("Nombre de la novela local"), {
+    target: { value: "Local novel" },
+  });
+  fireEvent.change(within(novel).getByLabelText("Número de volumen"), {
+    target: { value: "3" },
+  });
+  fireEvent.click(confirm);
+
+  expect(api.Decide).toHaveBeenCalledExactlyOnceWith(
+    "review",
+    2,
+    "light-novels",
+    {
+      kind: "manual",
+      id: "",
+      title: "Local novel",
+      volume: 3,
+    },
+  );
+  await within(novel).findByText("Local novel · Vol. 3 · Sin catálogo");
+  const books = screen.getByRole("region", { name: "Conciliación en Libros" });
+  expect(within(books).getByText("Local book")).toBeTruthy();
+});
+
+it("changes only filtered rows in bulk and restores saved decisions after leaving the screen", async () => {
+  let review: Review = {
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "add",
+    novelsPolicy: "add",
+    rows: Array.from({ length: 42 }, (_, i) => ({
+      number: i + 2,
+      fields: { title: i === 41 ? "Other work" : `Series ${i}` },
+      rating: null,
+      destination: "",
+    })),
+  };
+  api.Current.mockImplementation(async () => review);
+  api.SetDestinations.mockImplementation(
+    async (_id, destination, numbers: number[]) => {
+      review = {
+        ...review,
+        rows: review.rows.map((row) =>
+          numbers.includes(row.number) ? { ...row, destination } : row,
+        ),
+      };
+      return review;
+    },
+  );
+  api.SetPolicies.mockImplementation(
+    async (_id, booksPolicy, novelsPolicy) =>
+      (review = { ...review, booksPolicy, novelsPolicy }),
+  );
+
+  const view = render(<StoryGraphReview onBusy={vi.fn()} />);
+  await screen.findByText("synthetic.csv");
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "Series" },
+  });
+  fireEvent.change(screen.getByLabelText("Destino en bloque"), {
+    target: { value: "both" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Asignar a 41 filas filtradas" }),
+  );
+  expect(api.SetDestinations).toHaveBeenCalledWith(
+    "review",
+    "both",
+    Array.from({ length: 41 }, (_, i) => i + 2),
+  );
+  await screen.findByText("42 filas · 1 sin decidir");
+  fireEvent.change(screen.getByLabelText("Política de Novelas ligeras"), {
+    target: { value: "update" },
+  });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Política de Novelas ligeras")).toHaveProperty(
+      "value",
+      "update",
+    ),
+  );
+  view.unmount();
+
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  expect(await screen.findByLabelText("Política de Libros")).toHaveProperty(
+    "value",
+    "add",
+  );
+  expect(screen.getByLabelText("Política de Novelas ligeras")).toHaveProperty(
+    "value",
+    "update",
+  );
+  const first = screen.getByRole("group", { name: "Destino de la fila 2" });
+  expect(
+    within(first).getByRole("button", { name: "Ambos", pressed: true }),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  const last = screen.getByRole("group", { name: "Destino de la fila 43" });
+  expect(
+    within(last).getByRole("button", { name: "Sin decidir", pressed: true }),
+  ).toBeTruthy();
+});

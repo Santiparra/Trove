@@ -246,10 +246,11 @@ func (p *RanobeDB) Search(ctx context.Context, query, authorID string, page int)
 				return result, err
 			}
 			id := strconv.FormatInt(book.Book.Series.ID, 10)
-			if !novelcatalog.ValidID(id) || seen[id] || novelcatalog.ExplicitManga(book.Book.Series.Title) {
+			releaseID := strconv.FormatInt(r.ID, 10)
+			if !novelcatalog.ValidID(id) || seen[releaseID] || novelcatalog.ExplicitManga(book.Book.Series.Title) {
 				continue
 			}
-			seen[id] = true
+			seen[releaseID] = true
 			result.Items = append(result.Items, novelcatalog.Candidate{ID: id, Title: book.Book.Series.Title, OriginalTitle: book.Book.Series.OriginalTitle, MatchedReleaseID: strconv.FormatInt(r.ID, 10), MatchedBookID: strconv.FormatInt(detail.Release.Books[0].ID, 10)})
 		}
 		result.Total = len(result.Items)

@@ -28,7 +28,9 @@ func readCycleDetails(raw string, c *books.Cycle) error {
 	c.Rating, c.Edition, c.RunID = d.Rating, d.Edition, d.RunID
 	return nil
 }
-func readHistory(ctx context.Context, db *sql.DB, editionID string) ([]books.Cycle, error) {
+func readHistory(ctx context.Context, db interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, editionID string) ([]books.Cycle, error) {
 	rows, err := db.QueryContext(ctx, "SELECT id,status,started_on,finished_on,details_json FROM reading_cycles WHERE edition_id=? AND is_current=0 ORDER BY position,id", editionID)
 	if err != nil {
 		return nil, err
