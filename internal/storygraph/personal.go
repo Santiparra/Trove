@@ -1,6 +1,7 @@
 package storygraph
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -79,6 +80,14 @@ func (r Row) Personal(c *books.Cycle, history *[]books.Cycle, edition *books.Edi
 			}
 		}
 		return nil
+	}
+	undatedRead := func(c books.Cycle) bool { return c.Status == "read" && c.FinishedOn == "" }
+	if undatedRead(*c) || slices.ContainsFunc(*history, undatedRead) {
+		for _, d := range dates {
+			if find(d) == nil {
+				return errors.New("Hay una lectura local sin fecha de finalización. Confirmá su fecha en el historial local o descartá este destino antes de aplicar.")
+			}
+		}
 	}
 	for _, d := range dates {
 		if find(d) != nil {
@@ -160,7 +169,7 @@ func (r Row) ReadingWarning(known int) string {
 	return ""
 }
 
-func PersonalChanges(old, next books.Cycle, oldOwned, nextOwned bool, oldCount, nextCount int, oldNotes, nextNotes string, oldTags, nextTags *classification.Input) []Change {
+func PersonalChanges(old, next books.Cycle, oldOwned, nextOwned bool, oldHistory, nextHistory []books.Cycle, oldNotes, nextNotes string, oldTags, nextTags *classification.Input) []Change {
 	rating := func(c books.Cycle) string {
 		if c.Rating == nil {
 			return "—"
@@ -177,10 +186,24 @@ func PersonalChanges(old, next books.Cycle, oldOwned, nextOwned bool, oldCount, 
 	for _, c := range []Change{
 		{"Estado", old.Status, next.Status}, {"Puntaje", rating(old), rating(next)},
 		{"En propiedad", owned(oldOwned), owned(nextOwned)}, {"Última lectura", old.FinishedOn, next.FinishedOn},
-		{"Lecturas anteriores", strconv.Itoa(oldCount), strconv.Itoa(nextCount)},
+		{"Lecturas anteriores", strconv.Itoa(len(oldHistory)), strconv.Itoa(len(nextHistory))},
 	} {
 		if c.Before != c.After {
 			changes = append(changes, c)
+		}
+	}
+	oldCycles := make(map[string]books.Cycle, len(oldHistory))
+	for _, c := range oldHistory {
+		oldCycles[c.ID] = c
+	}
+	for _, c := range nextHistory {
+		before, after := rating(oldCycles[c.ID]), rating(c)
+		if before != after {
+			label := "Puntaje de lectura anterior"
+			if c.FinishedOn != "" {
+				label += " (" + c.FinishedOn + ")"
+			}
+			changes = append(changes, Change{label, before, after})
 		}
 	}
 	if oldNotes != nextNotes {

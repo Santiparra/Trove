@@ -228,13 +228,26 @@ func planStoryGraph(ctx context.Context, db storyGraphReader, id, medium string,
 				}
 				if target.Kind == "local" {
 					bookID = target.ID
+				} else if target.Kind == "hardcover" {
+					// An explicit catalog selection takes precedence over provenance.
+					bookID = editions[target.ID]
+					if bookID == "" && isbns[row.ISBN] == "!" {
+						effect.Action, effect.Detail = "pending", "Hay varias fichas locales con ese ISBN. Elegí el destino local para evitar duplicados."
+						break
+					}
+					if bookID == "" && isbns[row.ISBN] != "" && isbns[row.ISBN] != "!" {
+						candidate := isbns[row.ISBN]
+						b, ok := p.books[candidate]
+						if !ok {
+							b = oldBooks[candidate]
+						}
+						if b.Edition.Catalog == nil {
+							effect.Action, effect.Detail = "pending", "Ya hay un libro local sin vínculo con ese ISBN. Elegí la ficha local o vinculala al catálogo antes de aplicar."
+							break
+						}
+					}
 				} else if bookID == "" {
-					if target.Kind == "hardcover" {
-						bookID = editions[target.ID]
-					}
-					if bookID == "" && row.ISBN != "" {
-						bookID = isbns[row.ISBN]
-					}
+					bookID = isbns[row.ISBN]
 				}
 				if bookID == "!" || (target.Kind == "local" && oldBooks[bookID].ID == "") {
 					effect.Action, effect.Detail = "pending", "El libro local ya no existe o hay más de un destino posible; revisá el vínculo."
@@ -242,6 +255,9 @@ func planStoryGraph(ctx context.Context, db storyGraphReader, id, medium string,
 				}
 				if bookID == "" {
 					bookID = storygraph.Digest([]string{"storygraph", medium, key})
+					if target.Kind == "hardcover" {
+						bookID = storygraph.Digest([]string{"storygraph", medium, target.Kind, target.ID})
+					}
 				}
 				b, fromPlan := p.books[bookID]
 				if !fromPlan {
@@ -278,10 +294,8 @@ func planStoryGraph(ctx context.Context, db storyGraphReader, id, medium string,
 				}
 				if target.Kind == "local" || target.Kind == "local-novel" {
 					novelID = target.ID
-				} else if novelID == "" {
-					if target.Kind == "ranobedb" {
-						novelID = series[target.ID]
-					}
+				} else if target.Kind == "ranobedb" {
+					novelID = series[target.ID]
 				}
 				if novelID == "!" || ((target.Kind == "local" || target.Kind == "local-novel") && oldNovels[novelID].ID == "") {
 					effect.Action, effect.Detail = "pending", "La novela local cambió o hay más de un destino posible; revisá el vínculo."
@@ -396,7 +410,7 @@ func importBookRow(row storygraph.Row, t storygraph.Target, material storygraph.
 			s := material.Book
 			b.Title, b.Authors = s.Edition.Title, s.Work.Authors
 			b.Edition.Catalog, b.Edition.Language, b.Edition.Format = s, s.Edition.Language, s.Edition.Format
-			b.Edition.Identifiers = catalog.MergeIdentifiers(s.Identifiers, b.Edition.Identifiers)
+			b.Edition.Identifiers = s.Identifiers
 			b.Edition.Identifier = catalog.PreferredISBN(b.Edition.Identifiers)
 			if len(s.Work.Series) == 1 {
 				v := s.Work.Series[0]
@@ -417,7 +431,7 @@ func importBookRow(row storygraph.Row, t storygraph.Target, material storygraph.
 		return old, effect
 	}
 	effect.Action = importAction(old.ID, old, b)
-	effect.Changes = storygraph.PersonalChanges(old.Cycle, b.Cycle, old.Edition.Owned, b.Edition.Owned, len(old.History), len(b.History), old.Notes, b.Notes, old.Classification, b.Classification)
+	effect.Changes = storygraph.PersonalChanges(old.Cycle, b.Cycle, old.Edition.Owned, b.Edition.Owned, old.History, b.History, old.Notes, b.Notes, old.Classification, b.Classification)
 	effect.Detail = row.ReadingWarning(readCount(b.Cycle, b.History))
 	return b, effect
 }
@@ -429,6 +443,11 @@ func importNovelRow(row storygraph.Row, t storygraph.Target, material storygraph
 		return old, effect
 	}
 	v, exists := importVolume(n, t.Volume)
+	if t.Kind == "ranobedb" && v.Catalog != nil &&
+		((t.BookID != "" && v.Catalog.BookID != t.BookID) || (t.ReleaseID != "" && v.Catalog.ReleaseID != t.ReleaseID)) {
+		effect.Action, effect.Detail = "pending", "La publicación elegida difiere de la vinculada al volumen local. Elegí ese volumen local o corregí su vínculo antes de aplicar."
+		return old, effect
+	}
 	if exists && policy == "add" {
 		effect.Action = "kept"
 		return n, effect
@@ -501,7 +520,7 @@ func importNovelRow(row storygraph.Row, t storygraph.Target, material storygraph
 		return old, effect
 	}
 	effect.Action = importAction(prior.ID, prior, v)
-	effect.Changes = storygraph.PersonalChanges(prior.Cycle, v.Cycle, prior.Edition.Owned, v.Edition.Owned, len(prior.History), len(v.History), prior.Notes, v.Notes, prior.Classification, v.Classification)
+	effect.Changes = storygraph.PersonalChanges(prior.Cycle, v.Cycle, prior.Edition.Owned, v.Edition.Owned, prior.History, v.History, prior.Notes, v.Notes, prior.Classification, v.Classification)
 	effect.Detail = row.ReadingWarning(readCount(v.Cycle, v.History))
 	return n, effect
 }

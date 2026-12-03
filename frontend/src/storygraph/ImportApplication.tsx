@@ -194,8 +194,8 @@ export default function ImportApplication({
                     {row.detail && <p>{row.detail}</p>}
                     {!!row.changes?.length && (
                       <ul>
-                        {row.changes.map((c) => (
-                          <li key={c.field}>
+                        {row.changes.map((c, index) => (
+                          <li key={`${c.field}:${index}`}>
                             {c.field}: {c.before ? `${c.before} → ` : ""}
                             {c.after || "—"}
                           </li>
