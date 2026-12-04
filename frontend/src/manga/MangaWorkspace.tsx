@@ -8,6 +8,7 @@ import { useInterfaceLocale, type MessageKey } from "../i18n/LanguageProvider";
 import { useBackendText } from "../i18n/useBackendText";
 import { useManhwaSort } from "../manhwa/ManhwaSort";
 import "./manga.css";
+import MangaCatalog, { CatalogDetails } from "./MangaCatalog";
 
 const states = [
   "to-read",
@@ -435,10 +436,12 @@ function MangaDetails({
 }
 
 export default function MangaWorkspace({
+  localOnly = false,
   canLeave,
   onDirty,
   onBusy,
 }: {
+  localOnly?: boolean;
   canLeave: () => boolean;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
@@ -451,6 +454,8 @@ export default function MangaWorkspace({
   );
   const [returnView, setReturnView] = useState<"portal" | "list">("portal");
   const [selected, setSelected] = useState<Entry>();
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const showingCatalog = catalogOpen && !localOnly;
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [owned, setOwned] = useState("");
@@ -592,7 +597,7 @@ export default function MangaWorkspace({
     <section className="manga-workspace" aria-label={t("manga.library")}>
       <header className="manga-heading">
         <h1>{t("manga.library")}</h1>
-        {(view === "portal" || view === "list") && (
+        {!showingCatalog && (view === "portal" || view === "list") && (
           <button
             className="primary"
             disabled={busy || loading || loadFailed}
@@ -623,20 +628,68 @@ export default function MangaWorkspace({
           {t("language.retry")}
         </button>
       )}
-      {!loading && !loadFailed && (view === "portal" || view === "list") && (
-        <label className="manga-search">
-          {t("manga.search")}
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (view === "portal") setView("list");
-            }}
-          />
-        </label>
+      {!loading &&
+        !loadFailed &&
+        !localOnly &&
+        !catalogOpen &&
+        (view === "portal" || view === "list") && (
+          <div className="manga-actions">
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() =>
+                leave(() => {
+                  setReturnView(view);
+                  setSelected(undefined);
+                  setCatalogOpen(true);
+                })
+              }
+            >
+              {t("manga.searchCatalog")}
+            </button>
+          </div>
+        )}
+      {!localOnly && catalogOpen && (
+        <MangaCatalog
+          query={view === "detail" ? (selected?.title ?? "") : query}
+          linking={view === "detail"}
+          busy={busy}
+          run={action}
+          onClose={() => setCatalogOpen(false)}
+          onConfirm={(token) =>
+            void action(
+              () =>
+                Manga.ConfirmCatalog(
+                  token,
+                  view === "detail" ? (selected?.id ?? "") : "",
+                ),
+              (entry) => {
+                remember(entry);
+                setCatalogOpen(false);
+                setView("detail");
+                setNotice("manga.saved");
+              },
+            )
+          }
+        />
       )}
-      {!loading && !loadFailed && view === "portal" && (
+      {!showingCatalog &&
+        !loading &&
+        !loadFailed &&
+        (view === "portal" || view === "list") && (
+          <label className="manga-search">
+            {t("manga.search")}
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (view === "portal") setView("list");
+              }}
+            />
+          </label>
+        )}
+      {!showingCatalog && !loading && !loadFailed && view === "portal" && (
         <div className="manga-portal" aria-label={t("manga.overview")}>
           <section className="portal-card manga-summary">
             <h2>
@@ -677,7 +730,7 @@ export default function MangaWorkspace({
           )}
         </div>
       )}
-      {view === "list" && (
+      {!showingCatalog && view === "list" && (
         <>
           <button
             className="quiet back-link"
@@ -796,7 +849,7 @@ export default function MangaWorkspace({
           }
         />
       )}
-      {view === "detail" && selected && (
+      {!showingCatalog && view === "detail" && selected && (
         <>
           <button
             className="quiet back-link"
@@ -849,6 +902,40 @@ export default function MangaWorkspace({
                 );
             }}
           />
+          {selected.catalog && (
+            <section className="portal-card manga-catalog">
+              <h2>{t("manga.catalog")}</h2>
+              <CatalogDetails snapshot={selected.catalog} />
+              {!localOnly && (
+                <button
+                  className="secondary"
+                  disabled={busy || catalogOpen}
+                  onClick={() =>
+                    void action(
+                      () => Manga.RefreshCatalog(selected.id),
+                      (entry) => {
+                        remember(entry);
+                        setNotice("manga.catalogRefreshed");
+                      },
+                    )
+                  }
+                >
+                  {t("manga.refreshCatalog")}
+                </button>
+              )}
+            </section>
+          )}
+          {!selected.catalog && !localOnly && !catalogOpen && (
+            <div className="manga-actions">
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => leave(() => setCatalogOpen(true))}
+              >
+                {t("manga.linkCatalog")}
+              </button>
+            </div>
+          )}
         </>
       )}
     </section>

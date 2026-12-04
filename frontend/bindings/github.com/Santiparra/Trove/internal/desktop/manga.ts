@@ -9,6 +9,16 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 // @ts-ignore: Unused imports
 import * as manga$0 from "../manga/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
+export function ConfirmCatalog(token: string, id: string): $CancellablePromise<manga$0.Entry> {
+    return $Call.ByID(3428371640, token, id).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
 export function Delete(id: string): $CancellablePromise<void> {
     return $Call.ByID(132911040, id);
 }
@@ -25,9 +35,27 @@ export function List(): $CancellablePromise<manga$0.Entry[]> {
     });
 }
 
+export function PreviewCatalog(candidate: manga$0.Candidate): $CancellablePromise<$models.MangaCatalogPreview> {
+    return $Call.ByID(2452212392, candidate).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+export function RefreshCatalog(id: string): $CancellablePromise<manga$0.Entry> {
+    return $Call.ByID(4023161837, id).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
 export function Save(entry: manga$0.Entry): $CancellablePromise<manga$0.Entry> {
     return $Call.ByID(943188798, entry).then(($result: any) => {
         return $$createType0($result);
+    });
+}
+
+export function SearchCatalog(query: string): $CancellablePromise<manga$0.Candidate[]> {
+    return $Call.ByID(1466093238, query).then(($result: any) => {
+        return $$createType4($result);
     });
 }
 
@@ -46,3 +74,6 @@ export function SetStatus(id: string, status: string): $CancellablePromise<manga
 // Private type creation functions
 const $$createType0 = manga$0.Entry.createFrom;
 const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = $models.MangaCatalogPreview.createFrom;
+const $$createType3 = manga$0.Candidate.createFrom;
+const $$createType4 = $Create.Array($$createType3);

@@ -3,6 +3,12 @@ import messages from "./interface-en";
 export default {
   ...messages,
   "manga.library": "Manga library",
+  "manga.catalog": "Manga catalog",
+  "manga.searchCatalog": "Search manga catalog",
+  "manga.linkCatalog": "Link catalog entry",
+  "manga.refreshCatalog": "Refresh metadata",
+  "manga.catalogRefreshed": "Manga metadata refreshed.",
+  "manga.communityRating": "Community rating",
   "manga.overview": "Manga overview",
   "manga.list": "Manga list",
   "manga.add": "Add manga",

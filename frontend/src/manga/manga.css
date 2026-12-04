@@ -126,3 +126,35 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+.manga-catalog {
+  display: grid;
+  gap: 12px;
+}
+.manga-catalog-detail {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.manga-catalog-cover {
+  width: 84px;
+  height: 116px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #233630;
+}
+.manga-catalog-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.manga-catalog ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.manga-catalog-preview > button {
+  margin-top: 12px;
+}

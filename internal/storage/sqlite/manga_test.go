@@ -43,6 +43,16 @@ func TestMangaProgressAndBackupRoundTrip(t *testing.T) {
 	if err = s.Delete(ctx, "missing"); !errors.Is(err, manga.ErrNotFound) {
 		t.Fatalf("delete unknown record: %v", err)
 	}
+	snapshot := manga.Snapshot{Candidate: manga.Candidate{Provider: manga.MangaUpdates, ID: "123", Title: "Catalog title"}, Synopsis: "Catalog synopsis", FetchedAt: "2026-01-02T00:00:00Z"}
+	linked, err := s.Link(ctx, e.ID, snapshot)
+	if err != nil || linked.Title != e.Title || linked.Chapter != e.Chapter || linked.Notes != e.Notes {
+		t.Fatalf("Linking changed local data: %+v, %v", linked, err)
+	}
+	linked.Catalog = nil
+	e, err = s.Save(ctx, linked)
+	if err != nil || e.Catalog == nil || e.Catalog.ID != snapshot.ID {
+		t.Fatalf("Local save changed the catalog link: %+v, %v", e, err)
+	}
 	nativePath := filepath.Join(dir, "backup.sqlite")
 	doc, err := store.Capture(ctx, nativePath, "manga-fixture", "2026-01-02T00:00:00Z")
 	if err != nil {

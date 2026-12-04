@@ -753,6 +753,7 @@ function AppContent() {
             </SettingsPage>
           ) : section === "manga" ? (
             <MangaWorkspace
+              localOnly={localOnly}
               key={revision}
               canLeave={canLeave}
               onBusy={setBusy}

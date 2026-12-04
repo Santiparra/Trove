@@ -17,6 +17,7 @@ var ErrNotFound = errors.New("manga entry not found")
 const MaxProgress = 1000000
 
 type Entry struct {
+	Catalog        *Snapshot            `json:"catalog,omitempty"`
 	ID             string               `json:"id"`
 	Title          string               `json:"title"`
 	Authors        []string             `json:"authors"`
@@ -34,6 +35,11 @@ type Entry struct {
 }
 
 func (e Entry) Validate() error {
+	if e.Catalog != nil {
+		if err := e.Catalog.Validate(); err != nil {
+			return err
+		}
+	}
 	if strings.TrimSpace(e.Title) == "" {
 		return errors.New("a manga title is required")
 	}
@@ -68,6 +74,14 @@ func (s *Service) Delete(ctx context.Context, id string) error       { return s.
 
 func (s *Service) Save(ctx context.Context, e Entry) (Entry, error) {
 	create := e.ID == ""
+	e.Catalog = nil
+	if !create {
+		current, err := s.Get(ctx, e.ID)
+		if err != nil {
+			return Entry{}, err
+		}
+		e.Catalog = current.Catalog
+	}
 	if create {
 		e.ID = rand.Text()
 		if e.Status == "" {
@@ -81,6 +95,10 @@ func (s *Service) Save(ctx context.Context, e Entry) (Entry, error) {
 		return Entry{}, err
 	}
 	return s.persist(ctx, e, create)
+}
+
+func (s *Service) createLinked(ctx context.Context, snapshot Snapshot) (Entry, error) {
+	return s.persist(ctx, Entry{ID: rand.Text(), Title: snapshot.Title, Authors: snapshot.Authors, Artists: snapshot.Artists, Status: "to-read", Catalog: &snapshot}, true)
 }
 
 func (s *Service) SetProgress(ctx context.Context, id string, chapter int, volumes *int) (Entry, error) {

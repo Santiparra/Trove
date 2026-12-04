@@ -31,6 +31,7 @@ type MetadataRefresh struct {
 	catalog *Catalog
 	novels  *Novels
 	manhwa  *Manhwa
+	manga   *Manga
 	network *providers.NetworkPolicy
 	mu      sync.Mutex
 	state   MetadataRefreshStatus
@@ -39,9 +40,13 @@ type MetadataRefresh struct {
 	wg      sync.WaitGroup
 }
 
-func NewMetadataRefresh(library *Library, catalog *Catalog, novels *Novels, manhwa *Manhwa, network *providers.NetworkPolicy) *MetadataRefresh {
+func NewMetadataRefresh(library *Library, catalog *Catalog, novels *Novels, manhwa *Manhwa, network *providers.NetworkPolicy, manga ...*Manga) *MetadataRefresh {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &MetadataRefresh{library: library, catalog: catalog, novels: novels, manhwa: manhwa, network: network, ctx: ctx, cancel: cancel, state: MetadataRefreshStatus{Phase: "idle"}}
+	r := &MetadataRefresh{library: library, catalog: catalog, novels: novels, manhwa: manhwa, network: network, ctx: ctx, cancel: cancel, state: MetadataRefreshStatus{Phase: "idle"}}
+	if len(manga) > 0 {
+		r.manga = manga[0]
+	}
+	return r
 }
 
 func StopMetadataRefresh(r *MetadataRefresh) {
@@ -82,6 +87,11 @@ func (r *MetadataRefresh) Start(media []string) (MetadataRefreshStatus, error) {
 	for _, medium := range media {
 		switch medium {
 		case books.MediumBooks, "light-novels", "manhwa":
+			selected[medium] = true
+		case "manga":
+			if r.manga == nil {
+				return r.state, errors.New("medio no válido para refrescar")
+			}
 			selected[medium] = true
 		default:
 			return r.state, errors.New("medio no válido para refrescar")
@@ -153,6 +163,19 @@ func (r *MetadataRefresh) collect(selected map[string]bool) ([]refreshWork, uint
 				}
 			}
 			work = append(work, item)
+		}
+	}
+	if selected["manga"] {
+		items, err := r.manga.service.List(r.ctx)
+		if err != nil {
+			return nil, epoch, err
+		}
+		for _, item := range items {
+			job := refreshWork{title: item.Title}
+			if item.Catalog != nil {
+				job.refresh = func(ctx context.Context) error { _, err := r.manga.refresh(ctx, item.ID, &epoch); return err }
+			}
+			work = append(work, job)
 		}
 	}
 	return work, epoch, nil

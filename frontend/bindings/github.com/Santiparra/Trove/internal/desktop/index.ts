@@ -28,6 +28,7 @@ export {
     CatalogState,
     Choice,
     Info,
+    MangaCatalogPreview,
     MetadataRefreshStatus,
     NovelPreview,
     NovelReadingChoices,

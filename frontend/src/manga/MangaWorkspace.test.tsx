@@ -14,6 +14,9 @@ const api = vi.hoisted(() => ({
   Save: vi.fn(),
   SetProgress: vi.fn(),
   SetStatus: vi.fn(),
+  SearchCatalog: vi.fn(),
+  PreviewCatalog: vi.fn(),
+  ConfirmCatalog: vi.fn(),
 }));
 vi.mock(
   "../../bindings/github.com/Santiparra/Trove/internal/desktop/manga",
@@ -22,6 +25,67 @@ vi.mock(
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+});
+
+it("previews a catalog result before linking it to the selected local entry", async () => {
+  const local = new Entry({
+    id: "local",
+    title: "Local manga",
+    status: "reading",
+    chapter: 8,
+  });
+  const candidate = {
+    id: "123",
+    title: "Catalog manga",
+    provider: "mangaupdates",
+  };
+  const snapshot = {
+    ...candidate,
+    authors: ["Synthetic author"],
+    artists: [],
+    coverURL: "",
+    synopsis: "Example synopsis",
+    year: "2021",
+    publicationStatus: "ongoing",
+    rating: 8,
+  };
+  api.List.mockResolvedValue([local]);
+  api.SearchCatalog.mockResolvedValue([candidate]);
+  api.PreviewCatalog.mockResolvedValue({ token: "fixture-token", snapshot });
+  api.ConfirmCatalog.mockResolvedValue({ ...local, catalog: snapshot });
+  render(
+    <MangaWorkspace canLeave={() => true} onDirty={vi.fn()} onBusy={vi.fn()} />,
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: /Local manga/ }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Vincular ficha de catálogo" }),
+  );
+  const catalog = within(
+    screen.getByRole("region", { name: "Catálogo de manga" }),
+  );
+  fireEvent.click(
+    catalog.getByRole("button", { name: "Buscar en catálogo de manga" }),
+  );
+  fireEvent.click(
+    await catalog.findByRole("button", {
+      name: "Catalog manga · MangaUpdates",
+    }),
+  );
+  expect(await catalog.findByText("Example synopsis")).toBeTruthy();
+  expect(api.ConfirmCatalog).not.toHaveBeenCalled();
+  fireEvent.click(
+    catalog.getByRole("button", { name: "Vincular ficha de catálogo" }),
+  );
+  await screen.findByRole("heading", { name: "Local manga" });
+  expect(api.ConfirmCatalog).toHaveBeenCalledExactlyOnceWith(
+    "fixture-token",
+    "local",
+  );
+  expect(screen.getByLabelText("Último capítulo leído")).toHaveProperty(
+    "value",
+    "8",
+  );
 });
 
 it("creates a manga, tracks both counters independently, and filters the local list", async () => {
