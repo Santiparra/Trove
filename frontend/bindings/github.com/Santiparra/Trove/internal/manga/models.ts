@@ -140,6 +140,8 @@ export class Snapshot {
     "provider": string;
     "id": string;
     "title": string;
+    "englishTitle"?: string;
+    "votes"?: number;
     "classification"?: classification$0.Input | null;
     "alternativeTitles"?: string[];
     "authors": string[];
@@ -194,22 +196,22 @@ export class Snapshot {
      * Creates a new Snapshot instance from a string or object.
      */
     static createFrom($$source: any = {}): Snapshot {
-        const $$createField3_0 = $$createType4;
-        const $$createField4_0 = $$createType0;
-        const $$createField5_0 = $$createType0;
+        const $$createField5_0 = $$createType4;
         const $$createField6_0 = $$createType0;
+        const $$createField7_0 = $$createType0;
+        const $$createField8_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("classification" in $$parsedSource) {
-            $$parsedSource["classification"] = $$createField3_0($$parsedSource["classification"]);
+            $$parsedSource["classification"] = $$createField5_0($$parsedSource["classification"]);
         }
         if ("alternativeTitles" in $$parsedSource) {
-            $$parsedSource["alternativeTitles"] = $$createField4_0($$parsedSource["alternativeTitles"]);
+            $$parsedSource["alternativeTitles"] = $$createField6_0($$parsedSource["alternativeTitles"]);
         }
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField5_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField7_0($$parsedSource["authors"]);
         }
         if ("artists" in $$parsedSource) {
-            $$parsedSource["artists"] = $$createField6_0($$parsedSource["artists"]);
+            $$parsedSource["artists"] = $$createField8_0($$parsedSource["artists"]);
         }
         return new Snapshot($$parsedSource as Partial<Snapshot>);
     }

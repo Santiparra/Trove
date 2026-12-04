@@ -125,7 +125,11 @@ it("creates a manga, tracks both counters independently, and filters the local l
   fireEvent.change(screen.getByLabelText("Volúmenes leídos"), {
     target: { value: "0" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Guardar progreso" }));
+  fireEvent.blur(screen.getByLabelText("Último capítulo leído"), {
+    relatedTarget: screen.getByLabelText("Volúmenes leídos"),
+  });
+  expect(api.SetProgress).not.toHaveBeenCalled();
+  fireEvent.blur(screen.getByLabelText("Volúmenes leídos"));
   await screen.findByText("Progreso guardado.");
   expect(api.SetProgress).toHaveBeenCalledExactlyOnceWith("fixture", 8, 0);
   fireEvent.change(screen.getByLabelText("Estado"), {

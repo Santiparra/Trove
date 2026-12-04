@@ -30,6 +30,8 @@ func (c Candidate) Valid() bool {
 
 type Snapshot struct {
 	Candidate
+	EnglishTitle      string                `json:"englishTitle,omitempty"`
+	Votes             int                   `json:"votes,omitempty"`
 	Classification    *classification.Input `json:"classification,omitempty"`
 	AlternativeTitles []string              `json:"alternativeTitles,omitempty"`
 	Authors           []string              `json:"authors"`
@@ -78,6 +80,9 @@ func (s *Service) Link(ctx context.Context, id string, snapshot Snapshot) (Entry
 		return Entry{}, err
 	}
 	if old := e.Catalog; old != nil && old.Provider == snapshot.Provider && old.ID == snapshot.ID {
+		if snapshot.EnglishTitle == "" {
+			snapshot.EnglishTitle = old.EnglishTitle
+		}
 		if snapshot.Classification == nil {
 			snapshot.Classification = old.Classification
 		}
@@ -98,6 +103,7 @@ func (s *Service) Link(ctx context.Context, id string, snapshot Snapshot) (Entry
 		}
 		if snapshot.Rating == nil {
 			snapshot.Rating = old.Rating
+			snapshot.Votes = old.Votes
 		}
 		if len(snapshot.Authors) == 0 {
 			snapshot.Authors = old.Authors

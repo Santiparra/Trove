@@ -68,7 +68,71 @@
   margin-bottom: 8px;
 }
 .manga-progress input {
-  width: 12ch;
+  width: 100%;
+  min-width: 0;
+}
+.manga-list-toolbar {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.manga-list-toolbar .manhwa-search {
+  width: min(100%, 340px);
+  min-width: 0;
+}
+.manga-list-toolbar > .primary {
+  margin-inline-start: auto;
+}
+.manga-profile-heading {
+  align-items: flex-start;
+}
+.manga-profile-heading > div:first-child {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+.manga-profile-ratings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+.manga-profile-heading .manga-rating-badge {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  min-width: 0;
+}
+.manga-rating-badge > strong {
+  font-size: 1.4rem;
+}
+.manga-quick-flags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.manga-quick-flags button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.manga-quick-controls .manga-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.manga-quick-controls .manga-progress label {
+  min-width: 0;
+  font-size: 12px;
+}
+.manga-quick-controls form,
+.manga-quick-controls select {
+  min-width: 0;
+  max-width: 100%;
+}
+.manga-quick-controls .manga-dates {
+  gap: 10px;
 }
 .manga-filters .manga-check,
 .manga-options label {

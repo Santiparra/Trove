@@ -141,9 +141,15 @@ func dexSnapshotLanguage(work dexWork, language string) (manhwa.Snapshot, error)
 		s.PublicationStatus = a.Status
 	}
 	for _, title := range a.AltTitles {
+		if language == "ja" && s.EnglishTitle == "" && strings.TrimSpace(title["en"]) != "" {
+			s.EnglishTitle = strings.TrimSpace(title["en"])
+		}
 		if value := dexText(title); value != "" {
 			s.AlternativeTitles = append(s.AlternativeTitles, value)
 		}
+	}
+	if language == "ja" && s.EnglishTitle == "" {
+		s.EnglishTitle = strings.TrimSpace(a.Title["en"])
 	}
 	for _, rel := range work.Relationships {
 		switch rel.Type {

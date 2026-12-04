@@ -24,9 +24,9 @@ func TestMangaCatalogPrefersMangaDexAndFallsBackToMangaUpdates(t *testing.T) {
 			}
 			fmt.Fprintf(w, `{"result":"ok","data":[{"id":%q,"attributes":{"title":{"en":"Primary"},"originalLanguage":"ja"}}]}`, id)
 		case "/manga/" + id:
-			fmt.Fprintf(w, `{"result":"ok","data":{"id":%q,"attributes":{"title":{"en":"Primary"},"originalLanguage":"ja","year":2003}}}`, id)
+			fmt.Fprintf(w, `{"result":"ok","data":{"id":%q,"attributes":{"title":{"ja-ro":"Primary"},"altTitles":[{"ja":"作品"},{"en":"English title"}],"originalLanguage":"ja","year":2003}}}`, id)
 		case "/statistics/manga/" + id:
-			fmt.Fprintf(w, `{"statistics":{%q:{"rating":{"average":8.25}}}}`, id)
+			fmt.Fprintf(w, `{"statistics":{%q:{"rating":{"average":8.25,"distribution":{"7":2,"9":5}}}}}`, id)
 		default:
 			t.Errorf("Unexpected MangaDex request: %s", r.URL)
 			w.WriteHeader(404)
@@ -49,7 +49,7 @@ func TestMangaCatalogPrefersMangaDexAndFallsBackToMangaUpdates(t *testing.T) {
 		t.Fatalf("Primary search: %+v, %v", items, err)
 	}
 	snapshot, err := p.Detail(ctx, items[0])
-	if err != nil || snapshot.Rating == nil || *snapshot.Rating != 8.25 {
+	if err != nil || snapshot.Rating == nil || *snapshot.Rating != 8.25 || snapshot.Votes != 7 || snapshot.EnglishTitle != "English title" {
 		t.Fatalf("Primary detail: %+v, %v", snapshot, err)
 	}
 	items, err = p.Search(ctx, "Fallback")

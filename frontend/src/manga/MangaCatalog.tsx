@@ -29,7 +29,7 @@ export function MangaTerms({
       ).map(([kind, values]) =>
         values?.length ? (
           <div
-            className={`classification-row manhwa-profile-terms is-${kind}`}
+            className={`classification-row manhwa-profile-terms is-${kind === "genres" ? "genre" : "tag"}`}
             key={kind}
           >
             <strong>
@@ -64,7 +64,7 @@ export function CatalogDetails({
   synopsis?: string;
   publicationStatus?: string;
 }) {
-  const { t, language } = useInterfaceLocale();
+  const { t } = useInterfaceLocale();
   const state = publicationKey(publicationStatus || snapshot.publicationStatus);
   const description = synopsis || snapshot.synopsis;
   const [dex, updates] = [
@@ -91,18 +91,6 @@ export function CatalogDetails({
             <dd>{t(state)}</dd>
           </div>
         )}
-        {snapshot.rating != null && (
-          <div>
-            <dt>{t("manga.communityRating")}</dt>
-            <dd>
-              ★{" "}
-              {new Intl.NumberFormat(language, {
-                maximumFractionDigits: 2,
-              }).format(snapshot.rating)}
-              /10
-            </dd>
-          </div>
-        )}
         {!!snapshot.alternativeTitles?.length && (
           <div>
             <dt>{t("ui.manhwa.manhwaworkspace.alternate-titles")}</dt>
@@ -126,5 +114,35 @@ export function CatalogDetails({
           <p>{providerName(snapshot.provider)}</p>
         ))}
     </>
+  );
+}
+
+export function MangaCommunityRating({
+  snapshot,
+}: {
+  snapshot?: Snapshot | null;
+}) {
+  const { t, language } = useInterfaceLocale();
+  if (snapshot?.rating == null) return null;
+  return (
+    <div
+      className="external-rating is-badge manga-rating-badge"
+      aria-label={t("manga.communityRating")}
+    >
+      <small>{t("manga.communityRating")}</small>
+      <strong>
+        ★{" "}
+        {new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(
+          snapshot.rating,
+        )}
+        /10
+      </strong>
+      <small>
+        {providerName(snapshot.provider)}
+        {snapshot.votes
+          ? ` · ${new Intl.NumberFormat(language).format(snapshot.votes)} ${t(snapshot.votes === 1 ? "rating.vote" : "rating.votes")}`
+          : ""}
+      </small>
+    </div>
   );
 }
