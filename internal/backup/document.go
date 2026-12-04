@@ -21,13 +21,14 @@ import (
 	"github.com/Santiparra/Trove/internal/books"
 	"github.com/Santiparra/Trove/internal/catalog"
 	"github.com/Santiparra/Trove/internal/classification"
+	"github.com/Santiparra/Trove/internal/manga"
 	"github.com/Santiparra/Trove/internal/manhwa"
 	"github.com/Santiparra/Trove/internal/novels"
 	"github.com/Santiparra/Trove/internal/storygraph"
 )
 
 const Format = "trove-library"
-const Version = 11
+const Version = 12
 
 func SupportedVersion(version int) bool { return version >= 1 && version <= Version }
 
@@ -75,6 +76,7 @@ type Cycle struct {
 type Catalog struct {
 	Novels             []novels.Novel       `json:"novels,omitempty"`
 	Manhwa             []manhwa.Entry       `json:"manhwa,omitempty"`
+	Manga              []manga.Entry        `json:"manga,omitempty"`
 	StoryGraph         *storygraph.Review   `json:"storyGraphReview,omitempty"`
 	StoryGraphReceipts []storygraph.Receipt `json:"storyGraphReceipts,omitempty"`
 	Series             []Series             `json:"series"`
@@ -297,11 +299,24 @@ func (d *Document) Validate() error {
 			return err
 		}
 	}
+	if d.Version < 12 && len(d.Catalog.Manga) > 0 {
+		return errors.New("this backup format does not support manga")
+	}
+	mangaIDs := map[string]bool{}
+	for _, entry := range d.Catalog.Manga {
+		if err := add(mangaIDs, entry.ID); err != nil {
+			return err
+		}
+		if err := entry.Validate(); err != nil {
+			return err
+		}
+	}
 	d.Canonicalize()
 	return nil
 }
 
 func (d *Document) Canonicalize() {
+	sort.Slice(d.Catalog.Manga, func(i, j int) bool { return d.Catalog.Manga[i].ID < d.Catalog.Manga[j].ID })
 	sort.Slice(d.Catalog.Manhwa, func(i, j int) bool { return d.Catalog.Manhwa[i].ID < d.Catalog.Manhwa[j].ID })
 	for i := range d.Catalog.Novels {
 		d.Catalog.Novels[i].Canonicalize()

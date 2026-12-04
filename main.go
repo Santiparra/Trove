@@ -17,6 +17,7 @@ import (
 	"github.com/Santiparra/Trove/internal/config"
 	"github.com/Santiparra/Trove/internal/credentials"
 	"github.com/Santiparra/Trove/internal/desktop"
+	"github.com/Santiparra/Trove/internal/manga"
 	"github.com/Santiparra/Trove/internal/manhwa"
 	"github.com/Santiparra/Trove/internal/novelcatalog"
 	"github.com/Santiparra/Trove/internal/novels"
@@ -93,6 +94,7 @@ func main() {
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
 	app.RegisterService(application.NewService(manhwaDesktop))
+	app.RegisterService(application.NewService(desktop.NewManga(manga.NewService(store), library)))
 	language := desktop.NewLanguage(cfg.DataDir)
 	app.RegisterService(application.NewService(language))
 	story := desktop.NewStoryGraph(store, library, func() (string, error) {
