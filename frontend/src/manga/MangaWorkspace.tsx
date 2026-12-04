@@ -19,6 +19,7 @@ import type { MangaCatalogPreview } from "../../bindings/github.com/Santiparra/T
 import type { Candidate } from "../../bindings/github.com/Santiparra/Trove/internal/manga/models";
 import "../manhwa/manhwa.css";
 import ProfileTabs from "../components/ProfileTabs";
+import SuccessToast from "../components/SuccessToast";
 import DescriptionText from "../components/DescriptionText";
 import { Cover, publication, publicationKey } from "../manhwa/ManhwaPortal";
 import ClassificationFilters, {
@@ -66,8 +67,8 @@ function ProgressFields({
   const { t } = useInterfaceLocale();
   return (
     <>
-      <label>
-        {t("manga.chapter")}
+      <label className="manhwa-field">
+        <span>{t("manga.chapter")}</span>
         <input
           type="number"
           min="0"
@@ -78,8 +79,8 @@ function ProgressFields({
           onChange={(e) => setChapter(e.target.value)}
         />
       </label>
-      <label>
-        {t("manga.volumes")}
+      <label className="manhwa-field">
+        <span>{t("manga.volumes")}</span>
         <input
           type="number"
           min="0"
@@ -447,17 +448,7 @@ function MangaDetails({
                 <p className="card-footnote">{entry.title}</p>
               )}
           </div>
-          <div className="manga-profile-ratings">
-            <MangaCommunityRating snapshot={entry.catalog} />
-            <div className="external-rating is-badge manga-rating-badge">
-              <small>{t("ui.manhwa.manhwaworkspace.personal-rating")}</small>
-              <RatingEditor
-                value={entry.rating}
-                busy={busy}
-                onSave={(_, rating) => onRating(rating)}
-              />
-            </div>
-          </div>
+          <MangaCommunityRating snapshot={entry.catalog} />
         </div>
         <ProfileTabs
           tabs={[
@@ -557,36 +548,16 @@ function MangaDetails({
         />
       </section>
       <section
-        className="portal-card manhwa-tracking manga-quick-controls"
-        aria-label={t("manga.progress")}
+        className="portal-card manhwa-tracking"
+        aria-label={t("ui.manhwa.manhwaworkspace.tracking")}
       >
-        <h2>{t("manga.progress")}</h2>
-        <div className="manga-quick-flags">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            aria-pressed={entry.favorite}
-            onClick={() => onFlags({ favorite: !entry.favorite })}
-          >
-            ★ {t("ui.books.bookdetails.favorite")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            aria-pressed={entry.owned}
-            onClick={() => onFlags({ owned: !entry.owned })}
-          >
-            {t("ui.books.bookdetails.owned")}
-          </button>
-        </div>
-        <div>
+        <h2>{t("ui.manhwa.manhwaworkspace.tracking")}</h2>
+        <fieldset disabled={busy}>
           <label className="manhwa-field">
-            {t("ui.books.bookeditor.status")}{" "}
+            <span>{t("ui.manhwa.manhwaworkspace.reading-status")}</span>
             <select
               value={entry.status}
-              disabled={busy}
+              disabled={progressDirty || notesDirty}
               onChange={(e) => void onStatus(e.target.value)}
             >
               {states.map((status) => (
@@ -596,68 +567,84 @@ function MangaDetails({
               ))}
             </select>
           </label>
-        </div>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            saveProgress();
-          }}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget))
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
               saveProgress();
-          }}
-        >
-          <fieldset className="manga-progress" disabled={busy || notesDirty}>
-            <legend>{t("manga.progress")}</legend>
-            <ProgressFields
-              chapter={chapter}
-              volumes={volumes}
-              setChapter={(value) => {
-                setChapter(value);
-                onDirty(
-                  value !== String(entry.chapter) ||
-                    volumes !==
-                      (entry.volumesRead == null
-                        ? ""
-                        : String(entry.volumesRead)),
-                );
-              }}
-              setVolumes={(value) => {
-                setVolumes(value);
-                onDirty(
-                  chapter !== String(entry.chapter) ||
-                    value !==
-                      (entry.volumesRead == null
-                        ? ""
-                        : String(entry.volumesRead)),
-                );
-              }}
-            />
-          </fieldset>
-          {invalid && <p role="alert">{t("manga.invalidProgress")}</p>}
-        </form>
-        <dl className="manga-dates">
-          <div>
-            <dt>{t("ui.manhwa.manhwaworkspace.start-date")}</dt>
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                saveProgress();
+            }}
+          >
+            <fieldset className="manga-progress" disabled={notesDirty}>
+              <ProgressFields
+                chapter={chapter}
+                volumes={volumes}
+                setChapter={(value) => {
+                  setChapter(value);
+                  onDirty(
+                    value !== String(entry.chapter) ||
+                      volumes !==
+                        (entry.volumesRead == null
+                          ? ""
+                          : String(entry.volumesRead)),
+                  );
+                }}
+                setVolumes={(value) => {
+                  setVolumes(value);
+                  onDirty(
+                    chapter !== String(entry.chapter) ||
+                      value !==
+                        (entry.volumesRead == null
+                          ? ""
+                          : String(entry.volumesRead)),
+                  );
+                }}
+              />
+            </fieldset>
+            {invalid && <p role="alert">{t("manga.invalidProgress")}</p>}
+          </form>
+          <RatingEditor
+            value={entry.rating}
+            busy={busy || progressDirty || notesDirty}
+            onSave={(_, rating) => onRating(rating)}
+          />
+          <button
+            type="button"
+            className="secondary"
+            disabled={progressDirty || notesDirty}
+            aria-pressed={entry.favorite}
+            onClick={() => onFlags({ favorite: !entry.favorite })}
+          >
+            {t("ui.manhwa.manhwaworkspace.favorite")}
+          </button>
+          <label className="manhwa-check">
+            <input
+              type="checkbox"
+              checked={entry.owned}
+              disabled={progressDirty || notesDirty}
+              onChange={(event) => onFlags({ owned: event.target.checked })}
+            />{" "}
+            {t("ui.manhwa.manhwaworkspace.owned")}
+          </label>
+          <dl className="profile-facts">
+            <dt>{t("ui.manhwa.manhwaworkspace.started")}</dt>
             <dd>{date(entry.startedOn)}</dd>
-          </div>
-          <div>
-            <dt>{t("ui.manhwa.manhwaworkspace.finish-date")}</dt>
+            <dt>{t("ui.manhwa.manhwaworkspace.finished")}</dt>
             <dd>{date(entry.finishedOn)}</dd>
-          </div>
-        </dl>
-        <div className="manga-actions">
-          <button className="secondary" disabled={busy} onClick={onEdit}>
-            {t("manga.edit")}
+          </dl>
+          <button type="button" className="secondary" onClick={onEdit}>
+            {t("ui.manhwa.manhwaworkspace.edit-details")}
           </button>
           <button
             className="quiet danger-text"
-            disabled={busy}
+            type="button"
             onClick={onDelete}
           >
             {t("manga.delete")}
           </button>
-        </div>
+        </fieldset>
       </section>
     </article>
   );
@@ -877,12 +864,22 @@ export default function MangaWorkspace({
           )}
         </header>
       )}
-      {error && (
-        <p className="error-banner" role="alert">
-          {displayBackend(error)}
-        </p>
+      {error ? (
+        <SuccessToast
+          key={`error:${error}`}
+          message={displayBackend(error)}
+          onDismiss={() => setError("")}
+          tone="error"
+        />
+      ) : (
+        notice && (
+          <SuccessToast
+            key={notice}
+            message={t(notice)}
+            onDismiss={() => setNotice(undefined)}
+          />
+        )
       )}
-      {notice && <p role="status">{t(notice)}</p>}
       {loading && <p role="status">{t("manga.loading")}</p>}
       {loadFailed && (
         <button

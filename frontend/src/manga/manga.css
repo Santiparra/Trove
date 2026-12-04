@@ -22,8 +22,8 @@
 .manga-workspace .back-link {
   justify-self: start;
 }
-.manga-search,
-.manga-workspace label {
+.manga-form label,
+.manga-filters label {
   display: grid;
   gap: 4px;
 }
@@ -64,9 +64,6 @@
   padding: 0;
   min-width: 0;
 }
-.manga-progress legend {
-  margin-bottom: 8px;
-}
 .manga-progress input {
   width: 100%;
   min-width: 0;
@@ -92,12 +89,6 @@
   flex: 1 1 13rem;
   min-width: 0;
 }
-.manga-profile-ratings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 8px;
-}
 .manga-profile-heading .manga-rating-badge {
   display: grid;
   justify-items: center;
@@ -108,31 +99,13 @@
 .manga-rating-badge > strong {
   font-size: 1.4rem;
 }
-.manga-quick-flags {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.manga-quick-flags button {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.manga-quick-controls .manga-progress {
+.manhwa-tracking .manga-progress {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.manga-quick-controls .manga-progress label {
-  min-width: 0;
-  font-size: 12px;
-}
-.manga-quick-controls form,
-.manga-quick-controls select {
-  min-width: 0;
-  max-width: 100%;
-}
-.manga-quick-controls .manga-dates {
-  gap: 10px;
+.manhwa-tracking .manga-progress .manhwa-field {
+  margin: 0;
 }
 .manga-filters .manga-check,
 .manga-options label {
@@ -146,14 +119,9 @@
 .manga-table-scroll {
   overflow-x: auto;
 }
-.manga-detail,
 .manga-form {
   display: grid;
   gap: 16px;
-}
-.manga-detail .manga-heading {
-  justify-content: flex-start;
-  overflow-wrap: anywhere;
 }
 .manga-mark {
   display: grid;
@@ -163,15 +131,6 @@
   background: #233630;
   color: #c2e4cf;
   border-radius: 7px;
-}
-.manga-dates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 0;
-}
-.manga-dates dd {
-  margin: 4px 0 0;
 }
 .manga-notes {
   white-space: pre-wrap;

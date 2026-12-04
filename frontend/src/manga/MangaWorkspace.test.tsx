@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   SearchCatalog: vi.fn(),
   PreviewCatalog: vi.fn(),
   ConfirmCatalog: vi.fn(),
+  RefreshCatalog: vi.fn(),
 }));
 vi.mock(
   "../../bindings/github.com/Santiparra/Trove/internal/desktop/manga",
@@ -54,6 +55,7 @@ it("previews a catalog result before linking it to the selected local entry", as
   api.SearchCatalog.mockResolvedValue([candidate]);
   api.PreviewCatalog.mockResolvedValue({ token: "fixture-token", snapshot });
   api.ConfirmCatalog.mockResolvedValue({ ...local, catalog: snapshot });
+  api.RefreshCatalog.mockResolvedValue({ ...local, catalog: snapshot });
   render(
     <MangaWorkspace canLeave={() => true} onDirty={vi.fn()} onBusy={vi.fn()} />,
   );
@@ -89,6 +91,10 @@ it("previews a catalog result before linking it to the selected local entry", as
     "value",
     "8",
   );
+  fireEvent.click(screen.getByRole("tab", { name: /catálogo y fuentes/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Refrescar metadatos" }));
+  const notice = await screen.findByText("Metadatos del manga actualizados.");
+  expect(notice.closest(".success-toast")).toBeTruthy();
 });
 
 it("creates a manga, tracks both counters independently, and filters the local list", async () => {
@@ -130,9 +136,15 @@ it("creates a manga, tracks both counters independently, and filters the local l
   });
   expect(api.SetProgress).not.toHaveBeenCalled();
   fireEvent.blur(screen.getByLabelText("Volúmenes leídos"));
-  await screen.findByText("Progreso guardado.");
+  const toast = await screen.findByRole("status");
+  expect(toast.classList.contains("success-toast")).toBe(true);
+  expect(toast.textContent).toContain("Progreso guardado.");
   expect(api.SetProgress).toHaveBeenCalledExactlyOnceWith("fixture", 8, 0);
-  fireEvent.change(screen.getByLabelText("Estado"), {
+  const tracking = within(screen.getByRole("region", { name: "Seguimiento" }));
+  expect(
+    tracking.getByRole("combobox", { name: "Puntaje personal" }),
+  ).toBeTruthy();
+  fireEvent.change(tracking.getByLabelText("Estado de lectura"), {
     target: { value: "caught-up" },
   });
   await screen.findByDisplayValue("Al día");

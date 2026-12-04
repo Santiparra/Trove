@@ -27,6 +27,12 @@
 }
 .success-toast > span {
   flex: 1;
+  overflow-wrap: anywhere;
+}
+.error-toast {
+  border-color: #956167;
+  background: #3d262d;
+  color: #f5d8dc;
 }
 .success-toast > button {
   background: transparent;
