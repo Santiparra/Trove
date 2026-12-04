@@ -9,7 +9,25 @@ import type {
 } from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
 import { errorMessage } from "../books/presentation";
 
-export function CatalogSearch({
+type SearchEntry = {
+  id: string;
+  title: string;
+  authors?: string[];
+  artists?: string[];
+  alternativeTitles?: string[];
+  catalog?: {
+    id: string;
+    title: string;
+    authors?: string[];
+    alternativeTitles?: string[];
+    provider?: string;
+  } | null;
+};
+
+export function CatalogSearch<
+  T extends SearchEntry = Entry,
+  C extends Candidate & { provider?: string } = Candidate,
+>({
   entry,
   busy,
   localOnly = false,
@@ -19,13 +37,17 @@ export function CatalogSearch({
   onAll,
   onQueryChange,
   initialQuery = "",
+  searchCatalog,
+  manga = false,
 }: {
-  entry?: Entry;
+  entry?: T;
   busy: boolean;
   localOnly?: boolean;
-  items?: Entry[];
-  onLocal?: (item: Entry) => void;
-  onPreview: (item: Candidate) => void;
+  items?: T[];
+  onLocal?: (item: T) => void;
+  onPreview: (item: C) => void;
+  searchCatalog?: (query: string) => PromiseLike<C[]>;
+  manga?: boolean;
   onAll?: (query: string) => void;
   onQueryChange?: (query: string) => void;
   initialQuery?: string;
@@ -35,7 +57,7 @@ export function CatalogSearch({
   const { t: translate } = useInterfaceLocale();
 
   const [query, setQuery] = useState(entry?.title ?? initialQuery);
-  const [results, setResults] = useState<Candidate[] | null>(null);
+  const [results, setResults] = useState<C[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
@@ -48,6 +70,7 @@ export function CatalogSearch({
             item.title,
             ...(item.alternativeTitles ?? []),
             ...(item.authors ?? []),
+            ...(item.artists ?? []),
             item.catalog?.title ?? "",
             ...(item.catalog?.alternativeTitles ?? []),
             ...(item.catalog?.authors ?? []),
@@ -62,8 +85,9 @@ export function CatalogSearch({
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const hits = await Manhwa.SearchCatalog(term);
-        if (active) setResults(hits);
+        const hits = await (searchCatalog?.(term) ??
+          Manhwa.SearchCatalog(term));
+        if (active) setResults(hits as C[]);
       } catch (err) {
         if (active) setError(errorMessage(err));
       } finally {
@@ -74,11 +98,16 @@ export function CatalogSearch({
       active = false;
       clearTimeout(timer);
     };
-  }, [open, localOnly, term]);
+  }, [open, localOnly, term, searchCatalog]);
   const remote = localOnly
     ? []
     : (results?.filter(
-        (result) => !items.some((item) => item.catalog?.id === result.id),
+        (result) =>
+          !items.some(
+            (item) =>
+              item.catalog?.id === result.id &&
+              item.catalog?.provider === result.provider,
+          ),
       ) ?? []);
   function select(action: () => void) {
     setOpen(false);
@@ -107,7 +136,11 @@ export function CatalogSearch({
           aria-label={
             entry
               ? translate("ui.manhwa.manhwacatalog.search-catalogs-to-link")
-              : translate("ui.manhwa.manhwacatalog.search-manhwa")
+              : translate(
+                  manga
+                    ? "manga.search"
+                    : "ui.manhwa.manhwacatalog.search-manhwa",
+                )
           }
           placeholder={translate(
             "ui.manhwa.manhwacatalog.title-alternate-title-or-author",
@@ -151,7 +184,9 @@ export function CatalogSearch({
             >
               {item.title}
               <small>
-                {item.id.startsWith("mangadex:") ? "MangaDex" : "MangaUpdates"}
+                {item.provider === "mangadex" || item.id.startsWith("mangadex:")
+                  ? "MangaDex"
+                  : "MangaUpdates"}
               </small>
             </button>
           ))}
@@ -174,7 +209,13 @@ export function CatalogSearch({
             !local.length &&
             !remote.length &&
             (localOnly || results) && (
-              <p>{translate("ui.manhwa.manhwacatalog.no-matching-manhwa")}</p>
+              <p>
+                {translate(
+                  manga
+                    ? "manga.noResults"
+                    : "ui.manhwa.manhwacatalog.no-matching-manhwa",
+                )}
+              </p>
             )}
         </div>
       )}

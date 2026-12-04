@@ -39,6 +39,10 @@ export class Candidate {
 }
 
 export class Entry {
+    "cover"?: string;
+    "alternativeTitles"?: string[];
+    "synopsis"?: string;
+    "publicationStatus"?: string;
     "catalog"?: Snapshot | null;
     "id": string;
     "title": string;
@@ -107,22 +111,26 @@ export class Entry {
      * Creates a new Entry instance from a string or object.
      */
     static createFrom($$source: any = {}): Entry {
-        const $$createField0_0 = $$createType1;
-        const $$createField3_0 = $$createType2;
+        const $$createField1_0 = $$createType0;
         const $$createField4_0 = $$createType2;
-        const $$createField14_0 = $$createType3;
+        const $$createField7_0 = $$createType0;
+        const $$createField8_0 = $$createType0;
+        const $$createField18_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("alternativeTitles" in $$parsedSource) {
+            $$parsedSource["alternativeTitles"] = $$createField1_0($$parsedSource["alternativeTitles"]);
+        }
         if ("catalog" in $$parsedSource) {
-            $$parsedSource["catalog"] = $$createField0_0($$parsedSource["catalog"]);
+            $$parsedSource["catalog"] = $$createField4_0($$parsedSource["catalog"]);
         }
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField3_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField7_0($$parsedSource["authors"]);
         }
         if ("artists" in $$parsedSource) {
-            $$parsedSource["artists"] = $$createField4_0($$parsedSource["artists"]);
+            $$parsedSource["artists"] = $$createField8_0($$parsedSource["artists"]);
         }
         if ("classification" in $$parsedSource) {
-            $$parsedSource["classification"] = $$createField14_0($$parsedSource["classification"]);
+            $$parsedSource["classification"] = $$createField18_0($$parsedSource["classification"]);
         }
         return new Entry($$parsedSource as Partial<Entry>);
     }
@@ -132,6 +140,8 @@ export class Snapshot {
     "provider": string;
     "id": string;
     "title": string;
+    "classification"?: classification$0.Input | null;
+    "alternativeTitles"?: string[];
     "authors": string[];
     "artists": string[];
     "coverURL": string;
@@ -184,21 +194,30 @@ export class Snapshot {
      * Creates a new Snapshot instance from a string or object.
      */
     static createFrom($$source: any = {}): Snapshot {
-        const $$createField3_0 = $$createType2;
-        const $$createField4_0 = $$createType2;
+        const $$createField3_0 = $$createType4;
+        const $$createField4_0 = $$createType0;
+        const $$createField5_0 = $$createType0;
+        const $$createField6_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("classification" in $$parsedSource) {
+            $$parsedSource["classification"] = $$createField3_0($$parsedSource["classification"]);
+        }
+        if ("alternativeTitles" in $$parsedSource) {
+            $$parsedSource["alternativeTitles"] = $$createField4_0($$parsedSource["alternativeTitles"]);
+        }
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField3_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField5_0($$parsedSource["authors"]);
         }
         if ("artists" in $$parsedSource) {
-            $$parsedSource["artists"] = $$createField4_0($$parsedSource["artists"]);
+            $$parsedSource["artists"] = $$createField6_0($$parsedSource["artists"]);
         }
         return new Snapshot($$parsedSource as Partial<Snapshot>);
     }
 }
 
 // Private type creation functions
-const $$createType0 = Snapshot.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $Create.Array($Create.Any);
+const $$createType0 = $Create.Array($Create.Any);
+const $$createType1 = Snapshot.createFrom;
+const $$createType2 = $Create.Nullable($$createType1);
 const $$createType3 = classification$0.Input.createFrom;
+const $$createType4 = $Create.Nullable($$createType3);

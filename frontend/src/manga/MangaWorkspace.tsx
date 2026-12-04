@@ -3,12 +3,23 @@ import * as Manga from "../../bindings/github.com/Santiparra/Trove/internal/desk
 import { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manga/models";
 import { errorMessage } from "../books/presentation";
 import RatingEditor, { ratingLabel } from "../books/RatingEditor";
-import Icon from "../components/Icon";
 import { useInterfaceLocale, type MessageKey } from "../i18n/LanguageProvider";
 import { useBackendText } from "../i18n/useBackendText";
 import { useManhwaSort } from "../manhwa/ManhwaSort";
 import "./manga.css";
-import MangaCatalog, { CatalogDetails } from "./MangaCatalog";
+import { CatalogDetails, MangaCover, MangaTerms } from "./MangaCatalog";
+import { CatalogSearch } from "../manhwa/ManhwaCatalog";
+import { ManhwaPortal } from "../manhwa/ManhwaPortal";
+import type { MangaCatalogPreview } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
+import type { Candidate } from "../../bindings/github.com/Santiparra/Trove/internal/manga/models";
+import "../manhwa/manhwa.css";
+import ProfileTabs from "../components/ProfileTabs";
+import DescriptionText from "../components/DescriptionText";
+import { Cover, publication, publicationKey } from "../manhwa/ManhwaPortal";
+import ClassificationFilters, {
+  emptyTerms,
+  type TermFilters,
+} from "../catalog/ClassificationFilters";
 
 const states = [
   "to-read",
@@ -97,13 +108,15 @@ function MangaEditor({
     entry.volumesRead == null ? "" : String(entry.volumesRead),
   );
   const [invalid, setInvalid] = useState(false);
+  const [coverError, setCoverError] = useState(false);
+  const [readingCover, setReadingCover] = useState(false);
   function change<K extends keyof Entry>(key: K, value: Entry[K]) {
     onDirty(true);
     setDraft((current) => ({ ...current, [key]: value }));
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || readingCover) return;
     if (!whole(chapter) || (volumes !== "" && !whole(volumes))) {
       setInvalid(true);
       return;
@@ -118,7 +131,7 @@ function MangaEditor({
   return (
     <form className="portal-card manga-form" onSubmit={submit}>
       <h2>{t(entry.id ? "manga.edit" : "manga.add")}</h2>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || readingCover}>
         <label>
           {t("books.column.title")}
           <input
@@ -169,6 +182,79 @@ function MangaEditor({
             setVolumes(value);
           }}
         />
+        <label>
+          {t("ui.manhwa.manhwaworkspace.alternate-titles")}
+          <textarea
+            rows={2}
+            defaultValue={entry.alternativeTitles?.join("\n")}
+            onChange={(e) => change("alternativeTitles", split(e.target.value))}
+          />
+        </label>
+        <label>
+          {t("ui.manhwa.manhwaworkspace.publication")}
+          <select
+            value={draft.publicationStatus ?? ""}
+            onChange={(e) => change("publicationStatus", e.target.value)}
+          >
+            <option value="">{t("common.notRecorded")}</option>
+            {Object.entries(publication).map(([value, label]) => (
+              <option key={value} value={value}>
+                {t(label)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="manga-wide">
+          {t("manga.synopsis")}
+          <textarea
+            rows={4}
+            value={draft.synopsis ?? ""}
+            onChange={(e) => change("synopsis", e.target.value)}
+          />
+        </label>
+        <label>
+          {t("manga.localCover")}
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = "";
+              if (!file) return;
+              setCoverError(false);
+              if (
+                !["image/png", "image/jpeg"].includes(file.type) ||
+                file.size > 1024 * 1024
+              ) {
+                setCoverError(true);
+                return;
+              }
+              setReadingCover(true);
+              onDirty(true);
+              const reader = new FileReader();
+              reader.onload = () => {
+                if (typeof reader.result === "string")
+                  change("cover", reader.result);
+              };
+              reader.onerror = () => setCoverError(true);
+              reader.onloadend = () => setReadingCover(false);
+              reader.readAsDataURL(file);
+            }}
+          />
+        </label>
+        {draft.cover && (
+          <div className="manhwa-cover-edit">
+            <Cover entry={draft} />
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => change("cover", "")}
+            >
+              {t("manga.removeCover")}
+            </button>
+          </div>
+        )}
+        {coverError && <p role="alert">{t("manga.invalidCover")}</p>}
         <label>
           {t("ui.manhwa.manhwaworkspace.start-date")}
           <input
@@ -256,7 +342,11 @@ function MangaEditor({
       </fieldset>
       {invalid && <p role="alert">{t("manga.invalidProgress")}</p>}
       <div className="manga-actions">
-        <button type="submit" className="primary" disabled={busy}>
+        <button
+          type="submit"
+          className="primary"
+          disabled={busy || readingCover}
+        >
           {t("manga.save")}
         </button>
         <button
@@ -272,6 +362,17 @@ function MangaEditor({
   );
 }
 
+function mangaTerms(entry: Entry, kind: "genres" | "tags") {
+  return [
+    ...new Map(
+      [
+        ...(entry.catalog?.classification?.[kind] ?? []),
+        ...(entry.classification[kind] ?? []),
+      ].map((term) => [term.trim().toLowerCase(), term]),
+    ).values(),
+  ];
+}
+
 function MangaDetails({
   entry,
   busy,
@@ -281,6 +382,9 @@ function MangaDetails({
   onDirty,
   onEdit,
   onDelete,
+  catalogActions,
+  onFlags,
+  onNotes,
 }: {
   entry: Entry;
   busy: boolean;
@@ -290,6 +394,9 @@ function MangaDetails({
   onDirty: (dirty: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
+  catalogActions?: React.ReactNode;
+  onFlags: (flags: Partial<Pick<Entry, "favorite" | "owned">>) => void;
+  onNotes: (notes: string) => Promise<boolean>;
 }) {
   const { language, t } = useInterfaceLocale();
   const [chapter, setChapter] = useState(String(entry.chapter));
@@ -297,6 +404,8 @@ function MangaDetails({
     entry.volumesRead == null ? "" : String(entry.volumesRead),
   );
   const [invalid, setInvalid] = useState(false);
+  const [notes, setNotes] = useState(entry.notes);
+  const notesDirty = notes !== entry.notes;
   const progressDirty =
     chapter !== String(entry.chapter) ||
     volumes !== (entry.volumesRead == null ? "" : String(entry.volumesRead));
@@ -315,122 +424,245 @@ function MangaDetails({
       return;
     }
     setInvalid(false);
-    void onProgress(Number(chapter), volumes === "" ? null : Number(volumes));
+    void onProgress(
+      Number(chapter),
+      volumes === "" ? null : Number(volumes),
+    ).then((ok) => {
+      if (ok) onDirty(notesDirty);
+    });
   }
   return (
-    <article className="portal-card manga-detail">
-      <div className="manga-heading">
-        <div className="manga-mark" aria-hidden="true">
-          <Icon name="manga" size={34} />
+    <article className="manhwa-profile">
+      <Cover entry={entry} />
+      <section className="portal-card manhwa-summary">
+        <div className="card-heading">
+          <h1>{entry.title}</h1>
         </div>
-        <div>
-          <h2>{entry.title}</h2>
-          <p>
-            {[...(entry.authors ?? []), ...(entry.artists ?? [])].join(" · ")}
-          </p>
-          <div className="manga-actions">
-            {entry.favorite && (
-              <span>★ {t("ui.books.bookdetails.favorite")}</span>
-            )}
-            {entry.owned && <span>{t("ui.books.bookdetails.owned")}</span>}
-          </div>
-        </div>
-      </div>
-      <div className="manga-actions">
-        <label>
-          {t("ui.books.bookeditor.status")}{" "}
-          <select
-            value={entry.status}
-            disabled={busy}
-            onChange={(e) => void onStatus(e.target.value)}
-          >
-            {states.map((status) => (
-              <option key={status} value={status}>
-                {t(statusKeys[status])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <RatingEditor
-          value={entry.rating}
-          busy={busy}
-          label={t("ui.manhwa.manhwaworkspace.personal-rating")}
-          onSave={(_, rating) => onRating(rating)}
+        <ProfileTabs
+          tabs={[
+            {
+              label: t("ui.books.bookprofile.overview"),
+              content: (
+                <>
+                  <p>
+                    {[
+                      ...(entry.authors?.length
+                        ? entry.authors
+                        : (entry.catalog?.authors ?? [])),
+                      ...(entry.artists?.length
+                        ? entry.artists
+                        : (entry.catalog?.artists ?? [])),
+                    ].join(" · ")}
+                  </p>
+                  <MangaTerms
+                    genres={mangaTerms(entry, "genres")}
+                    tags={mangaTerms(entry, "tags")}
+                  />
+                  {!!entry.alternativeTitles?.length && (
+                    <p>{entry.alternativeTitles.join(" · ")}</p>
+                  )}
+                  {entry.catalog && (
+                    <CatalogDetails
+                      snapshot={entry.catalog}
+                      synopsis={entry.synopsis}
+                      publicationStatus={entry.publicationStatus}
+                    />
+                  )}
+                  {!entry.catalog && entry.publicationStatus && (
+                    <p>
+                      {t(
+                        publicationKey(entry.publicationStatus) ??
+                          "common.notRecorded",
+                      )}
+                    </p>
+                  )}
+                  {!entry.catalog && entry.synopsis && (
+                    <DescriptionText
+                      text={entry.synopsis}
+                      showSourceActions={false}
+                    />
+                  )}
+                </>
+              ),
+            },
+            {
+              label: t("ui.manhwa.manhwaworkspace.notes"),
+              content: (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!busy && notesDirty && !progressDirty)
+                      void onNotes(notes).then((ok) => {
+                        if (ok) onDirty(false);
+                      });
+                  }}
+                >
+                  <label>
+                    {t("ui.manhwa.manhwaworkspace.notes")}
+                    <textarea
+                      rows={4}
+                      disabled={busy}
+                      value={notes}
+                      onChange={(event) => {
+                        setNotes(event.target.value);
+                        onDirty(
+                          progressDirty || event.target.value !== entry.notes,
+                        );
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="secondary"
+                    disabled={busy || !notesDirty || progressDirty}
+                  >
+                    {t("ui.manhwa.manhwaworkspace.save-notes")}
+                  </button>
+                </form>
+              ),
+            },
+            {
+              label: t("ui.books.bookprofile.catalog-and-sources"),
+              content: (
+                <>
+                  {entry.catalog ? (
+                    <CatalogDetails snapshot={entry.catalog} source />
+                  ) : null}
+                  {catalogActions}
+                </>
+              ),
+            },
+          ]}
         />
-      </div>
-      <form onSubmit={submit}>
-        <fieldset className="manga-progress" disabled={busy}>
-          <legend>{t("manga.progress")}</legend>
-          <ProgressFields
-            chapter={chapter}
-            volumes={volumes}
-            setChapter={(value) => {
-              setChapter(value);
-              onDirty(
-                value !== String(entry.chapter) ||
-                  volumes !==
-                    (entry.volumesRead == null
-                      ? ""
-                      : String(entry.volumesRead)),
-              );
-            }}
-            setVolumes={(value) => {
-              setVolumes(value);
-              onDirty(
-                chapter !== String(entry.chapter) ||
-                  value !==
-                    (entry.volumesRead == null
-                      ? ""
-                      : String(entry.volumesRead)),
-              );
-            }}
-          />
-          <button className="secondary" type="submit" disabled={!progressDirty}>
-            {t("manga.saveProgress")}
+      </section>
+      <section className="portal-card manhwa-tracking manga-detail">
+        <h2>{t("manga.progress")}</h2>
+        <div className="manga-actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            aria-pressed={entry.favorite}
+            onClick={() => onFlags({ favorite: !entry.favorite })}
+          >
+            ★ {t("ui.books.bookdetails.favorite")}
           </button>
-        </fieldset>
-        {invalid && <p role="alert">{t("manga.invalidProgress")}</p>}
-      </form>
-      <dl className="manga-dates">
-        <div>
-          <dt>{t("ui.manhwa.manhwaworkspace.start-date")}</dt>
-          <dd>{date(entry.startedOn)}</dd>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            aria-pressed={entry.owned}
+            onClick={() => onFlags({ owned: !entry.owned })}
+          >
+            {t("ui.books.bookdetails.owned")}
+          </button>
         </div>
-        <div>
-          <dt>{t("ui.manhwa.manhwaworkspace.finish-date")}</dt>
-          <dd>{date(entry.finishedOn)}</dd>
+        <div className="manga-actions">
+          <label>
+            {t("ui.books.bookeditor.status")}{" "}
+            <select
+              value={entry.status}
+              disabled={busy}
+              onChange={(e) => void onStatus(e.target.value)}
+            >
+              {states.map((status) => (
+                <option key={status} value={status}>
+                  {t(statusKeys[status])}
+                </option>
+              ))}
+            </select>
+          </label>
+          <RatingEditor
+            value={entry.rating}
+            busy={busy}
+            label={t("ui.manhwa.manhwaworkspace.personal-rating")}
+            onSave={(_, rating) => onRating(rating)}
+          />
         </div>
-      </dl>
-      <div className="manga-actions">
-        {[
-          ...new Set([
-            ...(entry.classification.genres ?? []),
-            ...(entry.classification.tags ?? []),
-          ]),
-        ].map((term) => (
-          <span className="classification-chip" key={term}>
-            {term}
-          </span>
-        ))}
-      </div>
-      {entry.notes && (
-        <section>
-          <h3>{t("ui.manhwa.manhwaworkspace.notes")}</h3>
-          <p className="manga-notes">{entry.notes}</p>
-        </section>
-      )}
-      <div className="manga-actions">
-        <button className="secondary" disabled={busy} onClick={onEdit}>
-          {t("manga.edit")}
-        </button>
-        <button
-          className="quiet danger-text"
-          disabled={busy}
-          onClick={onDelete}
-        >
-          {t("manga.delete")}
-        </button>
-      </div>
+        <form onSubmit={submit}>
+          <fieldset className="manga-progress" disabled={busy || notesDirty}>
+            <legend>{t("manga.progress")}</legend>
+            <ProgressFields
+              chapter={chapter}
+              volumes={volumes}
+              setChapter={(value) => {
+                setChapter(value);
+                onDirty(
+                  value !== String(entry.chapter) ||
+                    volumes !==
+                      (entry.volumesRead == null
+                        ? ""
+                        : String(entry.volumesRead)),
+                );
+              }}
+              setVolumes={(value) => {
+                setVolumes(value);
+                onDirty(
+                  chapter !== String(entry.chapter) ||
+                    value !==
+                      (entry.volumesRead == null
+                        ? ""
+                        : String(entry.volumesRead)),
+                );
+              }}
+            />
+            <div className="manga-actions">
+              <button
+                type="button"
+                className="secondary"
+                disabled={progressDirty || entry.chapter === 0}
+                aria-label={t("ui.manhwa.manhwaworkspace.subtract-one-chapter")}
+                onClick={() =>
+                  void onProgress(entry.chapter - 1, entry.volumesRead)
+                }
+              >
+                −1
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                disabled={progressDirty || entry.chapter >= 1_000_000}
+                aria-label={t("ui.manhwa.manhwaworkspace.add-one-chapter")}
+                onClick={() =>
+                  void onProgress(entry.chapter + 1, entry.volumesRead)
+                }
+              >
+                +1
+              </button>
+            </div>
+            <button
+              className="secondary"
+              type="submit"
+              disabled={!progressDirty}
+            >
+              {t("manga.saveProgress")}
+            </button>
+          </fieldset>
+          {invalid && <p role="alert">{t("manga.invalidProgress")}</p>}
+        </form>
+        <dl className="manga-dates">
+          <div>
+            <dt>{t("ui.manhwa.manhwaworkspace.start-date")}</dt>
+            <dd>{date(entry.startedOn)}</dd>
+          </div>
+          <div>
+            <dt>{t("ui.manhwa.manhwaworkspace.finish-date")}</dt>
+            <dd>{date(entry.finishedOn)}</dd>
+          </div>
+        </dl>
+        <div className="manga-actions">
+          <button className="secondary" disabled={busy} onClick={onEdit}>
+            {t("manga.edit")}
+          </button>
+          <button
+            className="quiet danger-text"
+            disabled={busy}
+            onClick={onDelete}
+          >
+            {t("manga.delete")}
+          </button>
+        </div>
+      </section>
     </article>
   );
 }
@@ -455,13 +687,13 @@ export default function MangaWorkspace({
   const [returnView, setReturnView] = useState<"portal" | "list">("portal");
   const [selected, setSelected] = useState<Entry>();
   const [catalogOpen, setCatalogOpen] = useState(false);
-  const showingCatalog = catalogOpen && !localOnly;
+  const [preview, setPreview] = useState<MangaCatalogPreview>();
+  const showingCatalog = !!preview;
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [owned, setOwned] = useState("");
   const [favorite, setFavorite] = useState(false);
-  const [genre, setGenre] = useState("");
-  const [tag, setTag] = useState("");
+  const [filters, setFilters] = useState<TermFilters>(emptyTerms);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reload, setReload] = useState(0);
@@ -497,13 +729,28 @@ export default function MangaWorkspace({
       (!status || entry.status === status) &&
       (!owned || entry.owned === (owned === "yes")) &&
       (!favorite || entry.favorite) &&
-      (!genre || entry.classification.genres?.includes(genre)) &&
-      (!tag || entry.classification.tags?.includes(tag)) &&
-      [entry.title, ...(entry.authors ?? []), ...(entry.artists ?? [])].some(
-        (value) =>
-          value
-            .toLocaleLowerCase(language)
-            .includes(query.trim().toLocaleLowerCase(language)),
+      (["genres", "tags"] as const).every(
+        (kind) =>
+          !filters[kind].length ||
+          mangaTerms(entry, kind).some((term) =>
+            filters[kind].some(
+              (selected) => selected.toLowerCase() === term.toLowerCase(),
+            ),
+          ),
+      ) &&
+      [
+        entry.title,
+        entry.catalog?.title ?? "",
+        ...(entry.alternativeTitles ?? []),
+        ...(entry.authors ?? []),
+        ...(entry.artists ?? []),
+        ...(entry.catalog?.alternativeTitles ?? []),
+        ...(entry.catalog?.authors ?? []),
+        ...(entry.catalog?.artists ?? []),
+      ].some((value) =>
+        value
+          .toLocaleLowerCase(language)
+          .includes(query.trim().toLocaleLowerCase(language)),
       ),
   );
   const table = useManhwaSort(matches, [
@@ -515,8 +762,8 @@ export default function MangaWorkspace({
     [t("books.column.rating"), (e) => e.rating],
   ]);
   const terms = (kind: "genres" | "tags") =>
-    [...new Set(items.flatMap((e) => e.classification[kind] ?? []))].sort(
-      (a, b) => a.localeCompare(b, language),
+    [...new Set(items.flatMap((e) => mangaTerms(e, kind)))].sort((a, b) =>
+      a.localeCompare(b, language),
     );
 
   function leave(next: () => void) {
@@ -531,11 +778,11 @@ export default function MangaWorkspace({
     setQuery("");
     setOwned("");
     setFavorite(false);
-    setGenre("");
-    setTag("");
+    setFilters(emptyTerms);
     setView("list");
   }
   function open(entry: Entry) {
+    setCatalogOpen(false);
     setReturnView(view === "list" ? "list" : "portal");
     setSelected(entry);
     setView("detail");
@@ -570,31 +817,15 @@ export default function MangaWorkspace({
     );
     setSelected(entry);
   }
-  const shelf = (label: string, entries: Entry[]) =>
-    entries.length > 0 && (
-      <section
-        className="portal-card manga-shelf"
-        key={label}
-        aria-label={label}
-      >
-        <h2>{label}</h2>
-        <ul>
-          {entries.slice(0, 5).map((entry) => (
-            <li key={entry.id}>
-              <button className="quiet" onClick={() => open(entry)}>
-                <strong>{entry.title}</strong>
-                <small>
-                  {t("manga.chapter")}: {entry.chapter}
-                </small>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
+  function showCandidate(candidate: Candidate) {
+    void action(() => Manga.PreviewCatalog(candidate), setPreview);
+  }
 
   return (
-    <section className="manga-workspace" aria-label={t("manga.library")}>
+    <section
+      className="manga-workspace manhwa-workspace"
+      aria-label={t("manga.library")}
+    >
       <header className="manga-heading">
         <h1>{t("manga.library")}</h1>
         {!showingCatalog && (view === "portal" || view === "list") && (
@@ -628,107 +859,107 @@ export default function MangaWorkspace({
           {t("language.retry")}
         </button>
       )}
-      {!loading &&
-        !loadFailed &&
-        !localOnly &&
-        !catalogOpen &&
-        (view === "portal" || view === "list") && (
-          <div className="manga-actions">
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() =>
-                leave(() => {
-                  setReturnView(view);
-                  setSelected(undefined);
-                  setCatalogOpen(true);
-                })
-              }
+      {preview && (
+        <>
+          <button
+            className="quiet back-link"
+            disabled={busy}
+            onClick={() => setPreview(undefined)}
+          >
+            {t("ui.manhwa.manhwaworkspace.back")}
+          </button>
+          <div className="manhwa-profile">
+            <MangaCover
+              title={preview.snapshot.title}
+              url={preview.snapshot.coverURL}
+            />
+            <section
+              className="portal-card manhwa-summary"
+              aria-label={t("manga.catalog")}
             >
-              {t("manga.searchCatalog")}
-            </button>
+              <div className="card-heading">
+                <h1>{preview.snapshot.title}</h1>
+              </div>
+              <ProfileTabs
+                tabs={[
+                  {
+                    label: t("ui.books.bookprofile.overview"),
+                    content: (
+                      <>
+                        <p>
+                          {[
+                            ...(preview.snapshot.authors ?? []),
+                            ...(preview.snapshot.artists ?? []),
+                          ].join(" · ")}
+                        </p>
+                        <MangaTerms
+                          genres={preview.snapshot.classification?.genres}
+                          tags={preview.snapshot.classification?.tags}
+                        />
+                        <CatalogDetails snapshot={preview.snapshot} />
+                      </>
+                    ),
+                  },
+                  {
+                    label: t("ui.books.bookprofile.catalog-and-sources"),
+                    content: (
+                      <CatalogDetails snapshot={preview.snapshot} source />
+                    ),
+                  },
+                ]}
+              />
+            </section>
+            <section className="portal-card manhwa-tracking">
+              <button
+                className="primary"
+                disabled={busy || localOnly}
+                onClick={() =>
+                  void action(
+                    () =>
+                      Manga.ConfirmCatalog(
+                        preview.token,
+                        view === "detail" ? (selected?.id ?? "") : "",
+                      ),
+                    (entry) => {
+                      if (view === "portal" || view === "list")
+                        setReturnView(view);
+                      remember(entry);
+                      setCatalogOpen(false);
+                      setPreview(undefined);
+                      setView("detail");
+                      setNotice("manga.saved");
+                    },
+                  )
+                }
+              >
+                {t(view === "detail" ? "manga.linkCatalog" : "manga.add")}
+              </button>
+            </section>
           </div>
-        )}
-      {!localOnly && catalogOpen && (
-        <MangaCatalog
-          query={view === "detail" ? (selected?.title ?? "") : query}
-          linking={view === "detail"}
-          busy={busy}
-          run={action}
-          onClose={() => setCatalogOpen(false)}
-          onConfirm={(token) =>
-            void action(
-              () =>
-                Manga.ConfirmCatalog(
-                  token,
-                  view === "detail" ? (selected?.id ?? "") : "",
-                ),
-              (entry) => {
-                remember(entry);
-                setCatalogOpen(false);
-                setView("detail");
-                setNotice("manga.saved");
-              },
-            )
-          }
-        />
+        </>
       )}
       {!showingCatalog &&
         !loading &&
         !loadFailed &&
         (view === "portal" || view === "list") && (
-          <label className="manga-search">
-            {t("manga.search")}
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                if (view === "portal") setView("list");
-              }}
-            />
-          </label>
+          <CatalogSearch
+            manga
+            items={items}
+            searchCatalog={Manga.SearchCatalog}
+            localOnly={localOnly}
+            busy={busy}
+            initialQuery={query}
+            onQueryChange={view === "list" ? setQuery : undefined}
+            onLocal={open}
+            onPreview={showCandidate}
+            onAll={(value) => {
+              setQuery(value);
+              setView("list");
+            }}
+          />
         )}
       {!showingCatalog && !loading && !loadFailed && view === "portal" && (
-        <div className="manga-portal" aria-label={t("manga.overview")}>
-          <section className="portal-card manga-summary">
-            <h2>
-              {t("ui.app.library-2")} ·{" "}
-              {new Intl.NumberFormat(language).format(items.length)}
-            </h2>
-            <nav
-              className="manga-actions"
-              aria-label={t("ui.books.bookeditor.status")}
-            >
-              {states.map((value) => (
-                <button
-                  key={value}
-                  className="secondary"
-                  onClick={() => browse(value)}
-                >
-                  {t(statusKeys[value])}{" "}
-                  {items.filter((entry) => entry.status === value).length}
-                </button>
-              ))}
-            </nav>
-            <button className="secondary" onClick={() => browse("")}>
-              {t("manga.browse")}
-            </button>
-          </section>
-          {!items.length && <p className="empty-state">{t("manga.empty")}</p>}
-          {shelf(
-            t("status.reading"),
-            items.filter((e) => e.status === "reading"),
-          )}
-          {shelf(
-            t("status.caught-up"),
-            items.filter((e) => e.status === "caught-up"),
-          )}
-          {shelf(
-            t("manga.allFavorites"),
-            items.filter((e) => e.favorite),
-          )}
-        </div>
+        <ManhwaPortal manga entries={items} open={open} browse={browse} />
       )}
       {!showingCatalog && view === "list" && (
         <>
@@ -743,58 +974,61 @@ export default function MangaWorkspace({
           >
             {t("ui.manhwa.manhwaworkspace.back-to-overview")}
           </button>
-          <fieldset className="manga-filters">
-            <label>
-              {t("ui.books.bookeditor.status")}
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
+          <nav
+            className="status-tabs"
+            aria-label={t("ui.books.bookeditor.status")}
+          >
+            {["", ...states].map((value) => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={status === value}
+                onClick={() => setStatus(value)}
               >
-                <option value="">{t("ui.manhwa.manhwaworkspace.all")}</option>
-                {states.map((value) => (
-                  <option key={value} value={value}>
-                    {t(statusKeys[value])}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t("manga.ownership")}
-              <select value={owned} onChange={(e) => setOwned(e.target.value)}>
-                <option value="">{t("ui.manhwa.manhwaworkspace.all")}</option>
-                <option value="yes">{t("ui.books.bookdetails.owned")}</option>
-                <option value="no">{t("manga.notOwned")}</option>
-              </select>
-            </label>
-            {(["genres", "tags"] as const).map((kind) => (
-              <label key={kind}>
-                {t(
-                  kind === "genres"
-                    ? "ui.manhwa.manhwaworkspace.genres"
-                    : "ui.manhwa.manhwaworkspace.tags",
-                )}
-                <select
-                  value={kind === "genres" ? genre : tag}
-                  onChange={(e) =>
-                    (kind === "genres" ? setGenre : setTag)(e.target.value)
-                  }
-                >
-                  <option value="">{t("ui.manhwa.manhwaworkspace.all")}</option>
-                  {terms(kind).map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
+                {t(value ? statusKeys[value] : "ui.manhwa.manhwaworkspace.all")}
+              </button>
             ))}
-            <label className="manga-check">
-              <input
-                type="checkbox"
-                checked={favorite}
-                onChange={(e) => setFavorite(e.target.checked)}
-              />
-              {t("manga.favorites")}
-            </label>
-          </fieldset>
+          </nav>
+          <ClassificationFilters
+            busy={busy}
+            value={filters}
+            onChange={setFilters}
+            available={{ genres: terms("genres"), tags: terms("tags") }}
+            scopeLabel={t("manga.list")}
+            hasExtraFilters={!!owned || favorite}
+            onClear={() => {
+              setFilters(emptyTerms);
+              setOwned("");
+              setFavorite(false);
+            }}
+            extraOptions={
+              <fieldset className="manga-filters">
+                <label>
+                  {t("manga.ownership")}
+                  <select
+                    value={owned}
+                    onChange={(e) => setOwned(e.target.value)}
+                  >
+                    <option value="">
+                      {t("ui.manhwa.manhwaworkspace.all")}
+                    </option>
+                    <option value="yes">
+                      {t("ui.books.bookdetails.owned")}
+                    </option>
+                    <option value="no">{t("manga.notOwned")}</option>
+                  </select>
+                </label>
+                <label className="manga-check">
+                  <input
+                    type="checkbox"
+                    checked={favorite}
+                    onChange={(e) => setFavorite(e.target.checked)}
+                  />
+                  {t("manga.favorites")}
+                </label>
+              </fieldset>
+            }
+          />
           {table.rows.length ? (
             <div className="manga-table-scroll">
               <table
@@ -810,7 +1044,16 @@ export default function MangaWorkspace({
                           className="quiet manhwa-title-link"
                           onClick={() => open(e)}
                         >
-                          {e.title}
+                          <span
+                            className="manhwa-table-cover"
+                            aria-hidden="true"
+                          >
+                            <MangaCover
+                              title={e.title}
+                              url={e.catalog?.coverURL}
+                            />
+                          </span>
+                          <strong>{e.title}</strong>
                         </button>
                       </td>
                       <td>{e.authors?.join(", ") || "—"}</td>
@@ -862,6 +1105,15 @@ export default function MangaWorkspace({
                 : "ui.manhwa.manhwaworkspace.back-to-overview",
             )}
           </button>
+          {!localOnly && catalogOpen && (
+            <CatalogSearch
+              manga
+              entry={selected}
+              busy={busy}
+              searchCatalog={Manga.SearchCatalog}
+              onPreview={showCandidate}
+            />
+          )}
           <MangaDetails
             key={`${selected.id}:${selected.chapter}:${selected.volumesRead}`}
             entry={selected}
@@ -884,6 +1136,42 @@ export default function MangaWorkspace({
               action(() => Manga.Save({ ...selected, rating }), remember)
             }
             onEdit={() => leave(() => setView("edit"))}
+            onFlags={(flags) =>
+              void action(() => Manga.Save({ ...selected, ...flags }), remember)
+            }
+            onNotes={(notes) =>
+              action(() => Manga.Save({ ...selected, notes }), remember)
+            }
+            catalogActions={
+              !localOnly &&
+              (selected.catalog ? (
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void action(
+                      () => Manga.RefreshCatalog(selected.id),
+                      (entry) => {
+                        remember(entry);
+                        setNotice("manga.catalogRefreshed");
+                      },
+                    )
+                  }
+                >
+                  {t("manga.refreshCatalog")}
+                </button>
+              ) : (
+                !catalogOpen && (
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => leave(() => setCatalogOpen(true))}
+                  >
+                    {t("manga.linkCatalog")}
+                  </button>
+                )
+              ))
+            }
             onDelete={() => {
               if (
                 !busy &&
@@ -902,40 +1190,6 @@ export default function MangaWorkspace({
                 );
             }}
           />
-          {selected.catalog && (
-            <section className="portal-card manga-catalog">
-              <h2>{t("manga.catalog")}</h2>
-              <CatalogDetails snapshot={selected.catalog} />
-              {!localOnly && (
-                <button
-                  className="secondary"
-                  disabled={busy || catalogOpen}
-                  onClick={() =>
-                    void action(
-                      () => Manga.RefreshCatalog(selected.id),
-                      (entry) => {
-                        remember(entry);
-                        setNotice("manga.catalogRefreshed");
-                      },
-                    )
-                  }
-                >
-                  {t("manga.refreshCatalog")}
-                </button>
-              )}
-            </section>
-          )}
-          {!selected.catalog && !localOnly && !catalogOpen && (
-            <div className="manga-actions">
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => leave(() => setCatalogOpen(true))}
-              >
-                {t("manga.linkCatalog")}
-              </button>
-            </div>
-          )}
         </>
       )}
     </section>

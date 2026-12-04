@@ -48,6 +48,7 @@ it("previews a catalog result before linking it to the selected local entry", as
     year: "2021",
     publicationStatus: "ongoing",
     rating: 8,
+    classification: { genres: ["Action"], tags: ["School"], hidden: [] },
   };
   api.List.mockResolvedValue([local]);
   api.SearchCatalog.mockResolvedValue([candidate]);
@@ -58,24 +59,26 @@ it("previews a catalog result before linking it to the selected local entry", as
   );
 
   fireEvent.click(await screen.findByRole("button", { name: /Local manga/ }));
+  fireEvent.click(screen.getByRole("tab", { name: /catálogo y fuentes/i }));
   fireEvent.click(
     screen.getByRole("button", { name: "Vincular ficha de catálogo" }),
   );
-  const catalog = within(
-    screen.getByRole("region", { name: "Catálogo de manga" }),
-  );
+  const search = screen.getByRole("searchbox");
+  fireEvent.focus(search);
   fireEvent.click(
-    catalog.getByRole("button", { name: "Buscar en catálogo de manga" }),
-  );
-  fireEvent.click(
-    await catalog.findByRole("button", {
-      name: "Catalog manga · MangaUpdates",
+    await screen.findByRole("button", {
+      name: /Catalog manga.*MangaUpdates/,
     }),
   );
-  expect(await catalog.findByText("Example synopsis")).toBeTruthy();
+  expect(
+    await screen.findByRole("heading", { name: "Catalog manga" }),
+  ).toBeTruthy();
+  expect(screen.getByText("Example synopsis")).toBeTruthy();
+  expect(screen.getByText("Action")).toBeTruthy();
+  expect(screen.getByText("School")).toBeTruthy();
   expect(api.ConfirmCatalog).not.toHaveBeenCalled();
   fireEvent.click(
-    catalog.getByRole("button", { name: "Vincular ficha de catálogo" }),
+    screen.getByRole("button", { name: "Vincular ficha de catálogo" }),
   );
   await screen.findByRole("heading", { name: "Local manga" });
   expect(api.ConfirmCatalog).toHaveBeenCalledExactlyOnceWith(
@@ -130,7 +133,7 @@ it("creates a manga, tracks both counters independently, and filters the local l
   });
   await screen.findByDisplayValue("Al día");
   fireEvent.click(screen.getByRole("button", { name: "Volver al portal" }));
-  fireEvent.click(screen.getByRole("button", { name: "Al día 1" }));
+  fireEvent.click(screen.getByRole("button", { name: /Al día:?\s*1 obras/ }));
   const table = within(screen.getByRole("table", { name: "Listado de manga" }));
   expect(table.getByRole("button", { name: "Fixture" })).toBeTruthy();
   expect(table.queryByRole("button", { name: "Other title" })).toBeNull();

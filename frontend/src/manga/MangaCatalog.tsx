@@ -1,165 +1,130 @@
-import { useState } from "react";
-import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/manga";
-import type { MangaCatalogPreview } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
-import type {
-  Candidate,
-  Snapshot,
-} from "../../bindings/github.com/Santiparra/Trove/internal/manga/models";
-import CatalogImage from "../catalog/CatalogImage";
+import { Browser } from "@wailsio/runtime";
+import type { Snapshot } from "../../bindings/github.com/Santiparra/Trove/internal/manga/models";
+import DescriptionText from "../components/DescriptionText";
 import { useInterfaceLocale } from "../i18n/LanguageProvider";
+import { Cover, publicationKey } from "../manhwa/ManhwaPortal";
 
-export const providerName = (provider: string) =>
+const providerName = (provider: string) =>
   provider === "mangadex" ? "MangaDex" : "MangaUpdates";
 
-export function CatalogDetails({ snapshot }: { snapshot: Snapshot }) {
-  const { t, language } = useInterfaceLocale();
+export function MangaCover({ title, url }: { title: string; url?: string }) {
+  return <Cover entry={{ title, catalog: url ? { coverURL: url } : null }} />;
+}
+
+export function MangaTerms({
+  genres,
+  tags,
+}: {
+  genres?: string[];
+  tags?: string[];
+}) {
+  const { t } = useInterfaceLocale();
   return (
-    <div className="manga-catalog-detail">
-      <div className="manga-catalog-cover">
-        <CatalogImage
-          url={snapshot.coverURL}
-          fallback={<span aria-hidden="true">▤</span>}
-        />
-      </div>
-      <div>
-        <strong>{snapshot.title}</strong>
-        <p>
-          {[
-            ...(snapshot.authors ?? []),
-            ...(snapshot.artists ?? []),
-            snapshot.year,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {snapshot.publicationStatus && (
-          <p>
-            {t(
-              snapshot.publicationStatus === "ongoing"
-                ? "manhwa.publication.ongoing"
-                : snapshot.publicationStatus === "completed"
-                  ? "manhwa.publication.completed"
-                  : snapshot.publicationStatus === "hiatus"
-                    ? "manhwa.publication.hiatus"
-                    : "manhwa.publication.cancelled",
-            )}
-          </p>
-        )}
-        {snapshot.rating != null && (
-          <p>
-            {t("manga.communityRating")}:{" "}
-            {new Intl.NumberFormat(language, {
-              maximumFractionDigits: 2,
-            }).format(snapshot.rating)}
-            /10
-          </p>
-        )}
-        <small>{providerName(snapshot.provider)}</small>
-        {snapshot.synopsis && (
-          <p className="manga-notes">{snapshot.synopsis}</p>
-        )}
-      </div>
-    </div>
+    <>
+      {(
+        [
+          ["genres", genres],
+          ["tags", tags],
+        ] as const
+      ).map(([kind, values]) =>
+        values?.length ? (
+          <div
+            className={`classification-row manhwa-profile-terms is-${kind}`}
+            key={kind}
+          >
+            <strong>
+              {t(
+                kind === "genres"
+                  ? "ui.manhwa.manhwaworkspace.genres"
+                  : "ui.manhwa.manhwaworkspace.tags",
+              )}
+            </strong>
+            <div className="classification-terms">
+              {values.map((term) => (
+                <span className="classification-chip" key={term}>
+                  {term}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null,
+      )}
+    </>
   );
 }
 
-export default function MangaCatalog({
-  query,
-  linking,
-  busy,
-  onConfirm,
-  onClose,
-  run,
+export function CatalogDetails({
+  snapshot,
+  source = false,
+  synopsis,
+  publicationStatus,
 }: {
-  query: string;
-  linking: boolean;
-  busy: boolean;
-  onConfirm: (token: string) => void;
-  onClose: () => void;
-  run: <T>(
-    work: () => PromiseLike<T>,
-    success: (result: T) => void,
-  ) => Promise<boolean>;
+  snapshot: Snapshot;
+  source?: boolean;
+  synopsis?: string;
+  publicationStatus?: string;
 }) {
-  const { t } = useInterfaceLocale();
-  const [search, setSearch] = useState(query);
-  const [results, setResults] = useState<Candidate[]>();
-  const [preview, setPreview] = useState<MangaCatalogPreview>();
+  const { t, language } = useInterfaceLocale();
+  const state = publicationKey(publicationStatus || snapshot.publicationStatus);
+  const description = synopsis || snapshot.synopsis;
+  const [dex, updates] = [
+    snapshot.provider === "mangadex" && /^[0-9a-f-]{36}$/.test(snapshot.id),
+    snapshot.provider === "mangaupdates" && /^\d+$/.test(snapshot.id),
+  ];
+  const link = dex
+    ? `https://mangadex.org/title/${snapshot.id}`
+    : updates
+      ? `https://www.mangaupdates.com/series/${Number.isSafeInteger(Number(snapshot.id)) ? Number(snapshot.id).toString(36) : BigInt(snapshot.id).toString(36)}`
+      : "";
   return (
-    <section
-      className="portal-card manga-catalog"
-      aria-label={t("manga.catalog")}
-    >
-      <h2>{t("manga.catalog")}</h2>
-      <form
-        className="manga-actions"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (busy || search.trim().length < 2) return;
-          setPreview(undefined);
-          setResults(undefined);
-          void run(() => API.SearchCatalog(search.trim()), setResults);
-        }}
-      >
-        <label>
-          {t("manga.search")}
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            disabled={busy}
-          />
-        </label>
-        <button
-          type="submit"
-          className="primary"
-          disabled={busy || search.trim().length < 2}
-        >
-          {t("manga.searchCatalog")}
-        </button>
-        <button
-          type="button"
-          className="quiet"
-          disabled={busy}
-          onClick={onClose}
-        >
-          {t("storygraph.cancelPreview")}
-        </button>
-      </form>
-      {busy && <p role="status">{t("manga.loading")}</p>}
-      {results?.length === 0 && <p>{t("manga.noResults")}</p>}
-      {!!results?.length && (
-        <ul>
-          {results.map((c) => (
-            <li key={`${c.provider}:${c.id}`}>
-              <button
-                type="button"
-                className="quiet"
-                disabled={busy}
-                onClick={() => {
-                  setPreview(undefined);
-                  void run(() => API.PreviewCatalog(c), setPreview);
-                }}
-              >
-                {c.title} · {providerName(c.provider)}
-              </button>
-            </li>
-          ))}
-        </ul>
+    <>
+      <dl className="profile-facts">
+        {snapshot.year && (
+          <div>
+            <dt>{t("ui.manhwa.manhwaportal.year")}</dt>
+            <dd>{snapshot.year}</dd>
+          </div>
+        )}
+        {state && (
+          <div>
+            <dt>{t("ui.manhwa.manhwaworkspace.publication")}</dt>
+            <dd>{t(state)}</dd>
+          </div>
+        )}
+        {snapshot.rating != null && (
+          <div>
+            <dt>{t("manga.communityRating")}</dt>
+            <dd>
+              ★{" "}
+              {new Intl.NumberFormat(language, {
+                maximumFractionDigits: 2,
+              }).format(snapshot.rating)}
+              /10
+            </dd>
+          </div>
+        )}
+        {!!snapshot.alternativeTitles?.length && (
+          <div>
+            <dt>{t("ui.manhwa.manhwaworkspace.alternate-titles")}</dt>
+            <dd>{snapshot.alternativeTitles.join(" · ")}</dd>
+          </div>
+        )}
+      </dl>
+      {!source && description && (
+        <DescriptionText text={description} showSourceActions={false} />
       )}
-      {preview && (
-        <div className="manga-catalog-preview">
-          <CatalogDetails snapshot={preview.snapshot} />
+      {source &&
+        (link ? (
           <button
             type="button"
-            className="primary"
-            disabled={busy}
-            onClick={() => onConfirm(preview.token)}
+            className="quiet"
+            onClick={() => void Browser.OpenURL(link)}
           >
-            {t(linking ? "manga.linkCatalog" : "manga.add")}
+            {providerName(snapshot.provider)} ↗
           </button>
-        </div>
-      )}
-    </section>
+        ) : (
+          <p>{providerName(snapshot.provider)}</p>
+        ))}
+    </>
   );
 }

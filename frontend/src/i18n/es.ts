@@ -4,6 +4,11 @@ import messages from "./interface-es";
 export default {
   ...messages,
   "manga.library": "Biblioteca de manga",
+  "manga.synopsis": "Sinopsis",
+  "manga.localCover": "Portada local (PNG o JPG, hasta 1 MB)",
+  "manga.removeCover": "Quitar portada local",
+  "manga.invalidCover": "Elegí un PNG o JPG válido de hasta 1 MB.",
+  "manga.favoriteEmpty": "Marcá un manga como favorito para verlo acá.",
   "manga.catalog": "Catálogo de manga",
   "manga.searchCatalog": "Buscar en catálogo de manga",
   "manga.linkCatalog": "Vincular ficha de catálogo",

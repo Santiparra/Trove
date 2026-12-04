@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Santiparra/Trove/internal/catalog"
+	"github.com/Santiparra/Trove/internal/classification"
 )
 
 const MangaDex = "mangadex"
@@ -29,17 +30,24 @@ func (c Candidate) Valid() bool {
 
 type Snapshot struct {
 	Candidate
-	Authors           []string `json:"authors"`
-	Artists           []string `json:"artists"`
-	CoverURL          string   `json:"coverURL"`
-	Synopsis          string   `json:"synopsis"`
-	Year              string   `json:"year"`
-	PublicationStatus string   `json:"publicationStatus"`
-	Rating            *float64 `json:"rating"`
-	FetchedAt         string   `json:"fetchedAt"`
+	Classification    *classification.Input `json:"classification,omitempty"`
+	AlternativeTitles []string              `json:"alternativeTitles,omitempty"`
+	Authors           []string              `json:"authors"`
+	Artists           []string              `json:"artists"`
+	CoverURL          string                `json:"coverURL"`
+	Synopsis          string                `json:"synopsis"`
+	Year              string                `json:"year"`
+	PublicationStatus string                `json:"publicationStatus"`
+	Rating            *float64              `json:"rating"`
+	FetchedAt         string                `json:"fetchedAt"`
 }
 
 func (s Snapshot) Validate() error {
+	if s.Classification != nil {
+		if _, err := classification.Normalize(*s.Classification); err != nil {
+			return err
+		}
+	}
 	if !s.Candidate.Valid() || !catalog.ValidCoverURL(s.CoverURL) || (s.Rating != nil && (math.IsNaN(*s.Rating) || *s.Rating < 0 || *s.Rating > 10)) {
 		return errors.New("Invalid manga catalog entry")
 	}
@@ -70,6 +78,12 @@ func (s *Service) Link(ctx context.Context, id string, snapshot Snapshot) (Entry
 		return Entry{}, err
 	}
 	if old := e.Catalog; old != nil && old.Provider == snapshot.Provider && old.ID == snapshot.ID {
+		if snapshot.Classification == nil {
+			snapshot.Classification = old.Classification
+		}
+		if len(snapshot.AlternativeTitles) == 0 {
+			snapshot.AlternativeTitles = old.AlternativeTitles
+		}
 		if snapshot.CoverURL == "" {
 			snapshot.CoverURL = old.CoverURL
 		}

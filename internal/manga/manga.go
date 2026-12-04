@@ -10,6 +10,7 @@ import (
 
 	"github.com/Santiparra/Trove/internal/books"
 	"github.com/Santiparra/Trove/internal/classification"
+	"github.com/Santiparra/Trove/internal/manhwa"
 )
 
 var ErrNotFound = errors.New("manga entry not found")
@@ -17,24 +18,36 @@ var ErrNotFound = errors.New("manga entry not found")
 const MaxProgress = 1000000
 
 type Entry struct {
-	Catalog        *Snapshot            `json:"catalog,omitempty"`
-	ID             string               `json:"id"`
-	Title          string               `json:"title"`
-	Authors        []string             `json:"authors"`
-	Artists        []string             `json:"artists"`
-	Status         string               `json:"status"`
-	Chapter        int                  `json:"chapter"`
-	VolumesRead    *int                 `json:"volumesRead"`
-	StartedOn      string               `json:"startedOn"`
-	FinishedOn     string               `json:"finishedOn"`
-	Rating         *float64             `json:"rating"`
-	Notes          string               `json:"notes"`
-	Favorite       bool                 `json:"favorite"`
-	Owned          bool                 `json:"owned"`
-	Classification classification.Input `json:"classification"`
+	Cover             string               `json:"cover,omitempty"`
+	AlternativeTitles []string             `json:"alternativeTitles,omitempty"`
+	Synopsis          string               `json:"synopsis,omitempty"`
+	PublicationStatus string               `json:"publicationStatus,omitempty"`
+	Catalog           *Snapshot            `json:"catalog,omitempty"`
+	ID                string               `json:"id"`
+	Title             string               `json:"title"`
+	Authors           []string             `json:"authors"`
+	Artists           []string             `json:"artists"`
+	Status            string               `json:"status"`
+	Chapter           int                  `json:"chapter"`
+	VolumesRead       *int                 `json:"volumesRead"`
+	StartedOn         string               `json:"startedOn"`
+	FinishedOn        string               `json:"finishedOn"`
+	Rating            *float64             `json:"rating"`
+	Notes             string               `json:"notes"`
+	Favorite          bool                 `json:"favorite"`
+	Owned             bool                 `json:"owned"`
+	Classification    classification.Input `json:"classification"`
 }
 
 func (e Entry) Validate() error {
+	switch e.PublicationStatus {
+	case "", "ongoing", "completed", "hiatus", "cancelled":
+	default:
+		return errors.New("invalid manga publication status")
+	}
+	if err := manhwa.ValidateCover(e.Cover); err != nil {
+		return err
+	}
 	if e.Catalog != nil {
 		if err := e.Catalog.Validate(); err != nil {
 			return err

@@ -70,6 +70,10 @@ func (m *MangaCatalog) Detail(ctx context.Context, candidate manga.Candidate) (m
 	}
 	candidate.Title = raw.Title
 	s := manga.Snapshot{Candidate: candidate, Authors: raw.Authors, Artists: raw.Artists, CoverURL: raw.CoverURL, Synopsis: raw.Synopsis, Year: raw.Year, PublicationStatus: raw.PublicationStatus, Rating: raw.Rating, FetchedAt: raw.FetchedAt}
+	s.AlternativeTitles = raw.AlternativeTitles
+	if len(raw.Classification.Genres)+len(raw.Classification.Tags) > 0 {
+		s.Classification = &raw.Classification
+	}
 	if candidate.Provider == manga.MangaDex {
 		var stats struct {
 			Statistics map[string]struct{ Rating struct{ Average *float64 } }

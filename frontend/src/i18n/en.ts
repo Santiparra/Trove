@@ -3,6 +3,11 @@ import messages from "./interface-en";
 export default {
   ...messages,
   "manga.library": "Manga library",
+  "manga.synopsis": "Synopsis",
+  "manga.localCover": "Local cover (PNG or JPG, up to 1 MB)",
+  "manga.removeCover": "Remove local cover",
+  "manga.invalidCover": "Choose a valid PNG or JPG up to 1 MB.",
+  "manga.favoriteEmpty": "Mark a manga as a favorite to see it here.",
   "manga.catalog": "Manga catalog",
   "manga.searchCatalog": "Search manga catalog",
   "manga.linkCatalog": "Link catalog entry",
