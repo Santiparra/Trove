@@ -25,6 +25,7 @@ const api = vi.hoisted(() => ({
   FindTargets: vi.fn(),
   PreviewTarget: vi.fn(),
   InspectImpact: vi.fn(),
+  ContinueImpact: vi.fn(),
   Apply: vi.fn(),
 }));
 vi.mock(
@@ -117,6 +118,78 @@ it("identifies the current lookup and highlights matches that need review", asyn
   fireEvent.click(matching.getByRole("button", { name: /^1 .*revisión/i }));
   expect(matching.getByText("Review fixture")).toBeTruthy();
   expect(matching.queryByText("Active fixture")).toBeNull();
+});
+
+it("continues catalog preparation automatically and shows which rows still block a rebuild", async () => {
+  api.Current.mockResolvedValue({
+    id: "review",
+    fileName: "synthetic.csv",
+    booksPolicy: "add",
+    novelsPolicy: "replace",
+    rows: [
+      {
+        number: 2,
+        fields: { title: "Fixture" },
+        destination: "light-novels",
+        rating: null,
+      },
+    ],
+  });
+  const impact: Impact = {
+    medium: "light-novels",
+    policy: "replace",
+    token: "more",
+    allowed: false,
+    added: 0,
+    updated: 0,
+    kept: 0,
+    pending: 1,
+    undecided: 0,
+    discarded: 0,
+    removed: 0,
+    removedVolumes: 0,
+    clearsLibrary: false,
+    rows: [
+      { number: 2, title: "Fixture", action: "pending", needsCatalog: true },
+    ],
+  };
+  let finish!: (result: Impact) => void;
+  api.InspectImpact.mockResolvedValue(impact);
+  api.ContinueImpact.mockReturnValue(
+    new Promise<Impact>((resolve) => {
+      finish = resolve;
+    }),
+  );
+
+  render(<StoryGraphReview onBusy={vi.fn()} />);
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Revisar impacto en Novelas ligeras",
+    }),
+  );
+  expect(
+    await screen.findByText(/Cargando datos de catálogo.*1 filas/),
+  ).toBeTruthy();
+  expect(api.ContinueImpact).toHaveBeenCalledExactlyOnceWith(
+    "review",
+    "light-novels",
+    "more",
+  );
+  finish({
+    ...impact,
+    token: "finished",
+    rows: [
+      { number: 2, title: "Fixture", action: "pending", catalogFailed: true },
+    ],
+  });
+  expect(
+    await screen.findByText(/No se pudieron completar 1 consultas/),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Reconstruir Novelas ligeras" }),
+  ).toHaveProperty("disabled", true);
+  expect(api.InspectImpact).toHaveBeenCalledTimes(1);
+  expect(api.ContinueImpact).toHaveBeenCalledTimes(1);
 });
 
 it("sorts titles and applies the destination only to checked rows", async () => {

@@ -124,10 +124,15 @@ func (e Entry) Validate() error {
 	if err := (books.Cycle{ID: e.ID, Status: "read", Rating: e.Rating}).Validate(); err != nil {
 		return err
 	}
-	if e.Cover == "" {
+	return ValidateCover(e.Cover)
+}
+
+// ValidateCover checks the format and size of a user-supplied cover.
+func ValidateCover(cover string) error {
+	if cover == "" {
 		return nil
 	}
-	header, content, ok := strings.Cut(e.Cover, ",")
+	header, content, ok := strings.Cut(cover, ",")
 	if !ok || (header != "data:image/png;base64" && header != "data:image/jpeg;base64") || len(content) > base64.StdEncoding.EncodedLen(MaxCoverBytes) {
 		return errors.New("elegí una portada PNG o JPG de hasta 1 MB")
 	}

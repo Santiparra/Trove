@@ -54,7 +54,26 @@ export function publicationKey(status: string) {
     : undefined;
 }
 
-export function hasNewChapter(entry: Entry) {
+type ReadingEntry = Pick<
+  Entry,
+  "id" | "title" | "chapter" | "status" | "favorite"
+> &
+  Partial<
+    Pick<
+      Entry,
+      | "releaseCheck"
+      | "translationGroupId"
+      | "translationLanguage"
+      | "translationSource"
+    >
+  >;
+type CoveredEntry = {
+  title: string;
+  cover?: string;
+  catalog?: { coverURL: string } | null;
+};
+
+export function hasNewChapter(entry: ReadingEntry) {
   return (
     entry.status === "caught-up" &&
     (entry.releaseCheck?.chapter ?? 0) > entry.chapter
@@ -72,7 +91,7 @@ export function entryTerms(entry: Entry, kind: keyof TermFilters) {
   return [...names.values()];
 }
 
-export function Cover({ entry }: { entry: Entry }) {
+export function Cover({ entry }: { entry: CoveredEntry }) {
   return entry.cover ? (
     <img className="manhwa-cover" src={entry.cover} alt="" />
   ) : (
@@ -91,7 +110,7 @@ export function Cover({ entry }: { entry: Entry }) {
   );
 }
 
-export function ReleaseBadge({ entry }: { entry: Entry }) {
+export function ReleaseBadge({ entry }: { entry: ReadingEntry }) {
   const { t: translate } = useInterfaceLocale();
 
   return hasNewChapter(entry) ? (
@@ -105,20 +124,22 @@ export function ReleaseBadge({ entry }: { entry: Entry }) {
   ) : null;
 }
 
-export function ManhwaPortal({
+export function ManhwaPortal<T extends ReadingEntry & CoveredEntry>({
   entries,
   open,
   browse,
   explore,
+  manga = false,
 }: {
-  entries: Entry[];
-  open: (entry: Entry) => void;
+  entries: T[];
+  open: (entry: T) => void;
   browse: (status: string) => void;
-  explore: () => void;
+  explore?: () => void;
+  manga?: boolean;
 }) {
   const { t: translate, language } = useInterfaceLocale();
 
-  const updates = entries.filter(hasNewChapter);
+  const updates = manga ? [] : entries.filter(hasNewChapter);
   const favorites = entries.filter((entry) => entry.favorite);
   const counts = manhwaStatuses(
     entries.some((item) => item.status === "up-next"),
@@ -133,7 +154,9 @@ export function ManhwaPortal({
   return (
     <section
       className="manhwa-portal"
-      aria-label={translate("ui.manhwa.manhwaportal.manhwa-overview")}
+      aria-label={translate(
+        manga ? "manga.overview" : "ui.manhwa.manhwaportal.manhwa-overview",
+      )}
     >
       <section className="portal-card novel-library-summary">
         <div className="card-heading">
@@ -181,15 +204,21 @@ export function ManhwaPortal({
         </div>
         <button className="novel-library-all" onClick={() => browse("")}>
           <Icon name="books" size={17} />
-          <span>{translate("ui.manhwa.manhwaportal.view-all-manhwa")}</span>
-          <Icon name="chevron" size={15} />
-        </button>
-        <button className="novel-library-all" onClick={explore}>
           <span>
-            {translate("ui.manhwa.manhwaportal.what-should-i-read-next")}
+            {translate(
+              manga ? "manga.browse" : "ui.manhwa.manhwaportal.view-all-manhwa",
+            )}
           </span>
           <Icon name="chevron" size={15} />
         </button>
+        {explore && (
+          <button className="novel-library-all" onClick={explore}>
+            <span>
+              {translate("ui.manhwa.manhwaportal.what-should-i-read-next")}
+            </span>
+            <Icon name="chevron" size={15} />
+          </button>
+        )}
       </section>
       <div className="manhwa-portal-shelves">
         {(
@@ -201,7 +230,7 @@ export function ManhwaPortal({
           const shelf = entries
             .filter((entry) => entry.status === status)
             .sort((a, b) =>
-              status === "caught-up"
+              !manga && status === "caught-up"
                 ? Number(hasNewChapter(b)) - Number(hasNewChapter(a))
                 : 0,
             );
@@ -222,7 +251,7 @@ export function ManhwaPortal({
                         <Cover entry={entry} />
                         <span>
                           <strong>{entry.title}</strong>
-                          <ReleaseBadge entry={entry} />
+                          {!manga && <ReleaseBadge entry={entry} />}
                           <small>
                             {translate("ui.manhwa.manhwaportal.ch")}{" "}
                             {entry.chapter}
@@ -242,58 +271,60 @@ export function ManhwaPortal({
             </section>
           );
         })}
-        <section
-          className="portal-card manhwa-updates"
-          aria-label={translate("ui.manhwa.manhwaportal.reading-updates")}
-        >
-          <div className="card-heading">
-            <h2>{translate("ui.manhwa.manhwaportal.reading-updates")}</h2>
-            {updates.length > 3 && (
-              <button className="quiet" onClick={() => browse("caught-up")}>
-                {translate("ui.manhwa.manhwaportal.view-caught-up-titles")}
-              </button>
-            )}
-          </div>
-          {updates.length ? (
-            <ul className="manhwa-list">
-              {updates.slice(0, 3).map((entry) => (
-                <li key={entry.id}>
-                  <button className="quiet" onClick={() => open(entry)}>
-                    <strong>{entry.title}</strong>
-                    <span>
-                      <small>
-                        {translate(
-                          "ui.manhwa.manhwaportal.you-ve-read-through",
-                        )}{" "}
-                        {entry.chapter} · Cap. {entry.releaseCheck?.chapter}{" "}
-                        {translate("ui.manhwa.manhwaportal.recorded")}
-                      </small>
-                      {entry.translationSource && (
-                        <small>{entry.translationSource}</small>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="card-footnote">
-              {translate("ui.manhwa.manhwaportal.no-confirmed-new-chapters")}
-            </p>
-          )}
-          {entries.some(
-            (entry) =>
-              entry.status === "caught-up" &&
-              (!entry.translationGroupId ||
-                entry.translationLanguage.toLowerCase() !== "en"),
-          ) && (
-            <p className="card-footnote">
-              {translate(
-                "ui.manhwa.manhwaportal.some-caught-up-titles-are-not-followed",
+        {!manga && (
+          <section
+            className="portal-card manhwa-updates"
+            aria-label={translate("ui.manhwa.manhwaportal.reading-updates")}
+          >
+            <div className="card-heading">
+              <h2>{translate("ui.manhwa.manhwaportal.reading-updates")}</h2>
+              {updates.length > 3 && (
+                <button className="quiet" onClick={() => browse("caught-up")}>
+                  {translate("ui.manhwa.manhwaportal.view-caught-up-titles")}
+                </button>
               )}
-            </p>
-          )}
-        </section>
+            </div>
+            {updates.length ? (
+              <ul className="manhwa-list">
+                {updates.slice(0, 3).map((entry) => (
+                  <li key={entry.id}>
+                    <button className="quiet" onClick={() => open(entry)}>
+                      <strong>{entry.title}</strong>
+                      <span>
+                        <small>
+                          {translate(
+                            "ui.manhwa.manhwaportal.you-ve-read-through",
+                          )}{" "}
+                          {entry.chapter} · Cap. {entry.releaseCheck?.chapter}{" "}
+                          {translate("ui.manhwa.manhwaportal.recorded")}
+                        </small>
+                        {entry.translationSource && (
+                          <small>{entry.translationSource}</small>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="card-footnote">
+                {translate("ui.manhwa.manhwaportal.no-confirmed-new-chapters")}
+              </p>
+            )}
+            {entries.some(
+              (entry) =>
+                entry.status === "caught-up" &&
+                (!entry.translationGroupId ||
+                  entry.translationLanguage?.toLowerCase() !== "en"),
+            ) && (
+              <p className="card-footnote">
+                {translate(
+                  "ui.manhwa.manhwaportal.some-caught-up-titles-are-not-followed",
+                )}
+              </p>
+            )}
+          </section>
+        )}
       </div>
       <section
         className="portal-card book-favorites"
@@ -322,7 +353,11 @@ export function ManhwaPortal({
           </div>
         ) : (
           <p className="card-footnote">
-            {translate("ui.manhwa.manhwaportal.mark-a-manhwa-as-a-favorite-to")}
+            {translate(
+              manga
+                ? "manga.favoriteEmpty"
+                : "ui.manhwa.manhwaportal.mark-a-manhwa-as-a-favorite-to",
+            )}
           </p>
         )}
       </section>

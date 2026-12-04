@@ -99,7 +99,11 @@ func dexText(values map[string]string) string {
 }
 
 func (d *MangaDex) search(ctx context.Context, title string, details bool) ([]dexWork, error) {
-	query := url.Values{"title": {title}, "limit": {"10"}, "originalLanguage[]": {"ko"}}
+	return d.searchLanguage(ctx, title, details, "ko")
+}
+
+func (d *MangaDex) searchLanguage(ctx context.Context, title string, details bool, language string) ([]dexWork, error) {
+	query := url.Values{"title": {title}, "limit": {"10"}, "originalLanguage[]": {language}}
 	if details {
 		query["includes[]"] = []string{"author", "artist", "cover_art"}
 	}
@@ -117,7 +121,14 @@ func (d *MangaDex) search(ctx context.Context, title string, details bool) ([]de
 }
 
 func dexSnapshot(work dexWork) (manhwa.Snapshot, error) {
-	if work.Attributes.OriginalLanguage != "ko" || !manhwa.ValidDexID(work.ID) {
+	return dexSnapshotLanguage(work, "ko")
+}
+
+func dexSnapshotLanguage(work dexWork, language string) (manhwa.Snapshot, error) {
+	if work.Attributes.OriginalLanguage != language || !manhwa.ValidDexID(work.ID) {
+		if language == "ja" {
+			return manhwa.Snapshot{}, errors.New("This MangaDex entry is not a Japanese manga")
+		}
 		return manhwa.Snapshot{}, errors.New("la ficha no corresponde al catálogo coreano de MangaDex")
 	}
 	a := work.Attributes
@@ -130,9 +141,15 @@ func dexSnapshot(work dexWork) (manhwa.Snapshot, error) {
 		s.PublicationStatus = a.Status
 	}
 	for _, title := range a.AltTitles {
+		if language == "ja" && s.EnglishTitle == "" && strings.TrimSpace(title["en"]) != "" {
+			s.EnglishTitle = strings.TrimSpace(title["en"])
+		}
 		if value := dexText(title); value != "" {
 			s.AlternativeTitles = append(s.AlternativeTitles, value)
 		}
+	}
+	if language == "ja" && s.EnglishTitle == "" {
+		s.EnglishTitle = strings.TrimSpace(a.Title["en"])
 	}
 	for _, rel := range work.Relationships {
 		switch rel.Type {
@@ -169,6 +186,10 @@ func dexSnapshot(work dexWork) (manhwa.Snapshot, error) {
 }
 
 func (d *MangaDex) detail(ctx context.Context, id string) (manhwa.Snapshot, error) {
+	return d.detailLanguage(ctx, id, "ko")
+}
+
+func (d *MangaDex) detailLanguage(ctx context.Context, id, language string) (manhwa.Snapshot, error) {
 	id = strings.TrimPrefix(id, "mangadex:")
 	if !manhwa.ValidDexID(id) {
 		return manhwa.Snapshot{}, errors.New("ID de MangaDex inválido")
@@ -183,7 +204,7 @@ func (d *MangaDex) detail(ctx context.Context, id string) (manhwa.Snapshot, erro
 	if response.Result != "ok" || response.Data.ID != id {
 		return manhwa.Snapshot{}, failure("response", "MangaDex devolvió una ficha diferente")
 	}
-	return dexSnapshot(response.Data)
+	return dexSnapshotLanguage(response.Data, language)
 }
 
 type ManhwaCascade struct {

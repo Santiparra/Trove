@@ -87,6 +87,7 @@
   "Hay lecturas sin identificar por fecha; no se importaron ciclos adicionales.": "Some readings had no identifiable date. No additional reading cycles were imported.",
   "La fecha de última lectura no se pudo interpretar.": "The last read date could not be interpreted.",
   "Falta cargar la edición o publicación de catálogo.": "The catalog edition or release still needs to be loaded.",
+  "La consulta de catálogo agotó el tiempo de espera.": "The catalog lookup timed out.",
   "No se pudo cargar el destino del catálogo. Volvé a revisar el impacto.": "Could not load the catalog destination. Review the impact again.",
   "Modo solo local: el catálogo está en espera.": "Local-only mode: catalog lookup is waiting.",
   "Estado": "Status",

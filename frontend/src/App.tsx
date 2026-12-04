@@ -51,6 +51,7 @@ import EditionPicker from "./catalog/EditionPicker";
 
 const NovelWorkspace = lazy(() => import("./novels/NovelWorkspace"));
 const ManhwaWorkspace = lazy(() => import("./manhwa/ManhwaWorkspace"));
+const MangaWorkspace = lazy(() => import("./manga/MangaWorkspace"));
 const StoryGraphReview = lazy(() => import("./storygraph/StoryGraphReview"));
 
 type View =
@@ -750,6 +751,14 @@ function AppContent() {
               )}
               {settingsSection === "language" && <LanguagePanel />}
             </SettingsPage>
+          ) : section === "manga" ? (
+            <MangaWorkspace
+              localOnly={localOnly}
+              key={revision}
+              canLeave={canLeave}
+              onBusy={setBusy}
+              onDirty={setDirty}
+            />
           ) : section === "manhwa" ? (
             <ManhwaWorkspace
               localOnly={localOnly}

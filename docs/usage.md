@@ -21,7 +21,7 @@ Light Novels displays one entry per novel, with its volumes inside the detail pa
 
 Open **Settings** at the bottom of the sidebar to manage **Backups**, **Keys**, **Provider health**, and **Importers**. The backup, key, and provider indicators in the header take you directly to their respective sections.
 
-In **Settings → Metadata**, choose **Books**, **Light Novels**, **Manhwa**, or any combination, then select **Refresh all**. Trove refreshes linked entries in the background, including each linked Light Novel series and its already-linked volumes. You can leave the screen and return to see progress and results. **Cancel pending items** lets the current entry finish before stopping. Failed refreshes leave saved metadata in place; provider pauses can skip entries, and local-only mode prevents starting a batch.
+In **Settings → Metadata**, choose **Books**, **Light Novels**, **Manga**, **Manhwa**, or any combination, then select **Refresh all**. Trove refreshes linked entries in the background, including each linked Light Novel series and its already-linked volumes. You can leave the screen and return to see progress and results. **Cancel pending items** lets the current entry finish before stopping. Failed refreshes leave saved metadata in place; provider pauses can skip entries, and local-only mode prevents starting a batch.
 
 ## Optional Books catalog
 
@@ -72,6 +72,12 @@ Disambiguation checks RanobeDB series → main book → single complete release,
 5. Use **Cancel import** to discard the draft, or **Finish review** after applying changes. Closing a review does not undo changes already written to the library.
 
 For updates, empty CSV values keep existing data. StoryGraph reviews are kept in a labeled note block, personal tags are merged, and an explicit ownership value can change the local flag. Trove imports identifiable reading dates without turning a read count into extra cycles. If a date could refer to a local reading without a completion date, the destination stays pending until you clarify the local history or discard it. A volume marked as read does not complete its novel. Reimporting the same entries uses their saved identity when applicable; a newly confirmed catalog target takes precedence.
+
+## Manga library
+
+Open **Manga** to browse by reading status, sort or filter the list, or search both your local library and the catalog. Trove searches MangaDex first and uses MangaUpdates when needed. Review a catalog profile before adding it or linking it to an existing entry. Refresh a link from its profile or select **Manga** in **Settings → Metadata**.
+
+In **Tracking**, record the last whole chapter read and, optionally, volumes read. The counters are independent and save when you leave their fields. A blank volume count means unrecorded; `0` means no volumes read. Personal ratings, notes, and progress remain separate from catalog metadata.
 
 ## Manhwa library
 
@@ -196,4 +202,4 @@ If a damaged database prevents startup, open a new data root and restore there w
 
 Supported formats, limits, and relationships are documented in the [backup format](backup-format.md).
 
-The current SQLite schema and logical backup format are both version 11. Backups preserve reading history, novel reread journeys, Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and StoryGraph review and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.
+The current SQLite schema and logical backup format are both version 12. Backups preserve reading history, novel reread journeys, Manga and Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and StoryGraph review and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.

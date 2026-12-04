@@ -38,6 +38,7 @@ type Candidate struct {
 
 type Snapshot struct {
 	Candidate
+	EnglishTitle      string               `json:"-"`
 	MangaDexID        string               `json:"mangaDexId,omitempty"`
 	MangaUpdatesLink  string               `json:"mangaUpdatesLink,omitempty"`
 	Year              string               `json:"year,omitempty"`

@@ -71,6 +71,10 @@ func (m *MangaUpdates) request(ctx context.Context, path string, body any, outpu
 }
 
 func (m *MangaUpdates) Search(ctx context.Context, query string) ([]manhwa.Candidate, error) {
+	return m.searchType(ctx, query, "Manhwa")
+}
+
+func (m *MangaUpdates) searchType(ctx context.Context, query, medium string) ([]manhwa.Candidate, error) {
 	query = strings.TrimSpace(query)
 	if len([]rune(query)) < 2 || len(query) > 250 {
 		return nil, failure("request", "ingresá entre 2 y 250 caracteres para buscar")
@@ -83,14 +87,14 @@ func (m *MangaUpdates) Search(ctx context.Context, query string) ([]manhwa.Candi
 			}
 		}
 	}
-	if err := m.request(ctx, "/series/search", map[string]any{"search": query, "perpage": 20, "type": "Manhwa"}, &data); err != nil {
+	if err := m.request(ctx, "/series/search", map[string]any{"search": query, "perpage": 20, "type": medium}, &data); err != nil {
 		return nil, err
 	}
 	items := []manhwa.Candidate{}
 	seen := map[int64]bool{}
 	for _, hit := range data.Results {
 		r := hit.Record
-		if r.Type == "Manhwa" && r.ID > 0 && !seen[r.ID] && strings.TrimSpace(r.Title) != "" {
+		if r.Type == medium && r.ID > 0 && !seen[r.ID] && strings.TrimSpace(r.Title) != "" {
 			items = append(items, manhwa.Candidate{ID: strconv.FormatInt(r.ID, 10), Title: r.Title})
 			seen[r.ID] = true
 		}
@@ -182,6 +186,10 @@ func (m *MangaUpdates) Latest(ctx context.Context, id, group string) (*int, erro
 }
 
 func (m *MangaUpdates) Detail(ctx context.Context, id string) (manhwa.Snapshot, error) {
+	return m.detailType(ctx, id, "Manhwa")
+}
+
+func (m *MangaUpdates) detailType(ctx context.Context, id, medium string) (manhwa.Snapshot, error) {
 	if !manhwa.ValidCatalogID(id) {
 		return manhwa.Snapshot{}, failure("request", "obra de MangaUpdates inválida")
 	}
@@ -206,7 +214,10 @@ func (m *MangaUpdates) Detail(ctx context.Context, id string) (manhwa.Snapshot, 
 	if err := m.request(ctx, "/series/"+id, nil, &data); err != nil {
 		return manhwa.Snapshot{}, err
 	}
-	if data.Type != "Manhwa" || strconv.FormatInt(data.ID, 10) != id {
+	if data.Type != medium || strconv.FormatInt(data.ID, 10) != id {
+		if medium == "Manga" {
+			return manhwa.Snapshot{}, failure("response", "This MangaUpdates entry is not a manga")
+		}
 		return manhwa.Snapshot{}, failure("response", "la ficha no corresponde a un manhwa de MangaUpdates")
 	}
 	s := manhwa.Snapshot{Candidate: manhwa.Candidate{ID: id, Title: data.Title}, URL: manhwa.ProviderURL(data.URL), Synopsis: plain(data.Description), PublicationNotes: plain(data.Status), FetchedAt: time.Now().UTC().Format(time.RFC3339Nano), Votes: data.Votes}

@@ -5,9 +5,11 @@ import Icon from "./Icon";
 export default function SuccessToast({
   message,
   onDismiss,
+  tone = "success",
 }: {
   message: string;
   onDismiss: () => void;
+  tone?: "success" | "error";
 }) {
   const { t: translate } = useInterfaceLocale();
 
@@ -15,15 +17,17 @@ export default function SuccessToast({
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
   useEffect(() => {
-    if (paused) return;
+    if (paused || tone === "error") return;
     const timer = window.setTimeout(() => dismiss.current(), 5000);
     return () => clearTimeout(timer);
-  }, [paused]);
+  }, [paused, tone]);
   return (
     <div
-      className="success-toast"
-      role="status"
-      aria-live="polite"
+      className={
+        tone === "error" ? "success-toast error-toast" : "success-toast"
+      }
+      role={tone === "error" ? "alert" : "status"}
+      aria-live={tone === "error" ? "assertive" : "polite"}
       aria-atomic="true"
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
@@ -33,7 +37,7 @@ export default function SuccessToast({
           setPaused(false);
       }}
     >
-      <Icon name="check" size={18} />
+      {tone === "success" && <Icon name="check" size={18} />}
       <span>{message}</span>
       <button
         aria-label={translate(

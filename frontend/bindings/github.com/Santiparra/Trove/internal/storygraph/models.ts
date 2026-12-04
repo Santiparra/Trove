@@ -292,6 +292,7 @@ export class Row {
 
 export class RowImpact {
     "needsCatalog"?: boolean;
+    "catalogFailed"?: boolean;
     "number": number;
     "title": string;
     "action": string;
@@ -317,10 +318,10 @@ export class RowImpact {
      * Creates a new RowImpact instance from a string or object.
      */
     static createFrom($$source: any = {}): RowImpact {
-        const $$createField5_0 = $$createType14;
+        const $$createField6_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("changes" in $$parsedSource) {
-            $$parsedSource["changes"] = $$createField5_0($$parsedSource["changes"]);
+            $$parsedSource["changes"] = $$createField6_0($$parsedSource["changes"]);
         }
         return new RowImpact($$parsedSource as Partial<RowImpact>);
     }

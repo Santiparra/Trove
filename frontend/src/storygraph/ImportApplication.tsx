@@ -48,6 +48,34 @@ export default function ImportApplication({
     impact?.medium === "books" ? review.booksPolicy : review.novelsPolicy;
   const stale = impact && impact.policy !== policy;
   const pageSize = 30;
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const rows = impact?.rows ?? [];
+  const catalogPending = rows.filter((row) => row.needsCatalog).length;
+  const catalogFailed = rows.filter((row) => row.catalogFailed).length;
+  const decisionPending =
+    (impact?.pending ?? 0) - catalogPending - catalogFailed;
+  const visibleRows = pendingOnly
+    ? rows.filter((row) => row.action === "pending")
+    : rows;
+
+  async function inspect(medium: string) {
+    setImpact(undefined);
+    setResult(undefined);
+    setConfirmed(false);
+    setPage(0);
+    setPendingOnly(false);
+    let next = await API.InspectImpact(review.id, medium);
+    for (;;) {
+      setImpact(next);
+      const remaining = next.rows.filter((row) => row.needsCatalog).length;
+      if (!remaining) break;
+      next = await API.ContinueImpact(review.id, medium, next.token);
+      if (next.rows.filter((row) => row.needsCatalog).length >= remaining) {
+        setImpact(next);
+        break;
+      }
+    }
+  }
 
   async function run(kind: "check" | "apply", work: () => Promise<void>) {
     setOperation(kind);
@@ -90,15 +118,7 @@ export default function ImportApplication({
                   row.destination === medium || row.destination === "both",
               )
             }
-            onClick={() =>
-              void run("check", async () => {
-                setImpact(undefined);
-                setResult(undefined);
-                setConfirmed(false);
-                setPage(0);
-                setImpact(await API.InspectImpact(review.id, medium));
-              })
-            }
+            onClick={() => void run("check", () => inspect(medium))}
           >
             {translate("ui.storygraph.importapplication.review-impact-for")}{" "}
             {name}
@@ -148,6 +168,30 @@ export default function ImportApplication({
       )}
       {impact && (
         <div>
+          {impact.pending > 0 && (
+            <div className="storygraph-overview" role="status">
+              {!!catalogPending && (
+                <p data-tone="active">
+                  {translate(
+                    operation === "check"
+                      ? "storygraph.catalogPreparing"
+                      : "storygraph.catalogDeferred",
+                    catalogPending,
+                  )}
+                </p>
+              )}
+              {!!catalogFailed && (
+                <p data-tone="waiting">
+                  {translate("storygraph.catalogRetry", catalogFailed)}
+                </p>
+              )}
+              {decisionPending > 0 && (
+                <p data-tone="action">
+                  {translate("storygraph.impactNeedsReview", decisionPending)}
+                </p>
+              )}
+            </div>
+          )}
           <h3>
             {translate("ui.storygraph.importapplication.impact-on")} {label}
           </h3>
@@ -266,8 +310,21 @@ export default function ImportApplication({
             <summary>
               {translate("ui.storygraph.importapplication.view-impact-by-row")}
             </summary>
+            {impact.pending > 0 && (
+              <label className="storygraph-replace-confirm">
+                <input
+                  type="checkbox"
+                  checked={pendingOnly}
+                  onChange={(e) => {
+                    setPendingOnly(e.target.checked);
+                    setPage(0);
+                  }}
+                />
+                <span>{translate("storygraph.pendingOnly")}</span>
+              </label>
+            )}
             <ul>
-              {impact.rows
+              {visibleRows
                 .slice(page * pageSize, (page + 1) * pageSize)
                 .map((row) => (
                   <li key={row.number}>
@@ -290,7 +347,7 @@ export default function ImportApplication({
                   </li>
                 ))}
             </ul>
-            {impact.rows.length > pageSize && (
+            {visibleRows.length > pageSize && (
               <nav
                 className="storygraph-toolbar"
                 aria-label={translate(
@@ -308,12 +365,12 @@ export default function ImportApplication({
                   {translate(
                     "common.pageCount",
                     page + 1,
-                    Math.ceil(impact.rows.length / pageSize),
+                    Math.ceil(visibleRows.length / pageSize),
                   )}
                 </span>
                 <button
                   className="secondary"
-                  disabled={(page + 1) * pageSize >= impact.rows.length}
+                  disabled={(page + 1) * pageSize >= visibleRows.length}
                   onClick={() => setPage(page + 1)}
                 >
                   {translate("ui.storygraph.importapplication.next")}

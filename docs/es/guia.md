@@ -2,7 +2,7 @@
 
 Trove es una biblioteca y bitácora multimedia local para Windows x64. La interfaz arranca en inglés si todavía no elegiste un idioma. Para seguir esta guía, abrí **Settings → Language**, elegí **Español** y seguí usando Trove sin reiniciarlo. La preferencia se guarda por perfil. La [documentación pública principal](../../README.md) se mantiene en inglés.
 
-Guía revisada para la publicación de Ajustes y la interfaz bilingüe. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
+Guía revisada para la publicación de Manga. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
 
 ## 1. Descargar, ejecutar o desarrollar
 
@@ -53,7 +53,7 @@ El trabajo cotidiano se integra en `dev`. Los PR a `main` ejecutan verificacione
 
 Entrá a **Ajustes** desde la barra lateral para abrir **Respaldos**, **Claves**, **Salud de proveedores** o **Importadores**. Los indicadores del encabezado abren su sección directamente.
 
-En **Metadatos**, marcá **Libros**, **Novelas ligeras** o **Manhwa** y elegí **Refrescar todo**. El lote actualiza las obras vinculadas en segundo plano; en Novelas ligeras incluye cada serie y sus volúmenes ya vinculados. Podés volver a ver el avance o cancelar lo pendiente cuando termine la obra en curso. Los fallos conservan los metadatos guardados y el modo solo local impide iniciar el lote.
+En **Metadatos**, marcá **Libros**, **Novelas ligeras**, **Manga** o **Manhwa** y elegí **Refrescar todo**. El lote actualiza las obras vinculadas en segundo plano; en Novelas ligeras incluye cada serie y sus volúmenes ya vinculados. Podés volver a ver el avance o cancelar lo pendiente cuando termine la obra en curso. Los fallos conservan los metadatos guardados y el modo solo local impide iniciar el lote.
 
 ### Importar desde StoryGraph
 
@@ -63,6 +63,12 @@ En **Metadatos**, marcá **Libros**, **Novelas ligeras** o **Manhwa** y elegí *
 4. Revisá el impacto antes de aplicar. Las políticas de conservación permiten aplicar las filas resueltas y dejar las demás pendientes. **Reconstruir** exige resolver o descartar todas las filas de ese destino, confirmar el reemplazo y guardar una copia previa.
 
 Reimportar las mismas entradas no debería duplicar obras ni lecturas. Si una fecha del CSV podría corresponder a una lectura local sin fecha de finalización, revisá el historial local o descartá ese destino. Marcar un volumen como leído no completa toda la novela.
+
+### Manga
+
+- Usá la misma búsqueda para fichas locales y de catálogo. Trove consulta primero MangaDex y recurre a MangaUpdates cuando hace falta. Podés revisar la ficha antes de añadirla o vincularla.
+- En **Seguimiento**, registrá capítulos enteros y, si querés, volúmenes leídos. Los contadores son independientes y se guardan al salir de los campos. Dejar volúmenes en blanco es distinto de registrar `0`.
+- Manga se incluye en los respaldos SQLite y JSON. Podés refrescar su catálogo desde la ficha o desde **Ajustes → Metadatos**.
 
 ### Manhwa
 

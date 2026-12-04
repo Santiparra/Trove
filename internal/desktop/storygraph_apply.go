@@ -17,6 +17,19 @@ type storyApplication struct {
 }
 
 func (s *StoryGraph) InspectImpact(id, medium string) (storygraph.Impact, error) {
+	return s.inspectImpact(id, medium, "")
+}
+
+// ContinueImpact carries completed lookups and failures forward for this run.
+// An explicit InspectImpact retries failed lookups without dropping successes.
+func (s *StoryGraph) ContinueImpact(id, medium, token string) (storygraph.Impact, error) {
+	if token == "" {
+		return storygraph.Impact{}, staleStoryTarget
+	}
+	return s.inspectImpact(id, medium, token)
+}
+
+func (s *StoryGraph) inspectImpact(id, medium, token string) (storygraph.Impact, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	s.library.gate.RLock()
@@ -31,9 +44,15 @@ func (s *StoryGraph) InspectImpact(id, medium string) (storygraph.Impact, error)
 	}
 	materials := map[int]storygraph.Material{}
 	s.plansMu.Lock()
-	if prior := s.plans[medium]; prior.id == id && prior.epoch == epoch {
+	prior := s.plans[medium]
+	if token != "" && (prior.id != id || prior.epoch != epoch || prior.token != token) {
+		s.plansMu.Unlock()
+		s.library.gate.RUnlock()
+		return storygraph.Impact{}, staleStoryTarget
+	}
+	if prior.id == id && prior.epoch == epoch {
 		for row, v := range prior.materials {
-			if v.Issue == "" {
+			if v.Issue == "" || token != "" {
 				materials[row] = v
 			}
 		}
@@ -55,6 +74,12 @@ func (s *StoryGraph) InspectImpact(id, medium string) (storygraph.Impact, error)
 	defer stop()
 	resolved := map[string]storygraph.Material{}
 	seriesCache := map[string]novelcatalog.Series{}
+	for _, v := range materials {
+		resolved[v.Target] = v
+		if v.Series != nil {
+			seriesCache[v.Series.ID] = *v.Series
+		}
+	}
 	for _, row := range r.Rows {
 		if !needed[row.Number] {
 			continue
@@ -66,7 +91,14 @@ func (s *StoryGraph) InspectImpact(id, medium string) (storygraph.Impact, error)
 		key := storygraph.Digest(t)
 		v, ok := resolved[key]
 		if !ok {
-			v = s.applicationMaterial(materialCtx, *t, seriesCache)
+			// A short tail of the shared budget must not turn unattempted rows into failures.
+			deadline, _ := materialCtx.Deadline()
+			if time.Until(deadline) < 10*time.Second {
+				break
+			}
+			lookup, cancel := context.WithTimeout(materialCtx, 10*time.Second)
+			v = s.applicationMaterial(lookup, *t, seriesCache)
+			cancel()
 			v.Target = key
 			resolved[key] = v
 		}
@@ -116,7 +148,7 @@ func (s *StoryGraph) applicationMaterial(ctx context.Context, t storygraph.Targe
 		return storygraph.Material{Issue: "Modo solo local: el catálogo está en espera."}
 	}
 	if ctx.Err() != nil {
-		return storygraph.Material{Issue: "Quedaron consultas de catálogo pendientes. Revisá el impacto de nuevo."}
+		return storygraph.Material{Issue: "La consulta de catálogo agotó el tiempo de espera."}
 	}
 	switch t.Kind {
 	case "hardcover":

@@ -20,6 +20,7 @@ export default function MetadataRefreshPanel({
       translate("ui.settings.metadatarefreshpanel.light-novels"),
     ],
     ["manhwa", "Manhwa"],
+    ["manga", "Manga"],
   ] as const;
   const phases: Record<string, string> = {
     running: translate("ui.settings.metadatarefreshpanel.refreshing-metadata"),

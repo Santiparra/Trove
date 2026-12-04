@@ -5,6 +5,7 @@ import * as Backups from "./backups.js";
 import * as Catalog from "./catalog.js";
 import * as Language from "./language.js";
 import * as Library from "./library.js";
+import * as Manga from "./manga.js";
 import * as Manhwa from "./manhwa.js";
 import * as MetadataRefresh from "./metadatarefresh.js";
 import * as Novels from "./novels.js";
@@ -14,6 +15,7 @@ export {
     Catalog,
     Language,
     Library,
+    Manga,
     Manhwa,
     MetadataRefresh,
     Novels,
@@ -26,6 +28,7 @@ export {
     CatalogState,
     Choice,
     Info,
+    MangaCatalogPreview,
     MetadataRefreshStatus,
     NovelPreview,
     NovelReadingChoices,

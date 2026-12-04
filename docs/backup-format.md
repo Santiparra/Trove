@@ -1,6 +1,6 @@
 # Trove backup format
 
-Backup format **version 11** is independent of the SQLite schema (currently 11) and the public application version. Earlier supported formats retain their own data; standalone volume entries are not converted into grouped novels.
+Backup format **version 12** is independent of the SQLite schema (currently 12) and the public application version. Earlier supported formats retain their own data; standalone volume entries are not converted into grouped novels.
 
 ## File layout
 
@@ -23,14 +23,14 @@ The active backup folder retains the two most recent complete, valid generations
 
 A generation is published after its files are finished. External synchronization may download them separately: **a valid Trove JSON or SQLite file works independently**, without the other representation or manifest. An incomplete synchronization copy is not a completed generation.
 
-## Logical JSON, version 11
+## Logical JSON, version 12
 
 Encoding is UTF-8. Root fields:
 
 | Field | Type / meaning |
 | --- | --- |
 | `format` | Constant string `trove-library` |
-| `version` | Integer `11` in new generations |
+| `version` | Integer `12` in new generations |
 | `generation` | Text generation identifier, not a work ID |
 | `createdAt` | Generation timestamp in UTC, RFC 3339 |
 | `catalog` | Logical content described below |
@@ -45,6 +45,7 @@ Encoding is UTF-8. Root fields:
 | `cycles` | `id`, `editionId`, `status`, `startedOn`, `finishedOn`; optional `current`, `position`, `rating`, and reading `edition` snapshot |
 | `novels` | `id`, `title`, `authors`, `status`, nullable `total`/`completed`, `notes`, `favorite`, `addedOn`, `volumes`, and optional `catalog` |
 | `manhwa` | Separate series records with `id`, `title`, credits, `status`, integer `chapter`, nullable `originalChapters` and `translatedChapter`, translation settings, personal fields, and optional `catalog`, `cover`, and `releaseCheck` |
+| `manga` | Separate series records with `id`, `title`, credits, `status`, integer `chapter`, nullable integer `volumesRead`, and personal fields; optional `catalog`, `cover`, `alternativeTitles`, `synopsis`, and `publicationStatus` |
 | `storyGraphReview` | Optional saved CSV review with source filename, policies, rows, destinations, matches, and queue state |
 | `storyGraphReceipts` | Optional reimport records with destination `medium`, stable source `key`, local `id`, `volume` for Light Novels, and retained source `fields` |
 
@@ -91,7 +92,7 @@ Format 1 contains only `works.medium = books`; series lack `medium` and are inte
 
 Format 7 adds reading history and novel reread journeys. Format 8 adds personal classification: `genres`, `tags`, and `hidden` provider-term references. Novel and volume classification are stored independently. Novel journeys preserve their volume references and interrupted progress; historical cycles preserve dates and ratings. Catalog snapshots can include provider rating and classification data. Dashboard statistics are calculated from library records rather than exported separately.
 
-Format 9 adds the independent Manhwa library. Format 10 adds the saved StoryGraph review, and format 11 adds reimport receipts. Supported older restorations are prepared on the current schema without applying live reading-date behavior. Native snapshots identified as SQLite schemas 1 through 11 with a supported format are accepted. Older application versions may not accept newer schemas or formats.
+Format 9 adds the independent Manhwa library. Format 10 adds the saved StoryGraph review, format 11 adds reimport receipts, and format 12 adds the independent Manga library. Supported older restorations are prepared on the current schema without applying live reading-date behavior. Native snapshots identified as SQLite schemas 1 through 12 with a supported format are accepted. Older application versions may not accept newer schemas or formats.
 
 Restoring an earlier backup recovers exactly that state: format 1 contains no light novels, and format 2 contains no bibliographic snapshots. Later entries are not retained by merging. The pre-replacement safety copy preserves the complete current state.
 

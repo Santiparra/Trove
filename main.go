@@ -17,6 +17,7 @@ import (
 	"github.com/Santiparra/Trove/internal/config"
 	"github.com/Santiparra/Trove/internal/credentials"
 	"github.com/Santiparra/Trove/internal/desktop"
+	"github.com/Santiparra/Trove/internal/manga"
 	"github.com/Santiparra/Trove/internal/manhwa"
 	"github.com/Santiparra/Trove/internal/novelcatalog"
 	"github.com/Santiparra/Trove/internal/novels"
@@ -84,7 +85,8 @@ func main() {
 	catalogService := desktop.NewCatalog(bookCatalog, vault, providers.NewCovers(filepath.Join(cfg.DataDir, "catalog-covers"), network), library, health)
 	novelDesktop := desktop.NewNovels(novelService, library, novelCatalog, network)
 	manhwaDesktop := desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)
-	metadataRefresh := desktop.NewMetadataRefresh(library, catalogService, novelDesktop, manhwaDesktop, network)
+	mangaDesktop := desktop.NewMangaWithCatalog(manga.NewService(store), library, providers.NewMangaCatalog(mangaDex, mangaUpdates), network)
+	metadataRefresh := desktop.NewMetadataRefresh(library, catalogService, novelDesktop, manhwaDesktop, network, mangaDesktop)
 	defer desktop.StopMetadataRefresh(metadataRefresh)
 	app := application.New(application.Options{
 		Name: "Trove", Description: "Biblioteca personal multimedia local",
@@ -93,6 +95,7 @@ func main() {
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 	})
 	app.RegisterService(application.NewService(manhwaDesktop))
+	app.RegisterService(application.NewService(mangaDesktop))
 	language := desktop.NewLanguage(cfg.DataDir)
 	app.RegisterService(application.NewService(language))
 	story := desktop.NewStoryGraph(store, library, func() (string, error) {

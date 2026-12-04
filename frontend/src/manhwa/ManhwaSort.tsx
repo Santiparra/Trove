@@ -1,16 +1,19 @@
 import { useState } from "react";
 import type { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manhwa/models";
 
-export type Column = [
+export type Column<T = Entry> = [
   string,
-  (entry: Entry) => string | number | null | undefined,
+  (entry: T) => string | number | null | undefined,
 ];
 const collator = new Intl.Collator("es", {
   numeric: true,
   sensitivity: "base",
 });
 
-export function useManhwaSort(entries: Entry[], columns: Column[]) {
+export function useManhwaSort<T extends { id: string; title: string }>(
+  entries: T[],
+  columns: Column<T>[],
+) {
   const [sort, setSort] = useState({ index: 0, ascending: true });
   const value = columns[sort.index][1];
   const rows = [...entries].sort((a, b) => {
