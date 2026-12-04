@@ -1,0 +1,74 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { Entry } from "../../bindings/github.com/Santiparra/Trove/internal/manga/models";
+import MangaWorkspace from "./MangaWorkspace";
+
+const api = vi.hoisted(() => ({
+  List: vi.fn(),
+  Save: vi.fn(),
+  SetProgress: vi.fn(),
+  SetStatus: vi.fn(),
+}));
+vi.mock(
+  "../../bindings/github.com/Santiparra/Trove/internal/desktop/manga",
+  () => api,
+);
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+it("creates a manga, tracks both counters independently, and filters the local list", async () => {
+  let saved = new Entry({ id: "fixture", title: "Fixture", status: "to-read" });
+  api.List.mockResolvedValue([
+    new Entry({ id: "other", title: "Other title", status: "paused" }),
+  ]);
+  api.Save.mockImplementation(
+    async (input: Entry) => (saved = new Entry({ ...input, id: "fixture" })),
+  );
+  api.SetProgress.mockImplementation(
+    async (_id, chapter, volumesRead) =>
+      (saved = new Entry({ ...saved, chapter, volumesRead })),
+  );
+  api.SetStatus.mockImplementation(
+    async (_id, status) => (saved = new Entry({ ...saved, status })),
+  );
+  render(
+    <MangaWorkspace canLeave={() => true} onDirty={vi.fn()} onBusy={vi.fn()} />,
+  );
+  await screen.findByRole("button", { name: "Ver todos los mangas" });
+  fireEvent.click(screen.getByRole("button", { name: "Añadir manga" }));
+  fireEvent.change(screen.getByLabelText("Título"), {
+    target: { value: "Fixture" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar manga" }));
+  await screen.findByRole("heading", { name: "Fixture" });
+  expect(api.Save).toHaveBeenCalledWith(
+    expect.objectContaining({ chapter: 0, volumesRead: null }),
+  );
+  fireEvent.change(screen.getByLabelText("Último capítulo leído"), {
+    target: { value: "8" },
+  });
+  fireEvent.change(screen.getByLabelText("Volúmenes leídos"), {
+    target: { value: "0" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar progreso" }));
+  await screen.findByText("Progreso guardado.");
+  expect(api.SetProgress).toHaveBeenCalledExactlyOnceWith("fixture", 8, 0);
+  fireEvent.change(screen.getByLabelText("Estado"), {
+    target: { value: "caught-up" },
+  });
+  await screen.findByDisplayValue("Al día");
+  fireEvent.click(screen.getByRole("button", { name: "Volver al portal" }));
+  fireEvent.click(screen.getByRole("button", { name: "Al día 1" }));
+  const table = within(screen.getByRole("table", { name: "Listado de manga" }));
+  expect(table.getByRole("button", { name: "Fixture" })).toBeTruthy();
+  expect(table.queryByRole("button", { name: "Other title" })).toBeNull();
+  expect(table.getByRole("cell", { name: "0" })).toBeTruthy();
+});
