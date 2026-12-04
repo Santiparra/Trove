@@ -26,33 +26,43 @@ export function CloseReview(id: string): $CancellablePromise<void> {
     return $Call.ByID(1318139456, id);
 }
 
+/**
+ * ContinueImpact carries completed lookups and failures forward for this run.
+ * An explicit InspectImpact retries failed lookups without dropping successes.
+ */
+export function ContinueImpact(id: string, medium: string, token: string): $CancellablePromise<storygraph$0.Impact> {
+    return $Call.ByID(3712919739, id, medium, token).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
 export function Current(): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(652274413).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
 export function Decide(id: string, $number: number, medium: string, target: storygraph$0.Target): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(1021182776, id, $number, medium, target).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
 export function DecideManualBatch(id: string, medium: string, choices: $models.StoryManualChoice[]): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(2637813778, id, medium, choices).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
 export function FindTargets(medium: string, query: string, remote: boolean): $CancellablePromise<storygraph$0.Target[]> {
     return $Call.ByID(2728288623, medium, query, remote).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
 export function InspectImpact(id: string, medium: string): $CancellablePromise<storygraph$0.Impact> {
     return $Call.ByID(2315988606, id, medium).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType1($result);
     });
 }
 
@@ -61,7 +71,7 @@ export function InspectImpact(id: string, medium: string): $CancellablePromise<s
  */
 export function OpenCSV(expectedID: string): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(4099741160, expectedID).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
@@ -73,33 +83,33 @@ export function PreviewTarget(medium: string, target: storygraph$0.Target): $Can
 
 export function SetDestinations(id: string, destination: string, numbers: number[]): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(209208449, id, destination, numbers).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
 export function SetPolicies(id: string, books: string, novels: string): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(3454659682, id, books, novels).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
 export function SetQueue(id: string, state: string): $CancellablePromise<storygraph$0.Review | null> {
     return $Call.ByID(676986087, id, state).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
 export function TargetEditions(kind: string, id: string): $CancellablePromise<storygraph$0.Target[]> {
     return $Call.ByID(2234698778, kind, id).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
 // Private type creation functions
 const $$createType0 = storygraph$0.Applied.createFrom;
-const $$createType1 = storygraph$0.Review.createFrom;
-const $$createType2 = $Create.Nullable($$createType1);
-const $$createType3 = storygraph$0.Target.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = storygraph$0.Impact.createFrom;
+const $$createType1 = storygraph$0.Impact.createFrom;
+const $$createType2 = storygraph$0.Review.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = storygraph$0.Target.createFrom;
+const $$createType5 = $Create.Array($$createType4);
 const $$createType6 = $models.StoryTargetDetails.createFrom;

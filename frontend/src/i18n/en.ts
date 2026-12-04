@@ -64,6 +64,15 @@ export default {
   "storygraph.appliedNotice":
     "Changes were applied from this CSV. Finish the review when you’re done with both libraries.",
   "storygraph.checkingImpact": "Preparing the import impact…",
+  "storygraph.catalogPreparing":
+    "Loading catalog details · {} rows left to check.",
+  "storygraph.catalogDeferred":
+    "{} rows still need catalog details. Review the impact again to continue.",
+  "storygraph.catalogRetry":
+    "{} catalog lookups could not be completed. Review the impact again to retry them.",
+  "storygraph.impactNeedsReview":
+    "{} rows need your attention. See the pending rows below for details.",
+  "storygraph.pendingOnly": "Show pending rows only",
   "storygraph.applying": "Applying changes to the library…",
   "storygraph.assignDestinations": "Assign destinations",
   "storygraph.searchMatches": "Search matches",

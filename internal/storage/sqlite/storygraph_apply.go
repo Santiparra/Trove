@@ -561,6 +561,7 @@ func importAction(id string, old, next any) string {
 
 func needCatalog(effect storygraph.RowImpact, material storygraph.Material) storygraph.RowImpact {
 	effect.Action, effect.Detail = "pending", material.Issue
+	effect.CatalogFailed = material.Issue != ""
 	if effect.Detail == "" {
 		effect.Detail = "Falta cargar la edición o publicación de catálogo."
 		effect.NeedsCatalog = true

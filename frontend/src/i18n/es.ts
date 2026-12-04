@@ -67,6 +67,15 @@ export default {
   "storygraph.appliedNotice":
     "Ya se aplicaron cambios de este CSV. Finalizá la revisión cuando termines con ambas bibliotecas.",
   "storygraph.checkingImpact": "Preparando el impacto de la importación…",
+  "storygraph.catalogPreparing":
+    "Cargando datos de catálogo · faltan {} filas por consultar.",
+  "storygraph.catalogDeferred":
+    "Faltan datos de catálogo para {} filas. Volvé a revisar el impacto para continuar.",
+  "storygraph.catalogRetry":
+    "No se pudieron completar {} consultas de catálogo. Volvé a revisar el impacto para reintentarlas.",
+  "storygraph.impactNeedsReview":
+    "{} filas requieren tu atención. Consultá el detalle de las filas pendientes abajo.",
+  "storygraph.pendingOnly": "Mostrar solo filas pendientes",
   "storygraph.applying": "Aplicando cambios a la biblioteca…",
   "storygraph.assignDestinations": "Asignar destinos",
   "storygraph.searchMatches": "Buscar coincidencias en el listado",

@@ -56,12 +56,13 @@ type Change struct {
 }
 
 type RowImpact struct {
-	NeedsCatalog bool     `json:"needsCatalog,omitempty"`
-	Number       int      `json:"number"`
-	Title        string   `json:"title"`
-	Action       string   `json:"action"`
-	Detail       string   `json:"detail,omitempty"`
-	Changes      []Change `json:"changes,omitempty"`
+	NeedsCatalog  bool     `json:"needsCatalog,omitempty"`
+	CatalogFailed bool     `json:"catalogFailed,omitempty"`
+	Number        int      `json:"number"`
+	Title         string   `json:"title"`
+	Action        string   `json:"action"`
+	Detail        string   `json:"detail,omitempty"`
+	Changes       []Change `json:"changes,omitempty"`
 }
 
 type Impact struct {
