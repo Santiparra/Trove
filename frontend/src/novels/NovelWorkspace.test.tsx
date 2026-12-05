@@ -144,6 +144,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("lets the user mark a series as caught up from tracking", async () => {
+  const n = novel({ completed: 1, volumes: [volume(1), volume(2, "reading")] });
+  api.ChangeStatus.mockResolvedValue(novel({ ...n, status: "caught-up" }));
+  await open(n);
+  const status = screen.getByRole("combobox", { name: `Estado de ${n.title}` });
+  expect(within(status).getByRole("option", { name: "Al día" })).toBeTruthy();
+  fireEvent.change(status, { target: { value: "caught-up" } });
+  await waitFor(() => expect(status).toHaveProperty("value", "caught-up"));
+  expect(api.ChangeStatus).toHaveBeenCalledExactlyOnceWith(n.id, "caught-up");
+});
+
 it("filtra novelas por su clasificación y conserva el filtro y el orden al volver", async () => {
   const n = novel({
     status: "reading",

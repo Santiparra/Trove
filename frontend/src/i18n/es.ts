@@ -3,6 +3,7 @@ import messages from "./interface-es";
 
 export default {
   ...messages,
+  "novel.caughtUp": "Al día",
   "novel.gap.title": "Faltan volúmenes anteriores",
   "novel.gap.description":
     "Estos volúmenes no figuran como leídos: {}. Marcarlos como leídos no agrega fechas.",

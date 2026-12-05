@@ -32,7 +32,7 @@ func ReadingChoices[T any](items []T, selection Selection, status func(T) string
 	result := make([]T, 0)
 	for _, item := range items {
 		switch status(item) {
-		case "to-read", "up-next", "paused", "read":
+		case "to-read", "up-next", "caught-up", "paused", "read":
 		default:
 			continue
 		}

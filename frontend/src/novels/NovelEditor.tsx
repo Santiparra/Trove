@@ -1,12 +1,12 @@
 import { useBackendText } from "../i18n/useBackendText";
-import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState, type FormEvent } from "react";
 import type {
   Input,
   Novel,
 } from "../../bindings/github.com/Santiparra/Trove/internal/novels/models";
 import type { Info } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
-import { volumeLabel } from "./presentation";
+import { novelStatusLabel, volumeLabel } from "./presentation";
 
 export default function NovelEditor({
   novel,
@@ -117,12 +117,7 @@ export default function NovelEditor({
                 <option key={option.value} value={option.value}>
                   {option.value === "read"
                     ? translate("ui.novels.noveleditor.read")
-                    : choiceLabel(
-                        language,
-                        "status",
-                        option.value,
-                        option.label,
-                      )}
+                    : novelStatusLabel(language, option.value, option.label)}
                 </option>
               ))}
             </select>

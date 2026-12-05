@@ -1,9 +1,21 @@
 import type { Candidate } from "../../bindings/github.com/Santiparra/Trove/internal/novelcatalog/models";
 import type { Novel } from "../../bindings/github.com/Santiparra/Trove/internal/novels/models";
+import { choiceLabel, message, type Language } from "../i18n/LanguageProvider";
+
+export function novelStatusLabel(
+  language: Language,
+  value: string,
+  fallback: string,
+) {
+  return value === "caught-up"
+    ? message(language, "novel.caughtUp")
+    : choiceLabel(language, "status", value, fallback);
+}
 export const novelColors: Record<string, string> = {
   "to-read": "#9caac0",
   "up-next": "#bb91ff",
   reading: "#40d98b",
+  "caught-up": "#54b9af",
   read: "#5aa9ff",
   paused: "#f4c34f",
   "did-not-finish": "#f1747e",

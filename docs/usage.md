@@ -131,6 +131,8 @@ Recently finished entries need a completion date for chronological ordering. Ent
 
 ## Novel-level tracking
 
+Use **Up to date** (**Al día**) to mark a series for which you have read all currently published volumes. This is a manual series status; selecting it does not complete volumes or set a series total.
+
 Use **Añadir novela** to create the main entry. **Editar novela y progreso** edits its title, authors, state, total, completed count, notes, favorite flag, and added date. The library displays one card per novel with progress and its current/next volume; volumes are not separate library cards.
 
 If a StoryGraph import left the completed count unknown, Trove can recover it from consecutive volumes already marked as read, without changing the series total or status. Review any remaining gaps from the novel's tracking panel.
@@ -206,4 +208,4 @@ If a damaged database prevents startup, open a new data root and restore there w
 
 Supported formats, limits, and relationships are documented in the [backup format](backup-format.md).
 
-The current SQLite schema and logical backup format are both version 12. Backups preserve reading history, novel reread journeys, Manga and Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and StoryGraph review and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.
+The current SQLite schema is version 12 and the logical backup format is version 13. Backups preserve reading history, novel reread journeys, Manga and Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and StoryGraph review and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.

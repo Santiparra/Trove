@@ -27,7 +27,7 @@ func NewService(repository Repository) *Service {
 	return &Service{repository: repository, today: func() string { return time.Now().Format("2006-01-02") }}
 }
 func (s *Service) List(ctx context.Context, query, status string) ([]Novel, error) {
-	if status != "" && !books.ValidStatus(status) {
+	if status != "" && !ValidStatus(status) {
 		return nil, errors.New("estado de novela inválido")
 	}
 	items, err := s.repository.ListNovels(ctx, query)
@@ -74,7 +74,7 @@ func (s *Service) persist(ctx context.Context, n Novel) (Novel, error) {
 	n.calculateRating()
 	if r := n.Run(); r != nil && n.ActiveVolumeID == "" {
 		syncRating(r, n)
-		r.Cycle.Status = n.Status
+		r.Cycle.Status = cycleStatus(n.Status)
 		if n.Completed != nil {
 			r.Completed = *n.Completed
 		}
@@ -101,7 +101,7 @@ func (s *Service) persist(ctx context.Context, n Novel) (Novel, error) {
 	if n.ActiveRunID == "" && n.ActiveVolumeID == "" && len(n.Readings) > 0 {
 		initial := &n.Readings[0]
 		syncRating(initial, n)
-		initial.Cycle.Status = n.Status
+		initial.Cycle.Status = cycleStatus(n.Status)
 		initial.VolumeIDs = []string{}
 		initial.Completed = 0
 		if n.Completed != nil {
@@ -270,6 +270,9 @@ func (s *Service) Save(ctx context.Context, in Input) (Novel, error) {
 		return s.persist(ctx, n)
 	}
 	if n.ActiveVolumeID != "" {
+		if in.Status == StatusCaughtUp {
+			return Novel{}, errors.New("Finish the active volume before marking this novel as caught up")
+		}
 		if (previousCompleted == nil) != (n.Completed == nil) || (previousCompleted != nil && *previousCompleted != *n.Completed) {
 			return Novel{}, errors.New("terminá la relectura individual antes de ajustar el progreso general")
 		}
@@ -291,6 +294,9 @@ func (s *Service) Save(ctx context.Context, in Input) (Novel, error) {
 			return s.persist(ctx, n)
 		}
 	}
+	if in.ID != "" && n.Status == StatusCaughtUp && ((previousCompleted == nil && n.Completed == nil) || (previousCompleted != nil && n.Completed != nil && *previousCompleted == *n.Completed)) {
+		return s.persist(ctx, n)
+	}
 	if err := reconcile(&n); err != nil {
 		return Novel{}, err
 	}
@@ -306,7 +312,7 @@ func (s *Service) Save(ctx context.Context, in Input) (Novel, error) {
 			return Novel{}, err
 		}
 	}
-	if n.Status != "reading" && n.Status != "read" {
+	if n.Status != "reading" && n.Status != "read" && n.Status != StatusCaughtUp {
 		for i := range n.Volumes {
 			v := &n.Volumes[i]
 			if v.Number == n.NextNumber() {
@@ -316,7 +322,7 @@ func (s *Service) Save(ctx context.Context, in Input) (Novel, error) {
 	}
 	if r := n.Run(); r != nil && n.ActiveVolumeID == "" {
 		var err error
-		r.Cycle, err = r.Cycle.Transition(n.Status, s.today(), false, false)
+		r.Cycle, err = r.Cycle.Transition(cycleStatus(n.Status), s.today(), false, false)
 		if err != nil {
 			return Novel{}, err
 		}
@@ -328,7 +334,14 @@ func (s *Service) ChangeStatus(ctx context.Context, id, status string) (Novel, e
 	if err != nil {
 		return Novel{}, err
 	}
+	if status == StatusCaughtUp && n.ActiveVolumeID == "" {
+		n.Status = status
+		return s.persist(ctx, n)
+	}
 	if n.ActiveVolumeID != "" {
+		if status == StatusCaughtUp {
+			return Novel{}, errors.New("Finish the active volume before marking this novel as caught up")
+		}
 		if status == "read" {
 			return s.Finish(ctx, id)
 		}

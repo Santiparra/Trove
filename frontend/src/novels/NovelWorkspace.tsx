@@ -1,5 +1,5 @@
 import { useBackendText } from "../i18n/useBackendText";
-import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
 import type {
@@ -42,6 +42,7 @@ import {
   representedNovel,
   volumeLabel,
   novelColors,
+  novelStatusLabel,
   novelCoverURL,
 } from "./presentation";
 import NovelPortal, { NovelCover } from "./NovelPortal";
@@ -101,7 +102,7 @@ function asInput(n: Novel): Input {
 }
 
 export default function NovelWorkspace({
-  info,
+  info: baseInfo,
   onBusy,
   onDirty,
   canLeave,
@@ -118,6 +119,14 @@ export default function NovelWorkspace({
   const displayBackend = useBackendText();
 
   const { t: translate, language } = useInterfaceLocale();
+  const info = {
+    ...baseInfo,
+    statuses: baseInfo.statuses.flatMap((option) =>
+      option.value === "read"
+        ? [{ value: "caught-up", label: translate("novel.caughtUp") }, option]
+        : [option],
+    ),
+  };
 
   const [items, setItems] = useState<Novel[]>([]);
   const [selected, setSelected] = useState<Novel | null>(null);
@@ -1090,12 +1099,7 @@ export default function NovelWorkspace({
                   <option key={option.value} value={option.value}>
                     {option.value === "read"
                       ? translate("ui.novels.novelworkspace.read")
-                      : choiceLabel(
-                          language,
-                          "status",
-                          option.value,
-                          option.label,
-                        )}
+                      : novelStatusLabel(language, option.value, option.label)}
                   </option>
                 ))}
               </select>
@@ -1482,7 +1486,8 @@ export default function NovelWorkspace({
             run?.cycle || {
               ...selected.readings?.[0]?.cycle,
               id: selected.readings?.[0]?.id || selected.id,
-              status: selected.status,
+              status:
+                selected.status === "caught-up" ? "paused" : selected.status,
               startedOn: selected.readings?.[0]?.cycle.startedOn || "",
               finishedOn: selected.readings?.[0]?.cycle.finishedOn || "",
             }
@@ -1509,7 +1514,7 @@ export default function NovelWorkspace({
               ),
             ]),
           )}
-          info={info}
+          info={baseInfo}
           busy={busy}
           allowAdd={false}
           editableCurrent={!!run}
@@ -1599,7 +1604,7 @@ export default function NovelWorkspace({
         )}
         current={current.cycle}
         history={current.history}
-        info={info}
+        info={baseInfo}
         busy={busy}
         onDirty={setReadingDirty}
         rereadLabel={translate("ui.novels.novelworkspace.reread-volume")}
@@ -1804,9 +1809,8 @@ export default function NovelWorkspace({
   }
   const portal = !all && !query && !status;
   const statusLabel = (value: string) =>
-    choiceLabel(
+    novelStatusLabel(
       language,
-      "status",
       value,
       info.statuses.find((option) => option.value === value)?.label ?? value,
     );
@@ -1861,12 +1865,7 @@ export default function NovelWorkspace({
                 >
                   {option.value === "read"
                     ? translate("ui.novels.novelworkspace.read-2")
-                    : choiceLabel(
-                        language,
-                        "status",
-                        option.value,
-                        option.label,
-                      )}
+                    : novelStatusLabel(language, option.value, option.label)}
                 </button>
               ))}
             </nav>
