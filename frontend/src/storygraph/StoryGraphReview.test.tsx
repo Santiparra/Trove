@@ -37,6 +37,7 @@ const malAPI = vi.hoisted(() => ({
   Current: vi.fn(),
   OpenExport: vi.fn(),
   SetDestinations: vi.fn(),
+  SetPolicies: vi.fn(),
   SetQueue: vi.fn(),
   InspectImpact: vi.fn(),
   Apply: vi.fn(),
@@ -538,111 +539,132 @@ it("confirms a manual novel volume without changing the book match", async () =>
   expect(within(books).getByText("Local book")).toBeTruthy();
 });
 
-it("changes only filtered rows in bulk and restores saved decisions after leaving the screen", async () => {
-  let review: Review = {
-    id: "review",
-    fileName: "synthetic.csv",
-    booksPolicy: "add",
-    novelsPolicy: "add",
-    rows: Array.from({ length: 42 }, (_, i) => ({
-      number: i + 2,
-      fields: { title: i === 41 ? "Other work" : `Series ${i}` },
-      rating: null,
-      destination: "",
-    })),
-  };
-  api.Current.mockImplementation(async () => review);
-  api.SetDestinations.mockImplementation(
-    async (_id, destination, numbers: number[]) => {
-      review = {
-        ...review,
-        rows: review.rows.map((row) =>
-          numbers.includes(row.number) ? { ...row, destination } : row,
-        ),
-      };
-      return review;
-    },
-  );
-  api.SetPolicies.mockImplementation(
-    async (_id, booksPolicy, novelsPolicy) =>
-      (review = { ...review, booksPolicy, novelsPolicy }),
-  );
+it.each(["storygraph", "myanimelist"] as const)(
+  "%s changes only filtered rows in bulk and restores saved decisions after leaving the screen",
+  async (source) => {
+    const backend = source === "myanimelist" ? malAPI : api;
+    const fileName =
+      source === "myanimelist" ? "synthetic.xml.gz" : "synthetic.csv";
+    let review: Review = {
+      id: "review",
+      fileName,
+      booksPolicy: "add",
+      novelsPolicy: "add",
+      rows: Array.from({ length: 42 }, (_, i) => ({
+        number: i + 2,
+        fields: { title: i === 41 ? "Other work" : `Series ${i}` },
+        rating: null,
+        destination: "",
+      })),
+    };
+    const native = () =>
+      source === "storygraph"
+        ? review
+        : {
+            ...review,
+            mangaPolicy: review.booksPolicy,
+            rows: review.rows.map((row) => ({
+              ...row,
+              malID: String(row.number),
+              title: row.fields.title,
+              status: "to-read",
+            })),
+          };
+    backend.Current.mockImplementation(async () => native());
+    backend.SetDestinations.mockImplementation(
+      async (_id, destination, numbers: number[]) => {
+        review = {
+          ...review,
+          rows: review.rows.map((row) =>
+            numbers.includes(row.number) ? { ...row, destination } : row,
+          ),
+        };
+        return native();
+      },
+    );
+    backend.SetPolicies.mockImplementation(
+      async (_id, booksPolicy, novelsPolicy) => {
+        review = { ...review, booksPolicy, novelsPolicy };
+        return native();
+      },
+    );
 
-  const view = render(<StoryGraphReview onBusy={vi.fn()} />);
-  await screen.findByText("synthetic.csv");
-  const destinations = screen.getByRole("region", {
-    name: "1. Asignar destinos",
-  });
-  const matching = screen.getByRole("region", { name: "2. Conciliación" });
-  fireEvent.change(within(destinations).getByRole("searchbox"), {
-    target: { value: "Series" },
-  });
-  fireEvent.change(screen.getByLabelText("Destino en bloque"), {
-    target: { value: "both" },
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Asignar a 41 filas filtradas" }),
-  );
-  expect(api.SetDestinations).toHaveBeenCalledWith(
-    "review",
-    "both",
-    Array.from({ length: 41 }, (_, i) => i + 2),
-  );
-  await screen.findByText("42 filas · 1 sin decidir");
-  fireEvent.change(within(matching).getByRole("searchbox"), {
-    target: { value: "Series 40" },
-  });
-  expect(
-    within(matching).getAllByRole("button", { name: "Revisar destino" }),
-  ).toHaveLength(2);
-  expect(
-    within(destinations).queryByRole("button", { name: "Revisar destino" }),
-  ).toBeNull();
-  expect(
-    within(destinations).getByRole("button", { name: "Siguiente" }),
-  ).toHaveProperty("disabled", false);
-  fireEvent.change(screen.getByLabelText("Política de Novelas ligeras"), {
-    target: { value: "update" },
-  });
-  await waitFor(() =>
+    const view = render(<StoryGraphReview source={source} onBusy={vi.fn()} />);
+    await screen.findByText(fileName);
+    const destinations = screen.getByRole("region", {
+      name: "1. Asignar destinos",
+    });
+    const matching = screen.getByRole("region", { name: "2. Conciliación" });
+    fireEvent.change(within(destinations).getByRole("searchbox"), {
+      target: { value: "Series" },
+    });
+    fireEvent.change(screen.getByLabelText("Destino en bloque"), {
+      target: { value: "both" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Asignar a 41 filas filtradas" }),
+    );
+    expect(backend.SetDestinations).toHaveBeenCalledWith(
+      "review",
+      "both",
+      Array.from({ length: 41 }, (_, i) => i + 2),
+    );
+    await screen.findByText("42 filas · 1 sin decidir");
+    fireEvent.change(within(matching).getByRole("searchbox"), {
+      target: { value: "Series 40" },
+    });
+    expect(
+      within(matching).getAllByRole("button", { name: "Revisar destino" }),
+    ).toHaveLength(2);
+    expect(
+      within(destinations).queryByRole("button", { name: "Revisar destino" }),
+    ).toBeNull();
+    expect(
+      within(destinations).getByRole("button", { name: "Siguiente" }),
+    ).toHaveProperty("disabled", false);
+    fireEvent.change(screen.getByLabelText("Política de Novelas ligeras"), {
+      target: { value: "update" },
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Política de Novelas ligeras"),
+      ).toHaveProperty("value", "update"),
+    );
+    view.unmount();
+
+    render(<StoryGraphReview source={source} onBusy={vi.fn()} />);
+    expect(
+      await screen.findByLabelText(
+        source === "myanimelist" ? "Política para Manga" : "Política de Libros",
+      ),
+    ).toHaveProperty("value", "add");
     expect(screen.getByLabelText("Política de Novelas ligeras")).toHaveProperty(
       "value",
       "update",
-    ),
-  );
-  view.unmount();
-
-  render(<StoryGraphReview onBusy={vi.fn()} />);
-  expect(await screen.findByLabelText("Política de Libros")).toHaveProperty(
-    "value",
-    "add",
-  );
-  expect(screen.getByLabelText("Política de Novelas ligeras")).toHaveProperty(
-    "value",
-    "update",
-  );
-  const first = screen.getByRole("group", { name: "Destino de la fila 2" });
-  expect(
-    within(first).getByRole("button", { name: "Ambos", pressed: true }),
-  ).toBeTruthy();
-  fireEvent.click(
-    within(
-      screen.getByRole("region", { name: "1. Asignar destinos" }),
-    ).getByRole("button", { name: "Siguiente" }),
-  );
-  expect(
-    screen.getByRole("group", { name: "Destino de la fila 42" }),
-  ).toBeTruthy();
-  fireEvent.change(
-    within(
-      screen.getByRole("region", { name: "1. Asignar destinos" }),
-    ).getByRole("searchbox"),
-    {
-      target: { value: "Other work" },
-    },
-  );
-  const last = screen.getByRole("group", { name: "Destino de la fila 43" });
-  expect(
-    within(last).getByRole("button", { name: "Sin decidir", pressed: true }),
-  ).toBeTruthy();
-});
+    );
+    const first = screen.getByRole("group", { name: "Destino de la fila 2" });
+    expect(
+      within(first).getByRole("button", { name: "Ambos", pressed: true }),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(
+        screen.getByRole("region", { name: "1. Asignar destinos" }),
+      ).getByRole("button", { name: "Siguiente" }),
+    );
+    expect(
+      screen.getByRole("group", { name: "Destino de la fila 42" }),
+    ).toBeTruthy();
+    fireEvent.change(
+      within(
+        screen.getByRole("region", { name: "1. Asignar destinos" }),
+      ).getByRole("searchbox"),
+      {
+        target: { value: "Other work" },
+      },
+    );
+    const last = screen.getByRole("group", { name: "Destino de la fila 43" });
+    expect(
+      within(last).getByRole("button", { name: "Sin decidir", pressed: true }),
+    ).toBeTruthy();
+  },
+);
