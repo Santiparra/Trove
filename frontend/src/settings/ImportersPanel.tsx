@@ -10,8 +10,10 @@ const sources = [
 export default function ImportersPanel({
   busy,
   onBusy,
+  allowRetryAll,
 }: {
   busy: boolean;
+  allowRetryAll: boolean;
   onBusy: (busy: boolean) => void;
 }) {
   const { t } = useLanguage();
@@ -33,7 +35,11 @@ export default function ImportersPanel({
           </button>
         ))}
       </nav>
-      <StoryGraphReview source={source} onBusy={onBusy} />
+      <StoryGraphReview
+        source={source}
+        onBusy={onBusy}
+        allowRetryAll={allowRetryAll}
+      />
     </>
   );
 }

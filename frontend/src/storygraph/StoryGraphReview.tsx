@@ -18,18 +18,30 @@ const pageSize = 40;
 export default function StoryGraphReview({
   source = "storygraph",
   onBusy,
+  allowRetryAll = false,
 }: {
   source?: ImportSource;
+  allowRetryAll?: boolean;
   onBusy: (busy: boolean) => void;
 }) {
   return (
     <ImportSourceContext.Provider value={source}>
-      <ImportReview key={source} onBusy={onBusy} />
+      <ImportReview
+        key={source}
+        onBusy={onBusy}
+        allowRetryAll={allowRetryAll}
+      />
     </ImportSourceContext.Provider>
   );
 }
 
-function ImportReview({ onBusy }: { onBusy: (busy: boolean) => void }) {
+function ImportReview({
+  onBusy,
+  allowRetryAll,
+}: {
+  onBusy: (busy: boolean) => void;
+  allowRetryAll: boolean;
+}) {
   const displayBackend = useBackendText();
 
   const { t: translate, language } = useInterfaceLocale();
@@ -716,6 +728,7 @@ function ImportReview({ onBusy }: { onBusy: (busy: boolean) => void }) {
             )}
           </section>
           <MatchingList
+            allowRetryAll={allowRetryAll}
             key={`matching:${review.id}`}
             review={review}
             busy={busy}

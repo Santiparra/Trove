@@ -57,6 +57,21 @@ func TestMALRetryFindsCatalogMatchWithoutDiscardingDecisions(t *testing.T) {
 	if err != nil || !impact.Allowed || impact.Added != 1 {
 		t.Fatalf("catalog match was not applicable: %+v, %v", impact, err)
 	}
+	habitual := NewMyAnimeList(store, NewLibrary(books.NewService(store), "habitual", dir, ""), nil, nil, nil, nil)
+	if _, err := habitual.SetQueue("retry", "retry-all"); err == nil {
+		t.Fatal("accepted the test-only reset in the everyday profile")
+	}
+	requeued, err := service.SetQueue("retry", "retry-all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	row = requeued.Rows[0]
+	if requeued.Queue != "running" || row.Destination != "both" || len(row.Matches) != 0 || row.NovelCatalog != nil {
+		t.Fatalf("retry-all did not reset both matches and preserve their assignments: %+v", row)
+	}
+	if _, err := service.Apply("retry", mal.Novels, impact.Token); err == nil {
+		t.Fatal("reset left the previous import impact applicable")
+	}
 }
 
 func (f *malNovelCatalogFixture) Search(_ context.Context, query, _ string, _ int) (novelcatalog.SearchResult, error) {

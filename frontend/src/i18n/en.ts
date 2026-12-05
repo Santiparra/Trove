@@ -187,6 +187,7 @@ export default {
   "mal.matchHelp":
     "Start the queue to check prior imports and search your library and catalogs. Review uncertain matches before confirming a link.",
   "mal.retryMatches": "Search again for unresolved matches",
+  "mal.retryAllMatches": "Search again for all matches (test)",
   "mal.apply": "Apply MyAnimeList import",
   "mal.closeConfirm":
     "Close this MyAnimeList review? Unapplied decisions will be discarded. Changes already applied to your library will be kept.",

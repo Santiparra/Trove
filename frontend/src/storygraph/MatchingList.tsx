@@ -11,8 +11,10 @@ export default function MatchingList({
   review,
   busy,
   save,
+  allowRetryAll,
 }: {
   review: Review;
+  allowRetryAll: boolean;
   busy: boolean;
   save: (work: () => PromiseLike<Review | null>) => Promise<void>;
 }) {
@@ -100,6 +102,25 @@ export default function MatchingList({
             {t("mal.retryMatches")}
           </button>
         )}
+        {mal &&
+          allowRetryAll &&
+          counts.ready +
+            counts.review +
+            counts.pending +
+            counts.waiting +
+            counts.discarded >
+            0 && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() =>
+                void save(() => api.SetQueue(review.id, "retry-all"))
+              }
+            >
+              {t("mal.retryAllMatches")}
+            </button>
+          )}
       </div>
       <div className="storygraph-state-counts">
         {states.map(([key, label]) => (
