@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Santiparra/Trove/internal/anime"
 	"github.com/Santiparra/Trove/internal/storygraph"
 )
 
@@ -19,6 +20,16 @@ type AnimeRow struct {
 }
 
 func (r AnimeRow) SourceKey() string { return "myanimelist:anime:" + r.MALID }
+
+func (r AnimeRow) LocalEntry() anime.Entry {
+	e := anime.Entry{ID: r.SourceKey(), MALID: r.MALID, Title: r.Title, Format: r.Format, Status: r.Status,
+		Watched: r.Watched, Total: r.Total, StartedOn: r.StartedOn, FinishedOn: r.FinishedOn, Notes: r.Notes, Tags: r.Tags}
+	if r.Score != nil {
+		v := float64(*r.Score)
+		e.Rating = &v
+	}
+	return e
+}
 
 type animeExportRow struct {
 	ID       string `xml:"series_animedb_id"`

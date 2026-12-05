@@ -18,6 +18,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Santiparra/Trove/internal/anime"
 	"github.com/Santiparra/Trove/internal/books"
 	"github.com/Santiparra/Trove/internal/catalog"
 	"github.com/Santiparra/Trove/internal/classification"
@@ -29,7 +30,7 @@ import (
 )
 
 const Format = "trove-library"
-const Version = 14
+const Version = 15
 
 func SupportedVersion(version int) bool { return version >= 1 && version <= Version }
 
@@ -78,6 +79,7 @@ type Catalog struct {
 	Novels              []novels.Novel        `json:"novels,omitempty"`
 	Manhwa              []manhwa.Entry        `json:"manhwa,omitempty"`
 	Manga               []manga.Entry         `json:"manga,omitempty"`
+	Anime               []anime.Entry         `json:"anime,omitempty"`
 	StoryGraph          *storygraph.Review    `json:"storyGraphReview,omitempty"`
 	StoryGraphReceipts  []storygraph.Receipt  `json:"storyGraphReceipts,omitempty"`
 	MyAnimeList         *myanimelist.Review   `json:"myAnimeListReview,omitempty"`
@@ -340,11 +342,29 @@ func (d *Document) Validate() error {
 			return err
 		}
 	}
+	if d.Version < 15 && len(d.Catalog.Anime) > 0 {
+		return errors.New("this backup format does not support anime")
+	}
+	animeIDs, animeMALIDs := map[string]bool{}, map[string]bool{}
+	for _, entry := range d.Catalog.Anime {
+		if err := add(animeIDs, entry.ID); err != nil {
+			return err
+		}
+		if entry.MALID != "" {
+			if err := add(animeMALIDs, entry.MALID); err != nil {
+				return err
+			}
+		}
+		if err := entry.Validate(); err != nil {
+			return err
+		}
+	}
 	d.Canonicalize()
 	return nil
 }
 
 func (d *Document) Canonicalize() {
+	sort.Slice(d.Catalog.Anime, func(i, j int) bool { return d.Catalog.Anime[i].ID < d.Catalog.Anime[j].ID })
 	sort.Slice(d.Catalog.Manga, func(i, j int) bool { return d.Catalog.Manga[i].ID < d.Catalog.Manga[j].ID })
 	sort.Slice(d.Catalog.Manhwa, func(i, j int) bool { return d.Catalog.Manhwa[i].ID < d.Catalog.Manhwa[j].ID })
 	for i := range d.Catalog.Novels {

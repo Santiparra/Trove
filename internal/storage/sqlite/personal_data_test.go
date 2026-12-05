@@ -148,7 +148,7 @@ INSERT INTO reading_cycles(id,edition_id,status) VALUES('cycle','edition','read'
 	if err = s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
 		t.Fatal("versión de esquema incorrecta")
 	}
-	paths, err := filepath.Glob(filepath.Join(dir, "before-schema-13-*.sqlite"))
+	paths, err := filepath.Glob(filepath.Join(dir, "before-schema-14-*.sqlite"))
 	if err != nil || len(paths) != 1 {
 		t.Fatal("falta copia previa")
 	}
