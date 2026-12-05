@@ -83,6 +83,11 @@ func (s *Store) StoryGraphApplication(ctx context.Context, id, medium, token str
 		if _, err = tx.ExecContext(ctx, "DELETE FROM storygraph_receipts WHERE medium=?", medium); err != nil {
 			return out, err
 		}
+		if medium == "light-novels" {
+			if _, err = tx.ExecContext(ctx, "DELETE FROM myanimelist_receipts WHERE medium=?", medium); err != nil {
+				return out, err
+			}
+		}
 	}
 	for _, item := range plan.books {
 		if _, err = writeBook(ctx, tx, item); err != nil {

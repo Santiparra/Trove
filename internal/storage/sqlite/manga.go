@@ -27,7 +27,7 @@ func scanManga(row scanner) (manga.Entry, error) {
 	return e, e.Validate()
 }
 
-func readManga(ctx context.Context, db *sql.DB) ([]manga.Entry, error) {
+func readManga(ctx context.Context, db storyGraphReader) ([]manga.Entry, error) {
 	rows, err := db.QueryContext(ctx, "SELECT id,data_json FROM manga ORDER BY id")
 	if err != nil {
 		return nil, err

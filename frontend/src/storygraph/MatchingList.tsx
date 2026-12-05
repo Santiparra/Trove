@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
-import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
+import { useImportSource } from "./importSource";
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { useInterfaceLocale } from "../i18n/LanguageProvider";
 import Conciliation, { queueCounts } from "./Conciliation";
 import ManualBatch from "./ManualBatch";
 
 const pageSize = 12;
-const media = ["books", "light-novels"] as const;
 
 export default function MatchingList({
   review,
@@ -18,11 +17,12 @@ export default function MatchingList({
   save: (work: () => PromiseLike<Review | null>) => Promise<void>;
 }) {
   const { t, language } = useInterfaceLocale();
+  const { api, first, mal } = useImportSource();
   const [query, setQuery] = useState("");
   const [mediumFilter, setMediumFilter] = useState("");
   const [state, setState] = useState("");
   const [page, setPage] = useState(0);
-  const counts = useMemo(() => queueCounts(review), [review]);
+  const counts = useMemo(() => queueCounts(review, first), [review, first]);
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase(language);
     return review.rows.flatMap((row) => {
@@ -33,10 +33,11 @@ export default function MatchingList({
           row.fields.authors,
           row.fields["isbn/uid"],
           row.isbn,
+          row.fields["mal id"],
         ].some((field) => field?.toLocaleLowerCase(language).includes(needle))
       )
         return [];
-      return media.flatMap((medium) => {
+      return [first, "light-novels"].flatMap((medium) => {
         if (
           (row.destination !== medium && row.destination !== "both") ||
           (mediumFilter && mediumFilter !== medium)
@@ -48,7 +49,7 @@ export default function MatchingList({
           : [];
       });
     });
-  }, [review.rows, query, language, mediumFilter, state]);
+  }, [review.rows, query, language, mediumFilter, state, first]);
   const pageCount = Math.ceil(filtered.length / pageSize);
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
   const states = [
@@ -69,7 +70,9 @@ export default function MatchingList({
       <h2 id="storygraph-matching-title">
         2. {t("ui.storygraph.storygraphreview.matching")}
       </h2>
-      <p className="card-footnote">{t("storygraph.matchHelp")}</p>
+      <p className="card-footnote">
+        {t(mal ? "mal.matchHelp" : "storygraph.matchHelp")}
+      </p>
       <div className="storygraph-toolbar">
         <button
           type="button"
@@ -77,7 +80,7 @@ export default function MatchingList({
           disabled={busy || (!counts.pending && !counts.waiting && !running)}
           onClick={() =>
             void save(() =>
-              StoryGraph.SetQueue(review.id, running ? "paused" : "running"),
+              api.SetQueue(review.id, running ? "paused" : "running"),
             )
           }
         >
@@ -87,6 +90,16 @@ export default function MatchingList({
               ? t("ui.storygraph.storygraphreview.resume")
               : t("ui.storygraph.storygraphreview.find-matches")}
         </button>
+        {mal && counts.review > 0 && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => void save(() => api.SetQueue(review.id, "retry"))}
+          >
+            {t("mal.retryMatches")}
+          </button>
+        )}
       </div>
       <div className="storygraph-state-counts">
         {states.map(([key, label]) => (
@@ -123,7 +136,9 @@ export default function MatchingList({
           type="search"
           aria-label={t("storygraph.searchMatches")}
           placeholder={t(
-            "ui.storygraph.storygraphreview.title-author-or-isbn-uid",
+            mal
+              ? "mal.searchHint"
+              : "ui.storygraph.storygraphreview.title-author-or-isbn-uid",
           )}
           value={query}
           onChange={(e) => {
@@ -141,8 +156,8 @@ export default function MatchingList({
             }}
           >
             <option value="">{t("ui.storygraph.storygraphreview.all")}</option>
-            <option value="books">
-              {t("ui.storygraph.storygraphreview.books")}
+            <option value={first}>
+              {mal ? "Manga" : t("ui.storygraph.storygraphreview.books")}
             </option>
             <option value="light-novels">
               {t("ui.storygraph.storygraphreview.light-novels")}
@@ -187,7 +202,10 @@ export default function MatchingList({
                   <div>
                     <h3>{row.fields.title}</h3>
                     <p className="card-footnote">
-                      {[row.fields.authors, row.isbn]
+                      {[
+                        row.fields.authors,
+                        mal ? `MAL ID: ${row.fields["mal id"]}` : row.isbn,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}{" "}
                       {t("ui.storygraph.storygraphreview.row")} {row.number}
@@ -205,7 +223,7 @@ export default function MatchingList({
                   busy={busy}
                   decide={(target) =>
                     void save(() =>
-                      StoryGraph.Decide(review.id, row.number, medium, target),
+                      api.Decide(review.id, row.number, medium, target),
                     )
                   }
                 />

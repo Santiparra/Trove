@@ -23,12 +23,13 @@ import (
 	"github.com/Santiparra/Trove/internal/classification"
 	"github.com/Santiparra/Trove/internal/manga"
 	"github.com/Santiparra/Trove/internal/manhwa"
+	"github.com/Santiparra/Trove/internal/myanimelist"
 	"github.com/Santiparra/Trove/internal/novels"
 	"github.com/Santiparra/Trove/internal/storygraph"
 )
 
 const Format = "trove-library"
-const Version = 13
+const Version = 14
 
 func SupportedVersion(version int) bool { return version >= 1 && version <= Version }
 
@@ -74,15 +75,17 @@ type Cycle struct {
 	RunID      string                `json:"runID,omitempty"`
 }
 type Catalog struct {
-	Novels             []novels.Novel       `json:"novels,omitempty"`
-	Manhwa             []manhwa.Entry       `json:"manhwa,omitempty"`
-	Manga              []manga.Entry        `json:"manga,omitempty"`
-	StoryGraph         *storygraph.Review   `json:"storyGraphReview,omitempty"`
-	StoryGraphReceipts []storygraph.Receipt `json:"storyGraphReceipts,omitempty"`
-	Series             []Series             `json:"series"`
-	Works              []Work               `json:"works"`
-	Editions           []Edition            `json:"editions"`
-	Cycles             []Cycle              `json:"cycles"`
+	Novels              []novels.Novel        `json:"novels,omitempty"`
+	Manhwa              []manhwa.Entry        `json:"manhwa,omitempty"`
+	Manga               []manga.Entry         `json:"manga,omitempty"`
+	StoryGraph          *storygraph.Review    `json:"storyGraphReview,omitempty"`
+	StoryGraphReceipts  []storygraph.Receipt  `json:"storyGraphReceipts,omitempty"`
+	MyAnimeList         *myanimelist.Review   `json:"myAnimeListReview,omitempty"`
+	MyAnimeListReceipts []myanimelist.Receipt `json:"myAnimeListReceipts,omitempty"`
+	Series              []Series              `json:"series"`
+	Works               []Work                `json:"works"`
+	Editions            []Edition             `json:"editions"`
+	Cycles              []Cycle               `json:"cycles"`
 }
 type Document struct {
 	Format     string  `json:"format"`
@@ -296,6 +299,22 @@ func (d *Document) Validate() error {
 			return errors.New("procedencia de StoryGraph inválida")
 		}
 		seenReceipts[key] = true
+	}
+	if d.Version < 14 && (d.Catalog.MyAnimeList != nil || len(d.Catalog.MyAnimeListReceipts) != 0) {
+		return errors.New("MyAnimeList requires backup format 14")
+	}
+	if d.Catalog.MyAnimeList != nil {
+		if err := d.Catalog.MyAnimeList.Validate(); err != nil {
+			return err
+		}
+	}
+	malKeys := map[[2]string]bool{}
+	for _, receipt := range d.Catalog.MyAnimeListReceipts {
+		key := [2]string{receipt.Medium, receipt.MALID}
+		if !receipt.Valid() || malKeys[key] {
+			return errors.New("invalid MyAnimeList receipt")
+		}
+		malKeys[key] = true
 	}
 	if d.Version < 9 && len(d.Catalog.Manhwa) > 0 {
 		return errors.New("el formato de respaldo no admite manhwa")

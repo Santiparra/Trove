@@ -1,5 +1,5 @@
 import { useState } from "react";
-import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
+import { useImportSource } from "./importSource";
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { useInterfaceLocale } from "../i18n/LanguageProvider";
 
@@ -13,6 +13,7 @@ export default function ManualBatch({
   save: (work: () => PromiseLike<Review | null>) => Promise<void>;
 }) {
   const { t } = useInterfaceLocale();
+  const { api, first } = useImportSource();
   const [batch, setBatch] = useState<{
     medium: string;
     rows: { number: number; label: string; title: string; volume: string }[];
@@ -27,14 +28,17 @@ export default function ManualBatch({
   return (
     <>
       <div className="storygraph-toolbar">
-        {(["books", "light-novels"] as const).map((medium) => {
+        {([first, "light-novels"] as const).map((medium) => {
           const rows = remaining(medium);
           if (!rows.length) return null;
-          const label = t(
-            medium === "books"
-              ? "ui.storygraph.storygraphreview.books"
-              : "ui.storygraph.storygraphreview.light-novels",
-          );
+          const label =
+            medium === "manga"
+              ? "Manga"
+              : t(
+                  medium === "books"
+                    ? "ui.storygraph.storygraphreview.books"
+                    : "ui.storygraph.storygraphreview.light-novels",
+                );
           return (
             <button
               type="button"
@@ -62,7 +66,7 @@ export default function ManualBatch({
         <div className="storygraph-link-preview storygraph-batch">
           <div>
             <p>{t("storygraph.manualBatchScope", batch.rows.length)}</p>
-            {batch.medium === "light-novels" && (
+            {first === "books" && batch.medium === "light-novels" && (
               <div className="storygraph-batch-fields">
                 {batch.rows.map((row, index) => (
                   <div key={row.number}>
@@ -115,7 +119,8 @@ export default function ManualBatch({
                 className="secondary"
                 disabled={
                   busy ||
-                  (batch.medium === "light-novels" &&
+                  (first === "books" &&
+                    batch.medium === "light-novels" &&
                     batch.rows.some(
                       (r) =>
                         !r.title.trim() ||
@@ -126,7 +131,7 @@ export default function ManualBatch({
                 }
                 onClick={() =>
                   void save(async () => {
-                    const result = await API.DecideManualBatch(
+                    const result = await api.DecideManualBatch(
                       review.id,
                       batch.medium,
                       batch.rows.map((r) => ({

@@ -73,6 +73,15 @@ Disambiguation checks RanobeDB series → main book → single complete release,
 
 For updates, empty CSV values keep existing data. StoryGraph reviews are kept in a labeled note block, personal tags are merged, and an explicit ownership value can change the local flag. Trove imports identifiable reading dates without turning a read count into extra cycles. If a date could refer to a local reading without a completion date, the destination stays pending until you clarify the local history or discard it. A volume marked as read does not complete its novel. Reimporting the same entries uses their saved identity when applicable; a newly confirmed catalog target takes precedence.
 
+## MyAnimeList import
+
+1. Export your reading list from MyAnimeList. In **Settings → Importers → MyAnimeList · Manga and Light Novels**, choose **Open XML export** and select the `.xml` or `.xml.gz` file. No account connection is required. Anime exports are not supported.
+2. Assign each row to **Manga**, **Light Novels**, **Both**, or **Skip**. The export does not identify the correct Trove destination. Assign rows individually, in a selection, or in a filtered batch. Choose a policy per destination: keep and add, keep and update matches, or rebuild.
+3. Under **Matching**, select **Find matches**. The queue checks prior imports and searches the local library and relevant catalogs. Review uncertain candidates, search manually, or add an entry without a catalog link. You can pause the queue, resume it after restarting, or retry unresolved matches.
+4. Under **Apply import**, review the impact for each destination. Keep policies can apply resolved rows while leaving others pending. Rebuilding requires resolving or discarding all pending rows for the destination and creates a SQLite safety copy. If another import changes the library and invalidates the plan, review the updated impact before applying.
+
+Manga imports chapters and volumes read as separate counters. Light Novels use the volume count to mark the first recorded positions as read without inventing dates or editions. **Up to date** and **Up next** are manual statuses. MyAnimeList and StoryGraph keep separate drafts and reimport records.
+
 ## Manga library
 
 Open **Manga** to browse by reading status, sort or filter the list, or search both your local library and the catalog. Trove searches MangaDex first and uses MangaUpdates when needed. Review a catalog profile before adding it or linking it to an existing entry. Refresh a link from its profile or select **Manga** in **Settings → Metadata**.
@@ -208,4 +217,4 @@ If a damaged database prevents startup, open a new data root and restore there w
 
 Supported formats, limits, and relationships are documented in the [backup format](backup-format.md).
 
-The current SQLite schema is version 12 and the logical backup format is version 13. Backups preserve reading history, novel reread journeys, Manga and Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and StoryGraph review and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.
+The current SQLite schema is version 13 and the logical backup format is version 14. Backups preserve reading history, novel reread journeys, Manga and Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and StoryGraph and MyAnimeList review and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.

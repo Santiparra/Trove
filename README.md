@@ -4,11 +4,11 @@ A local multimedia library and personal activity journal for **Windows x64**. Yo
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release: Up to date for Light Novels.** Mark a series as caught up without changing volume progress, and find it near the top of the library. See the [release notes](docs/releases/light-novel-up-to-date.md).
+**This release: Import your MyAnimeList reading list.** Bring Manga and Light Novel progress into Trove from an XML export and review matches before applying changes. See the [release notes](docs/releases/myanimelist-import.md).
 
 Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. English is the default interface language; choose Español under **Settings → Language**. The choice is saved per profile.
 
-Trove tracks **Books, Light Novels, Manga, and Manhwa** in separate libraries. See the [user guide](docs/usage.md) for reading progress, catalog setup, StoryGraph import, and local-only use.
+Trove tracks **Books, Light Novels, Manga, and Manhwa** in separate libraries. See the [user guide](docs/usage.md) for reading progress, catalog setup, imports, and local-only use.
 
 ## Download and run
 

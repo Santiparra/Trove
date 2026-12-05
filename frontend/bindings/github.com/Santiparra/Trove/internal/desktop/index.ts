@@ -8,6 +8,7 @@ import * as Library from "./library.js";
 import * as Manga from "./manga.js";
 import * as Manhwa from "./manhwa.js";
 import * as MetadataRefresh from "./metadatarefresh.js";
+import * as MyAnimeList from "./myanimelist.js";
 import * as Novels from "./novels.js";
 import * as StoryGraph from "./storygraph.js";
 export {
@@ -18,6 +19,7 @@ export {
     Manga,
     Manhwa,
     MetadataRefresh,
+    MyAnimeList,
     Novels,
     StoryGraph
 };

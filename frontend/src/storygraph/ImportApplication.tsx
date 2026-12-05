@@ -1,7 +1,7 @@
 import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useState } from "react";
-import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
+import { useImportSource } from "./importSource";
 import type {
   Applied,
   Impact,
@@ -25,8 +25,9 @@ export default function ImportApplication({
   const displayBackend = useBackendText();
 
   const { t: translate } = useInterfaceLocale();
+  const { api, first, mal } = useImportSource();
   const destinations = [
-    ["books", translate("ui.storygraph.importapplication.books")],
+    [first, mal ? "Manga" : translate("ui.storygraph.importapplication.books")],
     ["light-novels", translate("ui.storygraph.importapplication.light-novels")],
   ] as const;
   const actions: Record<string, string> = {
@@ -45,7 +46,7 @@ export default function ImportApplication({
   const [operation, setOperation] = useState<"check" | "apply">();
   const label = destinations.find(([id]) => id === impact?.medium)?.[1];
   const policy =
-    impact?.medium === "books" ? review.booksPolicy : review.novelsPolicy;
+    impact?.medium === first ? review.booksPolicy : review.novelsPolicy;
   const stale = impact && impact.policy !== policy;
   const pageSize = 30;
   const [pendingOnly, setPendingOnly] = useState(false);
@@ -64,12 +65,12 @@ export default function ImportApplication({
     setConfirmed(false);
     setPage(0);
     setPendingOnly(false);
-    let next = await API.InspectImpact(review.id, medium);
+    let next = await api.InspectImpact(review.id, medium);
     for (;;) {
       setImpact(next);
       const remaining = next.rows.filter((row) => row.needsCatalog).length;
-      if (!remaining) break;
-      next = await API.ContinueImpact(review.id, medium, next.token);
+      if (!remaining || !api.ContinueImpact) break;
+      next = await api.ContinueImpact(review.id, medium, next.token);
       if (next.rows.filter((row) => row.needsCatalog).length >= remaining) {
         setImpact(next);
         break;
@@ -96,7 +97,9 @@ export default function ImportApplication({
       id="storygraph-apply"
       className="portal-card storygraph-step storygraph-application"
       aria-label={translate(
-        "ui.storygraph.importapplication.apply-storygraph-import",
+        mal
+          ? "mal.apply"
+          : "ui.storygraph.importapplication.apply-storygraph-import",
       )}
     >
       <h2>3. {translate("ui.storygraph.importapplication.apply-import")}</h2>
@@ -286,7 +289,7 @@ export default function ImportApplication({
             }
             onClick={() =>
               void run("apply", async () => {
-                const applied = await API.Apply(
+                const applied = await api.Apply(
                   review.id,
                   impact.medium,
                   impact.token,
