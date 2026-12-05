@@ -29,6 +29,7 @@ import RatingEditor, {
 } from "../books/RatingEditor";
 import { dateLabel, errorMessage } from "../books/presentation";
 import NovelEditor from "./NovelEditor";
+import ReadingGapDialog, { missingEarlier } from "./ReadingGapDialog";
 import VolumeEditor from "./VolumeEditor";
 import Icon from "../components/Icon";
 import type {
@@ -152,6 +153,29 @@ export default function NovelWorkspace({
   const [confirmation, setConfirmation] = useState<
     { kind: "delete" } | { kind: "complete"; count: number } | null
   >(null);
+  const [gap, setGap] = useState<{
+    missing: number[];
+    resolve: (choice: boolean | null) => void;
+  } | null>(null);
+  function chooseGap(missing: number[]) {
+    if (!missing.length) return Promise.resolve(false);
+    return new Promise<boolean | null>((resolve) =>
+      setGap({ missing, resolve }),
+    );
+  }
+  function settleGap(choice: boolean | null) {
+    setGap(null);
+    gap?.resolve(choice);
+  }
+  const gapDialog = gap && (
+    <ReadingGapDialog
+      missing={gap.missing}
+      busy={busy}
+      error=""
+      onCancel={() => settleGap(null)}
+      onChoose={settleGap}
+    />
+  );
   useEffect(() => {
     let active = true;
     setPortalError("");
@@ -569,55 +593,97 @@ export default function NovelWorkspace({
   }
   if (preview)
     return (
-      <CatalogNovel
-        key={preview.token}
-        initial={preview}
-        target={linkTarget}
-        info={info}
-        localOnly={localOnly}
-        loadingSeries={browseLoading}
-        browseError={displayBackend(browseError)}
-        onBusy={onBusy}
-        onSearch={search}
-        onBack={() => {
-          browseRequest.current++;
-          setBrowseLoading(false);
-          setBrowseError("");
-          setPreview(null);
-        }}
-        onDone={(n, message, number) => {
-          setSelected(n);
-          setPreview(null);
-          setLinkTarget(null);
-          setLinking(false);
-          setViewedNumber(number || null);
-          onDirty(false);
-          setRevision((value) => value + 1);
-          if (message) onNotice(message);
-        }}
-      />
+      <>
+        <CatalogNovel
+          key={preview.token}
+          initial={preview}
+          target={linkTarget}
+          info={info}
+          localOnly={localOnly}
+          loadingSeries={browseLoading}
+          onTrackVolume={
+            selected && linkTarget?.id === selected.id
+              ? async (novel, number, finish) => {
+                  const fill = await chooseGap(
+                    missingEarlier(novel.volumes, number),
+                  );
+                  if (fill === null) return;
+                  await action(async () => {
+                    const updated = await Novels.TrackVolume(
+                      novel.id,
+                      number,
+                      finish,
+                      fill,
+                    );
+                    commit(
+                      updated,
+                      translate(
+                        finish
+                          ? "ui.novels.novelworkspace.volume-finished-progress-updated"
+                          : "ui.novels.novelworkspace.volume-started",
+                        number,
+                      ),
+                    );
+                    setViewedNumber(number);
+                    setPreview(null);
+                    setLinkTarget(null);
+                  });
+                }
+              : undefined
+          }
+          browseError={displayBackend(browseError || error)}
+          onBusy={onBusy}
+          onSearch={search}
+          onBack={() => {
+            browseRequest.current++;
+            setBrowseLoading(false);
+            setBrowseError("");
+            setPreview(null);
+          }}
+          onDone={(n, message, number) => {
+            setSelected(n);
+            setPreview(null);
+            setLinkTarget(null);
+            setLinking(false);
+            setViewedNumber(number || null);
+            onDirty(false);
+            setRevision((value) => value + 1);
+            if (message) onNotice(message);
+          }}
+        />
+        {gapDialog}
+      </>
     );
   if (editing)
     return (
-      <NovelEditor
-        key={selected?.id || "new"}
-        novel={selected}
-        info={info}
-        busy={busy}
-        error={displayBackend(error)}
-        onDirty={onDirty}
-        onCancel={() => leave(() => setEditing(false))}
-        onSave={(input) =>
-          void action(async () =>
-            commit(
-              await Novels.Save(input),
-              translate(
-                "ui.novels.novelworkspace.novel-saved-to-the-local-library",
+      <>
+        <NovelEditor
+          key={selected?.id || "new"}
+          novel={selected}
+          info={info}
+          busy={busy}
+          error={displayBackend(error)}
+          onDirty={onDirty}
+          onCancel={() => leave(() => setEditing(false))}
+          onSave={async (input) => {
+            const fill = input.startAtVolume
+              ? await chooseGap(missingEarlier([], input.startAtVolume))
+              : false;
+            if (fill === null) return;
+            await action(async () =>
+              commit(
+                await Novels.Save(
+                  input.startAtVolume ? { ...input, fillEarlier: fill } : input,
+                ),
+                translate(
+                  "ui.novels.novelworkspace.novel-saved-to-the-local-library",
+                ),
               ),
-            ),
-          )
-        }
-      />
+            );
+          }}
+        />
+        {gapDialog}
+      </>
     );
   if (volumeEdit && selected)
     return (
@@ -651,6 +717,44 @@ export default function NovelWorkspace({
     const next = nextNumber(selected);
     const shown = shownNumber;
     const current = selected.volumes.find((volume) => volume.number === shown);
+    const advanced =
+      !run &&
+      !selected.activeVolumeID &&
+      selected.status !== "read" &&
+      selected.status !== "reading" &&
+      shown > (selected.completed ?? 0) &&
+      !(
+        current &&
+        (current.cycle.status === "read" ||
+          current.history?.some((c) => c.status === "read"))
+      ) &&
+      shown !== next;
+    const latestRead = selected.volumes.reduce(
+      (latest, v) =>
+        v.cycle.status === "read" || v.history?.some((c) => c.status === "read")
+          ? Math.max(latest, v.number)
+          : latest,
+      0,
+    );
+    const existingGaps =
+      !run && !selected.activeVolumeID && selected.status !== "read"
+        ? missingEarlier(selected.volumes, latestRead)
+        : [];
+    const trackShown = async (finish: boolean) => {
+      const fill = await chooseGap(missingEarlier(selected.volumes, shown));
+      if (fill === null) return;
+      await action(async () =>
+        commit(
+          await Novels.TrackVolume(selected.id, shown, finish, fill),
+          translate(
+            finish
+              ? "ui.novels.novelworkspace.volume-finished-progress-updated"
+              : "ui.novels.novelworkspace.volume-started",
+            shown,
+          ),
+        ),
+      );
+    };
     const shownLabel = volumeLabel(selected, shown);
     const nextLabel = next ? volumeLabel(selected, next) : "";
     const registeredNumbers = new Set(
@@ -1052,6 +1156,45 @@ export default function NovelWorkspace({
               <span className="management-hint">
                 {translate("ui.novels.novelworkspace.completed-volumes")}
               </span>
+              {!!existingGaps.length && (
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={async () => {
+                    if ((await chooseGap(existingGaps)) !== true) return;
+                    await action(async () =>
+                      commit(
+                        await Novels.FillReadingGaps(selected.id, latestRead),
+                        translate(
+                          "ui.novels.novelworkspace.progress-completed-without-changing-dates",
+                        ),
+                      ),
+                    );
+                  }}
+                >
+                  {translate("novel.gap.review")}
+                </button>
+              )}
+              {advanced && (
+                <>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => void trackShown(false)}
+                  >
+                    {translate("ui.novels.novelworkspace.start-volume")}{" "}
+                    {shownLabel}
+                  </button>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => void trackShown(true)}
+                  >
+                    {translate("ui.novels.novelworkspace.volume-finished")} ·{" "}
+                    {shownLabel}
+                  </button>
+                </>
+              )}
               {viewedNumber != null && !!next && viewedNumber !== next && (
                 <button
                   className="quiet"
@@ -1472,14 +1615,34 @@ export default function NovelWorkspace({
                 )
             : undefined
         }
-        onSave={(input) =>
-          action(async () =>
+        onSave={async (input) => {
+          const uncompleted =
+            current.cycle.status !== "read" &&
+            !current.history?.some((c) => c.status === "read");
+          const fill =
+            uncompleted &&
+            input.status === "read" &&
+            !run &&
+            !selected.activeVolumeID
+              ? await chooseGap(
+                  missingEarlier(selected.volumes, current.number),
+                )
+              : false;
+          if (fill === null) return false;
+          return action(async () =>
             commit(
-              await Novels.SaveReading(selected.id, current.id, input),
+              await (fill
+                ? Novels.SaveReadingWithGaps(
+                    selected.id,
+                    current.id,
+                    input,
+                    true,
+                  )
+                : Novels.SaveReading(selected.id, current.id, input)),
               translate("ui.novels.novelworkspace.volume-reading-saved"),
             ),
-          )
-        }
+          );
+        }}
       />
     ) : (
       <p className="management-hint">
@@ -1563,6 +1726,7 @@ export default function NovelWorkspace({
           ],
           gallery,
         )}
+        {gapDialog}
         {confirmation && (
           <DeleteDialog
             book={book}

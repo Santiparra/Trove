@@ -542,6 +542,59 @@ it("el atajo Voy por el volumen X guarda X-1 y la creación no exige títulos de
   ).toBeTruthy();
 });
 
+it("ask before adding earlier volumes and allow starting at volume 15 without them", async () => {
+  const showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  const original = Object.getOwnPropertyDescriptor(
+    HTMLDialogElement.prototype,
+    "showModal",
+  );
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value: showModal,
+  });
+  try {
+    api.Save.mockResolvedValue(novel({ volumes: [volume(15, "reading")] }));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Añadir novela" }));
+    fireEvent.change(screen.getByLabelText("Título de la novela"), {
+      target: { value: "Novela sintética" },
+    });
+    fireEvent.change(screen.getByLabelText("Estado de la novela"), {
+      target: { value: "reading" },
+    });
+    fireEvent.change(screen.getByLabelText("Voy por el volumen"), {
+      target: { value: "15" },
+    });
+    const save = screen.getByRole("button", { name: "Guardar novela" });
+    fireEvent.click(save);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Faltan volúmenes anteriores",
+    });
+    expect(api.Save).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    expect(api.Save).not.toHaveBeenCalled();
+    fireEvent.click(save);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Conservar el hueco" }),
+    );
+    await waitFor(() =>
+      expect(api.Save).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          startAtVolume: 15,
+          fillEarlier: false,
+          completed: 0,
+        }),
+      ),
+    );
+  } finally {
+    if (original)
+      Object.defineProperty(HTMLDialogElement.prototype, "showModal", original);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  }
+});
+
 it("guarda Leída con cantidad desconocida sin dibujar volúmenes ficticios", async () => {
   api.Save.mockResolvedValue(
     novel({ status: "read", completed: null, total: null, volumes: [] }),

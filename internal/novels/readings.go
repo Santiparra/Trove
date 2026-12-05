@@ -305,6 +305,10 @@ func (s *Service) RereadVolume(ctx context.Context, id, volumeID string) (Novel,
 }
 
 func (s *Service) SaveReading(ctx context.Context, id, volumeID string, in books.ReadingInput) (Novel, error) {
+	return s.SaveReadingWithGaps(ctx, id, volumeID, in, false)
+}
+
+func (s *Service) SaveReadingWithGaps(ctx context.Context, id, volumeID string, in books.ReadingInput, fill bool) (Novel, error) {
 	n, err := s.Get(ctx, id)
 	if err != nil {
 		return Novel{}, err
@@ -333,6 +337,7 @@ func (s *Service) SaveReading(ctx context.Context, id, volumeID string, in books
 				}
 			}
 		}
+		wasCompleted := v.HasCompleted()
 		if in.ID == "" {
 			if c.Status != "read" && c.Status != "did-not-finish" {
 				return Novel{}, errors.New("una lectura pasada debe estar terminada o sin terminar")
@@ -362,6 +367,17 @@ func (s *Service) SaveReading(ctx context.Context, id, volumeID string, in books
 			}
 			if !found {
 				return Novel{}, ErrNotFound
+			}
+		}
+		if !wasCompleted && v.HasCompleted() && n.ActiveRunID == "" && n.ActiveVolumeID == "" {
+			number := v.Number
+			if fill {
+				n.fillEarlier(number)
+			} else {
+				n.advanceCompleted()
+			}
+			if n.Status == "reading" && n.Total != nil && n.Completed != nil && *n.Completed == *n.Total {
+				n.Status = "read"
 			}
 		}
 		return s.persist(ctx, n)

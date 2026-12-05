@@ -88,6 +88,14 @@ func (n *Novels) StartVolume(id string) (novels.Novel, error) {
 func (n *Novels) FinishVolume(id string) (novels.Novel, error) {
 	return n.mutate(func() (novels.Novel, error) { return n.service.Finish(context.Background(), id) })
 }
+func (n *Novels) TrackVolume(id string, number int, finish, fill bool) (novels.Novel, error) {
+	return n.mutate(func() (novels.Novel, error) {
+		return n.service.TrackVolume(context.Background(), id, number, finish, fill)
+	})
+}
+func (n *Novels) FillReadingGaps(id string, number int) (novels.Novel, error) {
+	return n.mutate(func() (novels.Novel, error) { return n.service.FillReadingGaps(context.Background(), id, number) })
+}
 func (n *Novels) SaveVolume(id string, input novels.VolumeInput) (novels.Novel, error) {
 	return n.mutate(func() (novels.Novel, error) { return n.service.SaveVolume(context.Background(), id, input) })
 }
@@ -107,6 +115,11 @@ func (n *Novels) RereadVolume(id, volumeID string) (novels.Novel, error) {
 }
 func (n *Novels) SaveReading(id, volumeID string, input books.ReadingInput) (novels.Novel, error) {
 	return n.mutate(func() (novels.Novel, error) { return n.service.SaveReading(context.Background(), id, volumeID, input) })
+}
+func (n *Novels) SaveReadingWithGaps(id, volumeID string, input books.ReadingInput, fill bool) (novels.Novel, error) {
+	return n.mutate(func() (novels.Novel, error) {
+		return n.service.SaveReadingWithGaps(context.Background(), id, volumeID, input, fill)
+	})
 }
 func (n *Novels) SaveRun(id string, input books.ReadingInput) (novels.Novel, error) {
 	return n.mutate(func() (novels.Novel, error) { return n.service.SaveRun(context.Background(), id, input) })

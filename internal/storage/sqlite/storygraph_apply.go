@@ -356,6 +356,10 @@ func planStoryGraph(ctx context.Context, db storyGraphReader, id, medium string,
 		i.Rows = append(i.Rows, effect)
 		stamp = append(stamp, fingerprint{effect, m, row.Fields, before})
 	}
+	for id, n := range p.novels {
+		n.UpdateImportedProgress(oldNovels[id])
+		p.novels[id] = n
+	}
 	var removal any
 	if replace {
 		i.Undecided = undecided

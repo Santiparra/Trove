@@ -2,6 +2,12 @@ import messages from "./interface-en";
 
 export default {
   ...messages,
+  "novel.gap.title": "Earlier volumes are missing",
+  "novel.gap.description":
+    "These volumes are not marked as read: {}. Marking them as read does not add reading dates.",
+  "novel.gap.keep": "Keep the gap",
+  "novel.gap.fill": "Mark earlier volumes as read",
+  "novel.gap.review": "Review missing earlier volumes",
   "manga.library": "Manga library",
   "manga.synopsis": "Synopsis",
   "manga.localCover": "Local cover (PNG or JPG, up to 1 MB)",

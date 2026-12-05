@@ -51,6 +51,47 @@ func applyImport(t *testing.T, s *Store, r *storygraph.Review, i storygraph.Impa
 	return p
 }
 
+func TestStoryGraphRecoversConsecutiveNovelProgressWithoutFillingGaps(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(filepath.Join(t.TempDir(), "library.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	r := saveImportReview(t, s, "Title,Authors,Read Status\nThird,A,read\nFirst,A,read\n", func(r *storygraph.Review) {
+		for i, number := range []int{3, 1} {
+			r.Rows[i].Destination = "light-novels"
+			setImportTarget(&r.Rows[i], "light-novels", storygraph.Target{Kind: "manual", Title: "Synthetic series", Volume: number})
+		}
+	})
+	applyImport(t, s, r, inspectImport(t, s, r, "light-novels"))
+	items, err := s.ListNovels(ctx, "")
+	if err != nil || len(items) != 1 {
+		t.Fatalf("imported series: %+v, %v", items, err)
+	}
+	n := items[0]
+	if n.Completed == nil || *n.Completed != 1 || n.Total != nil || n.Status != "to-read" || len(n.Volumes) != 2 || n.Volumes[1].Number != 3 || n.Volumes[1].Cycle.Status != "read" {
+		t.Fatalf("incorrect imported progress: %+v", n)
+	}
+	// Model an older import whose completed counter was never saved.
+	n.Completed = nil
+	if _, err := s.SaveNovel(ctx, n); err != nil {
+		t.Fatal(err)
+	}
+	service := novels.NewService(s)
+	recovered, err := service.Get(ctx, n.ID)
+	if err != nil || recovered.Completed == nil || *recovered.Completed != 1 {
+		t.Fatalf("legacy progress not recovered: %+v, %v", recovered, err)
+	}
+	filled, err := service.FillReadingGaps(ctx, n.ID, 3)
+	if err != nil || filled.Completed == nil || *filled.Completed != 3 || len(filled.Volumes) != 3 {
+		t.Fatalf("gap not filled: %+v, %v", filled, err)
+	}
+	if added := filled.Volumes[1]; added.Number != 2 || added.Cycle.Status != "read" || added.Cycle.StartedOn != "" || added.Cycle.FinishedOn != "" || filled.Volumes[2].Cycle.ID != n.Volumes[1].Cycle.ID {
+		t.Fatalf("existing or unknown history altered: %+v", filled.Volumes)
+	}
+}
+
 func TestStoryGraphPartialImportAndReimportAcrossBackup(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()

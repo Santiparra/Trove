@@ -41,6 +41,7 @@ export default function NovelEditor({
   const [addedOn, setAddedOn] = useState(novel?.addedOn || "");
   const [progressBookID, setProgressBookID] = useState("");
   const [progressVolumeID, setProgressVolumeID] = useState("");
+  const [startAtVolume, setStartAtVolume] = useState("");
   function change(action: () => void) {
     action();
     onDirty(true);
@@ -62,6 +63,9 @@ export default function NovelEditor({
       addedOn,
       progressBookID,
       progressVolumeID,
+      ...(!novel && status === "reading" && startAtVolume !== ""
+        ? { startAtVolume: Number(startAtVolume) }
+        : {}),
     });
   }
   return (
@@ -227,11 +231,13 @@ export default function NovelEditor({
                 step={1}
                 aria-label={translate("ui.novels.noveleditor.current-volume")}
                 value={
-                  completed === "" ||
-                  status === "read" ||
-                  (total !== "" && Number(completed) >= Number(total))
-                    ? ""
-                    : String(Number(completed) + 1)
+                  !novel && status === "reading" && startAtVolume !== ""
+                    ? startAtVolume
+                    : completed === "" ||
+                        status === "read" ||
+                        (total !== "" && Number(completed) >= Number(total))
+                      ? ""
+                      : String(Number(completed) + 1)
                 }
                 disabled={
                   busy ||
@@ -239,13 +245,17 @@ export default function NovelEditor({
                   (total !== "" && Number(completed) >= Number(total))
                 }
                 onChange={(event) =>
-                  change(() =>
+                  change(() => {
+                    if (!novel && status === "reading") {
+                      setStartAtVolume(event.target.value);
+                      return;
+                    }
                     setCompleted(
                       event.target.value === ""
                         ? ""
                         : String(Number(event.target.value) - 1),
-                    ),
-                  )
+                    );
+                  })
                 }
               />
             )}

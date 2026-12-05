@@ -3,6 +3,12 @@ import messages from "./interface-es";
 
 export default {
   ...messages,
+  "novel.gap.title": "Faltan volúmenes anteriores",
+  "novel.gap.description":
+    "Estos volúmenes no figuran como leídos: {}. Marcarlos como leídos no agrega fechas.",
+  "novel.gap.keep": "Conservar el hueco",
+  "novel.gap.fill": "Marcar anteriores como leídos",
+  "novel.gap.review": "Revisar los volúmenes anteriores que faltan",
   "manga.library": "Biblioteca de manga",
   "manga.synopsis": "Sinopsis",
   "manga.localCover": "Portada local (PNG o JPG, hasta 1 MB)",
