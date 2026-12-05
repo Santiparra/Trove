@@ -191,7 +191,6 @@ export default {
   "mal.matchHelp":
     "Iniciá la cola para comprobar importaciones anteriores y buscar en tu biblioteca y en los catálogos. Revisá las coincidencias dudosas antes de confirmar un vínculo.",
   "mal.retryMatches": "Volver a buscar coincidencias sin resolver",
-  "mal.retryAllMatches": "Volver a buscar todas las coincidencias (prueba)",
   "mal.apply": "Aplicar importación de MyAnimeList",
   "mal.closeConfirm":
     "¿Cerrar la revisión de MyAnimeList? Se descartarán las decisiones sin aplicar. Los cambios ya aplicados a tu biblioteca se conservan.",

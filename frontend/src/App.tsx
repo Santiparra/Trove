@@ -744,12 +744,7 @@ function AppContent() {
                 <ProviderHealth health={providerHealth} disabled={busy} />
               )}
               {settingsSection === "importers" && (
-                <ImportersPanel
-                  key={revision}
-                  busy={busy}
-                  onBusy={setBusy}
-                  allowRetryAll={info?.profile === "test"}
-                />
+                <ImportersPanel key={revision} busy={busy} onBusy={setBusy} />
               )}
               {settingsSection === "metadata" && (
                 <MetadataRefreshPanel localOnly={localOnly} />

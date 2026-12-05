@@ -57,6 +57,14 @@ Entrá a **Ajustes** desde la barra lateral para abrir **Respaldos**, **Claves**
 
 En **Metadatos**, marcá **Libros**, **Novelas ligeras**, **Manga** o **Manhwa** y elegí **Refrescar todo**. El lote actualiza las obras vinculadas en segundo plano; en Novelas ligeras incluye cada serie y sus volúmenes ya vinculados. Podés volver a ver el avance o cancelar lo pendiente cuando termine la obra en curso. Los fallos conservan los metadatos guardados y el modo solo local impide iniciar el lote.
 
+### Importar desde MyAnimeList
+
+1. En **Ajustes → Importadores → MyAnimeList · Manga y Novelas ligeras**, elegí **Abrir exportación XML** y seleccioná tu archivo `.xml` o `.xml.gz`. Esta opción no importa listas de Anime.
+2. Asigná las filas a **Manga**, **Novelas ligeras**, **Ambos** o **Desestimar**. Elegí la política para cada biblioteca.
+3. En **Conciliación**, buscá coincidencias y revisá las dudosas. Podés pausar y retomar la cola. Revisá el impacto antes de aplicar; las políticas de conservación permiten dejar filas pendientes y reconstruir crea una copia de seguridad.
+
+En Manga se importan por separado los capítulos y volúmenes leídos. En Novelas ligeras, Trove marca como leídas las primeras posiciones según el contador del archivo, sin inventar fechas ni ediciones.
+
 ### Importar desde StoryGraph
 
 1. Exportá tu biblioteca como CSV desde StoryGraph. En Trove, entrá a **Ajustes → Importadores** y elegí **Abrir CSV**. Asigná cada fila a **Libros**, **Novelas ligeras**, **Ambos** o **Desestimar**.
@@ -118,4 +126,4 @@ Los éxitos aparecen como avisos flotantes; los errores quedan junto a la operac
 
 ### Alcance actual
 
-La importación es por CSV de StoryGraph para Libros y Novelas ligeras. La gestión avanzada de ejemplares aún no está disponible. La documentación de [metadata de catálogo](../metadata.md) explica las fuentes y cómo se guardan sus datos.
+Se admiten CSV de StoryGraph para Libros y Novelas ligeras, y exportaciones de lectura de MyAnimeList para Manga y Novelas ligeras. La gestión avanzada de ejemplares aún no está disponible. La documentación de [metadata de catálogo](../metadata.md) explica las fuentes y cómo se guardan sus datos.

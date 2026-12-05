@@ -163,21 +163,6 @@ func (m *MyAnimeList) SetPolicies(id, mangaPolicy, novelsPolicy string) (*mal.Re
 }
 
 func (m *MyAnimeList) SetQueue(id, state string) (*mal.Review, error) {
-	// Temporary regression-testing action for the test profile.
-	if state == "retry-all" {
-		if m.library.info.Profile != "test" {
-			return nil, errors.New("requeueing all matches requires the test profile")
-		}
-		return m.edit(id, func(r *mal.Review) (*mal.Review, error) {
-			m.cancelJob(id)
-			for i := range r.Rows {
-				row := &r.Rows[i]
-				row.Matches, row.MangaCatalog, row.NovelCatalog = nil, nil, nil
-			}
-			r.Queue = "running"
-			return r, nil
-		})
-	}
 	if state != "paused" && state != "running" && state != "retry" {
 		return nil, errors.New("invalid queue state")
 	}
