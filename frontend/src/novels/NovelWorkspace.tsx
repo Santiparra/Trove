@@ -21,7 +21,13 @@ import ClassificationFilters, {
   hasTerms,
   type TermFilters,
 } from "../catalog/ClassificationFilters";
-import { orderNovels, type NovelOrder, type NovelColumn } from "./listOrder";
+import {
+  defaultNovelOrder,
+  novelStatusOrder,
+  orderNovels,
+  type NovelOrder,
+  type NovelColumn,
+} from "./listOrder";
 import type { ProfileTab } from "../components/ProfileTabs";
 import RatingEditor, {
   ExternalRating,
@@ -121,11 +127,15 @@ export default function NovelWorkspace({
   const { t: translate, language } = useInterfaceLocale();
   const info = {
     ...baseInfo,
-    statuses: baseInfo.statuses.flatMap((option) =>
-      option.value === "read"
-        ? [{ value: "caught-up", label: translate("novel.caughtUp") }, option]
-        : [option],
-    ),
+    statuses: novelStatusOrder.map((value) => ({
+      value,
+      label: novelStatusLabel(
+        language,
+        value,
+        baseInfo.statuses.find((option) => option.value === value)?.label ??
+          value,
+      ),
+    })),
   };
 
   const [items, setItems] = useState<Novel[]>([]);
@@ -134,10 +144,7 @@ export default function NovelWorkspace({
   const [status, setStatus] = useState("");
   const [terms, setTerms] = useState<TermFilters>(emptyTerms);
   const [availableTerms, setAvailableTerms] = useState<TermFilters>(emptyTerms);
-  const [order, setOrder] = useState<NovelOrder>({
-    column: "title",
-    direction: "ascending",
-  });
+  const [order, setOrder] = useState<NovelOrder>(defaultNovelOrder);
   const filtering = hasTerms(terms);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -1809,12 +1816,8 @@ export default function NovelWorkspace({
   }
   const portal = !all && !query && !status;
   const statusLabel = (value: string) =>
-    novelStatusLabel(
-      language,
-      value,
-      info.statuses.find((option) => option.value === value)?.label ?? value,
-    );
-  const visible = orderNovels(items, order, statusLabel);
+    info.statuses.find((option) => option.value === value)?.label ?? value;
+  const visible = orderNovels(items, order);
   return (
     <section
       className="novel-workspace"
@@ -1865,7 +1868,7 @@ export default function NovelWorkspace({
                 >
                   {option.value === "read"
                     ? translate("ui.novels.novelworkspace.read-2")
-                    : novelStatusLabel(language, option.value, option.label)}
+                    : option.label}
                 </button>
               ))}
             </nav>

@@ -43,6 +43,9 @@ export default function NovelPortal({
   onNovel: (id: string, number?: number) => void;
 }) {
   const { t: translate } = useInterfaceLocale();
+  const counts = info.statuses.flatMap(({ value }) =>
+    d.counts.filter(({ status }) => status === value),
+  );
 
   return (
     <div
@@ -62,7 +65,7 @@ export default function NovelPortal({
           </strong>
         </div>
         <div className="novel-state-counts">
-          {d.counts.map((count) => (
+          {counts.map((count) => (
             <button
               key={count.status}
               disabled={busy}
@@ -86,7 +89,7 @@ export default function NovelPortal({
           className="novel-distribution"
           aria-label={translate("ui.novels.novelportal.status-breakdown")}
         >
-          {d.counts
+          {counts
             .filter((count) => count.count > 0)
             .map((count) => {
               const label =

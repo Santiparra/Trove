@@ -10,6 +10,7 @@ import type {
 import { errorMessage } from "../books/presentation";
 import Icon from "../components/Icon";
 import { representedNovel } from "./presentation";
+import { orderNovels } from "./listOrder";
 
 export default function NovelSearch({
   value,
@@ -51,7 +52,7 @@ export default function NovelSearch({
     const timer = setTimeout(() => {
       (catalogOnly ? Promise.resolve([]) : Novels.List(value.trim(), ""))
         .then((items) => {
-          if (active) setLocals(items);
+          if (active) setLocals(orderNovels(items));
         })
         .catch((reason) => {
           if (active) setError(errorMessage(reason));

@@ -10,7 +10,7 @@ it("orders personal ratings numerically, with stable ties and unrated titles las
     new Novel({ id: "max", title: "X", rating: 10 }),
   ];
   const ids = (direction: "ascending" | "descending") =>
-    orderNovels(input, { column: "rating", direction }, (status) => status).map(
+    orderNovels(input, { column: "rating", direction }).map(
       (novel) => novel.id,
     );
   expect(ids("descending")).toEqual(["max", "b", "z", "missing"]);
