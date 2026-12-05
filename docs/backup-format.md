@@ -49,7 +49,7 @@ Encoding is UTF-8. Root fields:
 | `storyGraphReview` | Optional saved CSV review with source filename, policies, rows, destinations, matches, and queue state |
 | `storyGraphReceipts` | Optional reimport records with destination `medium`, stable source `key`, local `id`, `volume` for Light Novels, and retained source `fields` |
 
-Manhwa's `status` can also be `caught-up` (Al día). Its `releaseCheck` stores the observed chapter and check time for the followed group, separately from personal progress. A manually attached cover is embedded as a validated PNG or JPEG data URL; downloaded covers remain in the local cache.
+Manhwa's `status` can also be `caught-up` (Caught up). Its `releaseCheck` stores the observed chapter and check time for the followed group, separately from personal progress. A manually attached cover is embedded as a validated PNG or JPEG data URL; downloaded covers remain in the local cache.
 
 Format 6 also preserves optional novel `statusChangedAt` (a UTC RFC 3339 activity timestamp) and volume `label` (display text). Catalog main-book references and publications can carry their own original display labels. The integer `number` is a local reading position, not a printed label: `6.5` counts as one publication without becoming a fractional completed count. Status activity supports dashboard ordering and does not replace or fabricate reading dates.
 
@@ -108,6 +108,6 @@ Regular files up to 256 MiB per representation are accepted. The app prepares a 
 
 Backup folder configuration lives in `backup-settings.json` alongside profile data and is **not** restored from a backup. Local-only mode lives in `provider-network.json`; it is neither exported nor changed during recovery. Machine paths, tokens, logs, WebView caches, and downloaded cover files are excluded. Recovery does not query the Internet or apply live reading rules to historical dates.
 
-The restore selector presents the two most recent complete valid generations as **Actual** (current) and **Anterior** (previous), with local dates and times. Selection retains the exact ID, revalidates the manifest and files before preparation, and requires the usual confirmation before replacement. A generation that disappeared, rotated out of the available pair, or was altered is not silently replaced by another. Manually selecting a SQLite or JSON file remains available through the native dialog.
+The restore selector presents the two most recent complete valid generations in newest-first order, with local dates and times. Selection retains the exact ID, revalidates the manifest and files before preparation, and requires the usual confirmation before replacement. A generation that disappeared, rotated out of the available pair, or was altered is not silently replaced by another. Manually selecting a SQLite or JSON file remains available through the native dialog.
 
 `before-restore-*.sqlite` and `before-storygraph-*.sqlite` safety copies remain local for recovery; manually removing them is independent of automatic generation retention. A StoryGraph safety copy captures the full profile before rebuilding the selected destination. Close other instances before restoring. If replacement fails, the app attempts to reopen the previous library and reports the safety-copy location if intervention is required.
