@@ -1,7 +1,11 @@
 import { useBackendText } from "../i18n/useBackendText";
-import { useInterfaceLocale } from "./../i18n/LanguageProvider";
+import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as StoryGraph from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
+import {
+  ImportSourceContext,
+  useImportSource,
+  type ImportSource,
+} from "./importSource";
 import type { Review } from "../../bindings/github.com/Santiparra/Trove/internal/storygraph/models";
 import { errorMessage } from "../books/presentation";
 import MatchingList from "./MatchingList";
@@ -12,16 +16,30 @@ import "./storygraph.css";
 const pageSize = 40;
 
 export default function StoryGraphReview({
+  source = "storygraph",
   onBusy,
 }: {
+  source?: ImportSource;
   onBusy: (busy: boolean) => void;
 }) {
+  return (
+    <ImportSourceContext.Provider value={source}>
+      <ImportReview key={source} onBusy={onBusy} />
+    </ImportSourceContext.Provider>
+  );
+}
+
+function ImportReview({ onBusy }: { onBusy: (busy: boolean) => void }) {
   const displayBackend = useBackendText();
 
   const { t: translate, language } = useInterfaceLocale();
+  const { api, first, mal } = useImportSource();
+  const firstLabel = mal
+    ? "Manga"
+    : translate("ui.storygraph.storygraphreview.books");
   const destinations = [
     ["", translate("ui.storygraph.storygraphreview.undecided-2")],
-    ["books", translate("ui.storygraph.storygraphreview.books")],
+    [first, firstLabel],
     ["light-novels", translate("ui.storygraph.storygraphreview.light-novels")],
     ["both", translate("ui.storygraph.storygraphreview.both")],
     ["discard", translate("ui.storygraph.storygraphreview.skip")],
@@ -36,6 +54,11 @@ export default function StoryGraphReview({
   ] as const;
   const fieldLabels: Record<string, string> = {
     "isbn/uid": "ISBN/UID",
+    "mal id": "MyAnimeList ID",
+    "chapters read": translate("mal.chapters"),
+    "volumes read": translate("mal.volumes"),
+    "start date": translate("mal.startDate"),
+    "finish date": translate("mal.finishDate"),
     contributors: translate("ui.storygraph.storygraphreview.contributors"),
     format: translate("ui.storygraph.storygraphreview.format"),
     "read status": translate("ui.storygraph.storygraphreview.status"),
@@ -75,7 +98,7 @@ export default function StoryGraphReview({
       const version = generation.current;
       polling = true;
       try {
-        const data = await StoryGraph.Current();
+        const data = await api.Current();
         if (active && !writing.current && version === generation.current)
           setReview(data);
       } catch (err) {
@@ -89,11 +112,12 @@ export default function StoryGraphReview({
       active = false;
       clearInterval(timer);
     };
-  }, [queue]);
+  }, [api, queue]);
 
   useEffect(() => {
     let active = true;
-    StoryGraph.Current()
+    api
+      .Current()
       .then((data) => {
         if (active) setReview(data);
       })
@@ -106,7 +130,7 @@ export default function StoryGraphReview({
     return () => {
       active = false;
     };
-  }, []);
+  }, [api]);
 
   async function save(work: () => PromiseLike<Review | null>, opened = false) {
     if (writing.current) return;
@@ -145,9 +169,13 @@ export default function StoryGraphReview({
         ({ destination: value, fields, isbn }) =>
           (destination === "any" || destination === value) &&
           (!needle ||
-            [fields.title, fields.authors, fields["isbn/uid"], isbn].some(
-              (field) => field?.toLocaleLowerCase().includes(needle),
-            )),
+            [
+              fields.title,
+              fields.authors,
+              fields["isbn/uid"],
+              fields["mal id"],
+              isbn,
+            ].some((field) => field?.toLocaleLowerCase().includes(needle))),
       )
       .sort(
         (a, b) =>
@@ -158,15 +186,20 @@ export default function StoryGraphReview({
   const pageCount = Math.ceil(filtered.length / pageSize);
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
   const undecided = review?.rows.filter((row) => !row.destination).length ?? 0;
-  const counts = review ? queueCounts(review) : null;
+  const counts = review ? queueCounts(review, first) : null;
   const job = review?.processing;
   const activeRow =
     job && review?.rows.find((row) => row.number === job.number);
   function closeReview() {
-    if (!review || !window.confirm(translate("storygraph.closeConfirm")))
+    if (
+      !review ||
+      !window.confirm(
+        translate(mal ? "mal.closeConfirm" : "storygraph.closeConfirm"),
+      )
+    )
       return;
     void save(async () => {
-      await StoryGraph.CloseReview(review.id);
+      await api.CloseReview(review.id);
       setReview(null);
       setQuery("");
       setDestination("any");
@@ -185,10 +218,18 @@ export default function StoryGraphReview({
   return (
     <section
       className="storygraph"
-      aria-label={translate("ui.storygraph.storygraphreview.storygraph-review")}
+      aria-label={translate(
+        mal ? "mal.review" : "ui.storygraph.storygraphreview.storygraph-review",
+      )}
     >
       <div className="page-heading">
-        <h1>{translate("ui.storygraph.storygraphreview.import-storygraph")}</h1>
+        <h1>
+          {translate(
+            mal
+              ? "mal.import"
+              : "ui.storygraph.storygraphreview.import-storygraph",
+          )}
+        </h1>
         <button
           className="primary"
           disabled={loading || busy}
@@ -197,17 +238,25 @@ export default function StoryGraphReview({
               review &&
               !window.confirm(
                 translate(
-                  "ui.storygraph.storygraphreview.replace-the-saved-review-with-another-csv",
+                  mal
+                    ? "mal.replace"
+                    : "ui.storygraph.storygraphreview.replace-the-saved-review-with-another-csv",
                 ),
               )
             )
               return;
-            void save(() => StoryGraph.OpenCSV(review?.id ?? ""), true);
+            void save(() => api.Open(review?.id ?? ""), true);
           }}
         >
           {review
-            ? translate("ui.storygraph.storygraphreview.open-another-csv")
-            : translate("ui.storygraph.storygraphreview.open-csv")}
+            ? translate(
+                mal
+                  ? "mal.openAnother"
+                  : "ui.storygraph.storygraphreview.open-another-csv",
+              )
+            : translate(
+                mal ? "mal.open" : "ui.storygraph.storygraphreview.open-csv",
+              )}
         </button>
         {review && (
           <button
@@ -242,7 +291,9 @@ export default function StoryGraphReview({
       {!loading && !review && (
         <p className="empty-state">
           {translate(
-            "ui.storygraph.storygraphreview.choose-a-csv-exported-from-storygraph-to",
+            mal
+              ? "mal.empty"
+              : "ui.storygraph.storygraphreview.choose-a-csv-exported-from-storygraph-to",
           )}
         </p>
       )}
@@ -259,11 +310,9 @@ export default function StoryGraphReview({
                 {translate(
                   "storygraph.processingNow",
                   activeRow.fields.title,
-                  translate(
-                    job.medium === "books"
-                      ? "ui.storygraph.storygraphreview.books"
-                      : "ui.storygraph.storygraphreview.light-novels",
-                  ),
+                  job.medium === first
+                    ? firstLabel
+                    : translate("ui.storygraph.storygraphreview.light-novels"),
                 )}
               </p>
             ) : (
@@ -292,7 +341,11 @@ export default function StoryGraphReview({
               </a>
             )}
             {review.applied && (
-              <p data-tone="ready">{translate("storygraph.appliedNotice")}</p>
+              <p data-tone="ready">
+                {translate(
+                  mal ? "mal.appliedNotice" : "storygraph.appliedNotice",
+                )}
+              </p>
             )}
           </div>
           <nav
@@ -332,13 +385,17 @@ export default function StoryGraphReview({
                 </p>
               </div>
               <label>
-                {translate("ui.storygraph.storygraphreview.books-policy")}
+                {translate(
+                  mal
+                    ? "mal.mangaPolicy"
+                    : "ui.storygraph.storygraphreview.books-policy",
+                )}
                 <select
                   disabled={busy}
                   value={review.booksPolicy}
                   onChange={(e) =>
                     void save(() =>
-                      StoryGraph.SetPolicies(
+                      api.SetPolicies(
                         review.id,
                         e.target.value,
                         review.novelsPolicy,
@@ -362,7 +419,7 @@ export default function StoryGraphReview({
                   value={review.novelsPolicy}
                   onChange={(e) =>
                     void save(() =>
-                      StoryGraph.SetPolicies(
+                      api.SetPolicies(
                         review.id,
                         review.booksPolicy,
                         e.target.value,
@@ -390,10 +447,14 @@ export default function StoryGraphReview({
               <input
                 type="search"
                 aria-label={translate(
-                  "ui.storygraph.storygraphreview.search-storygraph-rows",
+                  mal
+                    ? "mal.searchRows"
+                    : "ui.storygraph.storygraphreview.search-storygraph-rows",
                 )}
                 placeholder={translate(
-                  "ui.storygraph.storygraphreview.title-author-or-isbn-uid",
+                  mal
+                    ? "mal.searchHint"
+                    : "ui.storygraph.storygraphreview.title-author-or-isbn-uid",
                 )}
                 value={query}
                 onChange={(e) => {
@@ -450,7 +511,7 @@ export default function StoryGraphReview({
                   if (bulk === null) return;
                   const numbers = filtered.map((row) => row.number);
                   void save(() =>
-                    StoryGraph.SetDestinations(review.id, bulk, numbers),
+                    api.SetDestinations(review.id, bulk, numbers),
                   );
                   setBulk(null);
                 }}
@@ -467,7 +528,7 @@ export default function StoryGraphReview({
                     onClick={() => {
                       if (bulk === null) return;
                       void save(async () => {
-                        const next = await StoryGraph.SetDestinations(
+                        const next = await api.SetDestinations(
                           review.id,
                           bulk,
                           [...selected].sort((a, b) => a - b),
@@ -529,15 +590,24 @@ export default function StoryGraphReview({
                           <div>
                             <h3>{f.title}</h3>
                             <p>
-                              {f.authors ||
-                                translate(
-                                  "ui.storygraph.storygraphreview.unknown-author",
-                                )}{" "}
+                              {mal
+                                ? `MAL ID: ${f["mal id"]}`
+                                : f.authors ||
+                                  translate(
+                                    "ui.storygraph.storygraphreview.unknown-author",
+                                  )}{" "}
                               {translate("ui.storygraph.storygraphreview.row")}{" "}
                               {row.number}
                             </p>
                             <small>
-                              {f["read status"] ||
+                              {(mal && f["read status"]
+                                ? choiceLabel(
+                                    language,
+                                    "status",
+                                    f["read status"],
+                                    f["read status"],
+                                  )
+                                : f["read status"]) ||
                                 translate(
                                   "ui.storygraph.storygraphreview.no-status",
                                 )}
@@ -550,7 +620,8 @@ export default function StoryGraphReview({
                               {row.rating != null && (
                                 <>
                                   {" "}
-                                  · {f["star rating"]}/5 → {row.rating}/10
+                                  · {!mal && `${f["star rating"]}/5 → `}
+                                  {row.rating}/10
                                   {row.ratingAdjusted && " (ajustado)"}
                                 </>
                               )}
@@ -560,7 +631,9 @@ export default function StoryGraphReview({
                         <details>
                           <summary>
                             {translate(
-                              "ui.storygraph.storygraphreview.csv-data",
+                              mal
+                                ? "mal.sourceData"
+                                : "ui.storygraph.storygraphreview.csv-data",
                             )}
                           </summary>
                           <dl>
@@ -593,7 +666,7 @@ export default function StoryGraphReview({
                               disabled={busy || row.destination === value}
                               onClick={() =>
                                 void save(() =>
-                                  StoryGraph.SetDestinations(review.id, value, [
+                                  api.SetDestinations(review.id, value, [
                                     row.number,
                                   ]),
                                 )

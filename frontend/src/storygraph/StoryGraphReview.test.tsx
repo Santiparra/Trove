@@ -33,10 +33,113 @@ vi.mock(
   () => api,
 );
 
+const malAPI = vi.hoisted(() => ({
+  Current: vi.fn(),
+  OpenExport: vi.fn(),
+  SetDestinations: vi.fn(),
+  SetQueue: vi.fn(),
+  InspectImpact: vi.fn(),
+  Apply: vi.fn(),
+}));
+vi.mock(
+  "../../bindings/github.com/Santiparra/Trove/internal/desktop/myanimelist",
+  () => malAPI,
+);
+
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
   vi.restoreAllMocks();
+});
+
+it("runs a MyAnimeList export through the shared destination, queue, and impact controls", async () => {
+  const review = {
+    id: "mal-review",
+    fileName: "synthetic.xml.gz",
+    mangaPolicy: "add",
+    novelsPolicy: "update",
+    queue: "",
+    rows: [
+      {
+        number: 1,
+        malID: "42",
+        title: "Synthetic series",
+        status: "reading",
+        chaptersRead: 0,
+        volumesRead: 7,
+        destination: "",
+      },
+    ],
+  };
+  const assigned = {
+    ...review,
+    rows: [{ ...review.rows[0], destination: "manga" }],
+  };
+  const impact: Impact = {
+    medium: "manga",
+    policy: "add",
+    token: "reviewed-impact",
+    allowed: true,
+    added: 1,
+    updated: 0,
+    kept: 0,
+    pending: 0,
+    undecided: 0,
+    discarded: 0,
+    removed: 0,
+    removedVolumes: 0,
+    clearsLibrary: false,
+    rows: [],
+  };
+  malAPI.Current.mockResolvedValue(null);
+  malAPI.OpenExport.mockResolvedValue(review);
+  malAPI.SetDestinations.mockResolvedValue(assigned);
+  malAPI.SetQueue.mockResolvedValue({ ...assigned, queue: "paused" });
+  malAPI.InspectImpact.mockResolvedValue(impact);
+  malAPI.Apply.mockResolvedValue({ impact });
+
+  render(<StoryGraphReview source="myanimelist" onBusy={vi.fn()} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Abrir exportación XML" }),
+  );
+  expect(malAPI.OpenExport).toHaveBeenCalledExactlyOnceWith("");
+  const destination = await screen.findByRole("group", {
+    name: "Destino de la fila 1",
+  });
+  fireEvent.click(within(destination).getByRole("button", { name: "Manga" }));
+  expect(malAPI.SetDestinations).toHaveBeenCalledExactlyOnceWith(
+    "mal-review",
+    "manga",
+    [1],
+  );
+  const startQueue = await screen.findByRole("button", {
+    name: "Buscar coincidencias",
+  });
+  await waitFor(() => expect(startQueue).toHaveProperty("disabled", false));
+  fireEvent.click(startQueue);
+  expect(malAPI.SetQueue).toHaveBeenCalledExactlyOnceWith(
+    "mal-review",
+    "running",
+  );
+  expect(
+    await screen.findByRole("region", { name: "Conciliación en Manga" }),
+  ).toBeTruthy();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Revisar impacto en Manga" }),
+  );
+  expect(malAPI.InspectImpact).toHaveBeenCalledExactlyOnceWith(
+    "mal-review",
+    "manga",
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Aplicar en Manga" }),
+  );
+  expect(malAPI.Apply).toHaveBeenCalledExactlyOnceWith(
+    "mal-review",
+    "manga",
+    "reviewed-impact",
+  );
+  expect(api.Current).not.toHaveBeenCalled();
 });
 
 it.each([

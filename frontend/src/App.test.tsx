@@ -652,7 +652,7 @@ describe("Catálogo de Libros", () => {
       expect(await screen.findByText(expected)).toBeTruthy();
     },
   );
-  it("lleva los indicadores a su sección y agrupa StoryGraph en Importadores", async () => {
+  it("lleva los indicadores a su sección y ofrece una pestaña por importador", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Respaldo y restauración" });
     fireEvent.click(
@@ -675,13 +675,15 @@ describe("Catálogo de Libros", () => {
     expect(
       screen.queryByRole("heading", { name: "Respaldo y restauración" }),
     ).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Importadores" }));
+    fireEvent.click(screen.getByRole("button", { name: "StoryGraph" }));
     expect(
       await screen.findByRole("button", { name: /Abrir CSV/ }),
     ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "MyAnimeList" }));
     expect(
-      screen.queryByRole("button", { name: "Importar StoryGraph" }),
-    ).toBeNull();
+      await screen.findByRole("button", { name: "Abrir exportación XML" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Abrir CSV/ })).toBeNull();
   });
   it("permite seguir con alta manual sin clave y no ofrece catálogo en Novelas ligeras", async () => {
     catalog.State.mockResolvedValue({ configured: false });

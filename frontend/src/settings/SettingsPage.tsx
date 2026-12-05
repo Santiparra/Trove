@@ -6,7 +6,8 @@ const sections = [
   ["backups", "settings.backups"],
   ["keys", "settings.keys"],
   ["providers", "settings.providers"],
-  ["importers", "settings.importers"],
+  ["storygraph", "settings.storygraph"],
+  ["myanimelist", "settings.myanimelist"],
   ["metadata", "settings.metadata"],
   ["language", "language.title"],
 ] as const;

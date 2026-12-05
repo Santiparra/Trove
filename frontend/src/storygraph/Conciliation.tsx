@@ -1,7 +1,7 @@
 import { useBackendText } from "../i18n/useBackendText";
 import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
-import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/storygraph";
+import { useImportSource } from "./importSource";
 import type { StoryTargetDetails } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
 import CatalogImage from "../catalog/CatalogImage";
 import type {
@@ -29,6 +29,8 @@ export default function Conciliation({
   const displayBackend = useBackendText();
 
   const { t: translate } = useInterfaceLocale();
+  const { api, mal } = useImportSource();
+  const targetEditions = api.TargetEditions;
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(title);
@@ -67,7 +69,7 @@ export default function Conciliation({
     setError("");
     setLoading(true);
     try {
-      setPreview(await API.PreviewTarget(medium, target));
+      setPreview(await api.PreviewTarget(medium, target));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -75,9 +77,11 @@ export default function Conciliation({
     }
   }
   const label =
-    medium === "books"
-      ? translate("ui.storygraph.conciliation.books")
-      : translate("ui.storygraph.conciliation.light-novels");
+    medium === "manga"
+      ? "Manga"
+      : medium === "books"
+        ? translate("ui.storygraph.conciliation.books")
+        : translate("ui.storygraph.conciliation.light-novels");
   const state = match?.state;
   const validVolume = /^\d+$/.test(volume) && +volume >= 1 && +volume <= 10000;
   return (
@@ -145,7 +149,7 @@ export default function Conciliation({
               className="secondary"
               disabled={busy || loading || query.trim().length < 2}
               onClick={() =>
-                void search(() => API.FindTargets(medium, query, false))
+                void search(() => api.FindTargets(medium, query, false))
               }
             >
               {translate("ui.storygraph.conciliation.search-library")}
@@ -154,7 +158,7 @@ export default function Conciliation({
               className="secondary"
               disabled={busy || loading || query.trim().length < 2}
               onClick={() =>
-                void search(() => API.FindTargets(medium, query, true))
+                void search(() => api.FindTargets(medium, query, true))
               }
             >
               {translate("ui.storygraph.conciliation.search-catalog")}
@@ -243,16 +247,17 @@ export default function Conciliation({
                       setLocal(item);
                       setVolume("");
                     } else if (
-                      item.kind === "hardcover-work" ||
-                      item.kind === "ranobedb-series"
-                    )
-                      void search(() => API.TargetEditions(item.kind, item.id));
-                    else void inspect(item);
+                      targetEditions &&
+                      (item.kind === "hardcover-work" ||
+                        item.kind === "ranobedb-series")
+                    ) {
+                      void search(() => targetEditions(item.kind, item.id));
+                    } else void inspect(item);
                   }}
                 >
                   {item.kind === "hardcover-work"
                     ? translate("ui.storygraph.conciliation.view-editions")
-                    : item.kind === "ranobedb-series"
+                    : !mal && item.kind === "ranobedb-series"
                       ? translate("ui.storygraph.conciliation.view-volumes")
                       : item.kind === "local-novel"
                         ? translate(
@@ -271,7 +276,7 @@ export default function Conciliation({
               disabled={busy || loading}
               onClick={() => {
                 setLocal(undefined);
-                if (medium === "books")
+                if (mal || medium === "books")
                   decide({ kind: "manual", id: "", title });
                 else {
                   setManual(true);
@@ -345,10 +350,10 @@ export default function Conciliation({
   );
 }
 
-export function queueCounts(review: Review) {
+export function queueCounts(review: Review, first: string) {
   const counts = { pending: 0, review: 0, waiting: 0, ready: 0, discarded: 0 };
   for (const row of review.rows)
-    for (const medium of ["books", "light-novels"]) {
+    for (const medium of [first, "light-novels"]) {
       if (row.destination !== medium && row.destination !== "both") continue;
       const state = row.matches?.[medium]?.state as
         | keyof typeof counts

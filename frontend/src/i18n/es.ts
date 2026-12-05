@@ -168,7 +168,31 @@ export default {
   "settings.backups": "Respaldos",
   "settings.keys": "Claves",
   "settings.providers": "Salud de proveedores",
-  "settings.importers": "Importadores",
+  "settings.storygraph": "StoryGraph",
+  "settings.myanimelist": "MyAnimeList",
+  "mal.review": "Revisión de MyAnimeList",
+  "mal.import": "Importar desde MyAnimeList",
+  "mal.replace":
+    "¿Reemplazar la revisión guardada por otra exportación de MyAnimeList?",
+  "mal.open": "Abrir exportación XML",
+  "mal.openAnother": "Abrir otra exportación XML",
+  "mal.empty":
+    "Elegí una exportación de tu lista de lectura de MyAnimeList (.xml o .xml.gz) para revisar Manga y Novelas ligeras.",
+  "mal.mangaPolicy": "Política para Manga",
+  "mal.searchRows": "Buscar filas de MyAnimeList",
+  "mal.searchHint": "Título o ID de MyAnimeList",
+  "mal.sourceData": "Datos de MyAnimeList",
+  "mal.chapters": "Capítulos leídos",
+  "mal.volumes": "Volúmenes leídos",
+  "mal.startDate": "Fecha de inicio",
+  "mal.finishDate": "Fecha de finalización",
+  "mal.matchHelp":
+    "Iniciá la cola para comprobar importaciones anteriores y buscar coincidencias locales. Revisá las coincidencias dudosas o buscá en el catálogo antes de confirmar un vínculo.",
+  "mal.apply": "Aplicar importación de MyAnimeList",
+  "mal.closeConfirm":
+    "¿Cerrar la revisión de MyAnimeList? Se descartarán las decisiones sin aplicar. Los cambios ya aplicados a tu biblioteca se conservan.",
+  "mal.appliedNotice":
+    "Ya se aplicaron cambios de esta exportación. Finalizá la revisión cuando termines con ambas bibliotecas.",
   "settings.metadata": "Metadatos",
   "language.title": "Idioma",
   "language.description": "Elegí el idioma que usa Trove en este perfil.",

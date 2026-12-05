@@ -743,8 +743,13 @@ function AppContent() {
               {settingsSection === "providers" && (
                 <ProviderHealth health={providerHealth} disabled={busy} />
               )}
-              {settingsSection === "importers" && (
-                <StoryGraphReview key={revision} onBusy={setBusy} />
+              {(settingsSection === "storygraph" ||
+                settingsSection === "myanimelist") && (
+                <StoryGraphReview
+                  key={`${settingsSection}:${revision}`}
+                  source={settingsSection}
+                  onBusy={setBusy}
+                />
               )}
               {settingsSection === "metadata" && (
                 <MetadataRefreshPanel localOnly={localOnly} />
