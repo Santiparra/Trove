@@ -85,7 +85,8 @@ func main() {
 	catalogService := desktop.NewCatalog(bookCatalog, vault, providers.NewCovers(filepath.Join(cfg.DataDir, "catalog-covers"), network), library, health)
 	novelDesktop := desktop.NewNovels(novelService, library, novelCatalog, network)
 	manhwaDesktop := desktop.NewManhwa(manhwa.NewService(store), library, providers.NewManhwaCascade(mangaUpdates, mangaDex), network)
-	mangaDesktop := desktop.NewMangaWithCatalog(manga.NewService(store), library, providers.NewMangaCatalog(mangaDex, mangaUpdates), network)
+	mangaCatalog := providers.NewMangaCatalog(mangaDex, mangaUpdates)
+	mangaDesktop := desktop.NewMangaWithCatalog(manga.NewService(store), library, mangaCatalog, network)
 	metadataRefresh := desktop.NewMetadataRefresh(library, catalogService, novelDesktop, manhwaDesktop, network, mangaDesktop)
 	defer desktop.StopMetadataRefresh(metadataRefresh)
 	app := application.New(application.Options{
@@ -106,6 +107,12 @@ func main() {
 	workerDone := desktop.StartStoryGraphWorker(workerContext, story, bookCatalog, novelCatalog, novelService, network)
 	defer func() { stopWorker(); <-workerDone }()
 	app.RegisterService(application.NewService(story))
+	mal := desktop.NewMyAnimeList(store, library, func() (string, error) {
+		return app.Dialog.OpenFile().SetTitle("MyAnimeList").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("MyAnimeList XML", "*.xml;*.xml.gz").PromptForSingleSelection()
+	}, mangaCatalog, novelCatalog, network)
+	malDone := desktop.StartMyAnimeListWorker(workerContext, mal)
+	defer func() { stopWorker(); <-malDone }()
+	app.RegisterService(application.NewService(mal))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
 			return app.Dialog.OpenFile().SetTitle(desktop.NativeDialogLabels(language).BackupFolder).CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()

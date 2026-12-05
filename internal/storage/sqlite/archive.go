@@ -275,6 +275,16 @@ func exportCatalog(ctx context.Context, db *sql.DB, doc backup.Document) (backup
 			return doc, err
 		}
 	}
+	if version >= 13 && doc.Version >= 14 {
+		doc.Catalog.MyAnimeList, err = readMAL(ctx, db)
+		if err != nil {
+			return doc, err
+		}
+		doc.Catalog.MyAnimeListReceipts, err = readMALReceipts(ctx, db)
+		if err != nil {
+			return doc, err
+		}
+	}
 	return doc, doc.Validate()
 }
 
@@ -398,6 +408,16 @@ func (s *Store) Prepare(ctx context.Context, doc backup.Document, path string) e
 	}
 	for _, receipt := range doc.Catalog.StoryGraphReceipts {
 		if err = writeStoryGraphReceipt(ctx, tx, receipt); err != nil {
+			return err
+		}
+	}
+	if doc.Catalog.MyAnimeList != nil {
+		if err = writeMAL(ctx, tx, doc.Catalog.MyAnimeList); err != nil {
+			return err
+		}
+	}
+	for _, receipt := range doc.Catalog.MyAnimeListReceipts {
+		if err = writeMALReceipt(ctx, tx, receipt); err != nil {
 			return err
 		}
 	}

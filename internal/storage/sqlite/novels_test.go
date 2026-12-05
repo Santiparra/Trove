@@ -120,7 +120,7 @@ func TestNovelAndVolumesRoundTripAcrossNativeAndJSONBackups(t *testing.T) {
 	}
 	caughtUpPath := filepath.Join(dir, "caught-up.sqlite")
 	caughtUp, err := s.Capture(ctx, caughtUpPath, "caught-up-fixture", "2026-01-02T00:00:00Z")
-	if err != nil || caughtUp.Version != 13 || caughtUp.Catalog.Novels[0].Status != novels.StatusCaughtUp {
+	if err != nil || caughtUp.Version != backup.Version || caughtUp.Catalog.Novels[0].Status != novels.StatusCaughtUp {
 		t.Fatalf("caught-up backup: %+v, %v", caughtUp, err)
 	}
 	caughtUpJSON := filepath.Join(dir, "caught-up.json")

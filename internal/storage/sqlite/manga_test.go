@@ -117,13 +117,13 @@ func TestMangaMigrationAndRestoreFromSchema11(t *testing.T) {
 	if err = store.Close(); err != nil {
 		t.Fatal(err)
 	}
-	// The v12 migration only adds the manga table. Remove it to model the v11 layout.
+	// Remove tables introduced after v11 to model the v11 layout.
 	for _, file := range []string{path, nativePath} {
 		db, err := sql.Open("sqlite", file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = db.Exec("DROP TABLE manga; PRAGMA user_version=11")
+		_, err = db.Exec("DROP TABLE myanimelist_review; DROP TABLE myanimelist_receipts; DROP TABLE manga; PRAGMA user_version=11")
 		if err == nil && file == nativePath {
 			_, err = db.Exec("UPDATE trove_backup SET version=11")
 		}
