@@ -55,6 +55,8 @@ type Novel struct {
 	Volumes                 []Volume              `json:"volumes"`
 }
 type Input struct {
+	StartAtVolume    int      `json:"startAtVolume,omitempty"`
+	FillEarlier      bool     `json:"fillEarlier,omitempty"`
 	ProgressVolumeID string   `json:"progressVolumeID,omitempty"`
 	ProgressBookID   string   `json:"progressBookID,omitempty"`
 	ID               string   `json:"id"`
@@ -211,8 +213,7 @@ func (n Novel) Validate() error {
 			}
 		}
 		if n.Run() == nil && n.Completed != nil {
-			primary := v.Cycle.RunID == "" || len(n.Readings) == 0 || v.Cycle.RunID == n.Readings[0].ID
-			if (v.Number <= *n.Completed && !v.HasCompleted()) || (v.Number > *n.Completed && v.Cycle.Status == "read" && primary) {
+			if v.Number <= *n.Completed && !v.HasCompleted() {
 				return errors.New("el historial contradice el progreso completado")
 			}
 		}

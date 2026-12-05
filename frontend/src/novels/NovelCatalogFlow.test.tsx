@@ -524,6 +524,14 @@ it("muestra futuros del catálogo sin registrarlos ni cambiar progreso al abrirl
   fireEvent.click(screen.getByRole("button", { name: "Abrir volumen 2" }));
   await screen.findByRole("region", { name: "Detalle de novela de catálogo" });
   expect(api.PrepareCatalog).toHaveBeenCalledExactlyOnceWith(n.id, 2);
+  fireEvent.click(screen.getByRole("button", { name: "Abrir volumen 1" }));
+  expect(
+    await screen.findByRole("region", { name: "Seguimiento de novela" }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("region", { name: "Detalle de novela de catálogo" }),
+  ).toBeNull();
+  expect(api.PreviewPublication).not.toHaveBeenCalled();
   expect(api.SaveVolume).not.toHaveBeenCalled();
   expect(api.FinishVolume).not.toHaveBeenCalled();
   expect(api.LinkCatalog).not.toHaveBeenCalled();

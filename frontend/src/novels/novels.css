@@ -916,3 +916,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.novel-gap-dialog::backdrop {
+  background: #0009;
+}

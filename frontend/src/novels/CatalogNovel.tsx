@@ -84,6 +84,7 @@ export default function CatalogNovel({
   onDone,
   onBusy,
   onSearch,
+  onTrackVolume,
   loadingSeries = false,
   browseError = "",
 }: {
@@ -95,6 +96,7 @@ export default function CatalogNovel({
   onDone: (novel: Novel, message: string, number: number) => void;
   onBusy: (value: boolean) => void;
   onSearch: (name: string) => void;
+  onTrackVolume?: (novel: Novel, number: number, finish: boolean) => void;
   loadingSeries?: boolean;
   browseError?: string;
 }) {
@@ -384,6 +386,35 @@ export default function CatalogNovel({
                     {translate("ui.novels.catalognovel.open-existing-entry")}
                   </button>
                 )}
+                {onTrackVolume &&
+                  ready &&
+                  !localOnly &&
+                  !local.activeRunID &&
+                  !local.activeVolumeID &&
+                  local.status !== "read" &&
+                  local.status !== "reading" &&
+                  number > (local.completed ?? 0) &&
+                  (local.total == null || number <= local.total) &&
+                  !local.volumes.some((v) => v.number === number) && (
+                    <>
+                      <button
+                        className="secondary"
+                        disabled={busy || metadataLoading}
+                        onClick={() => onTrackVolume(local, number, false)}
+                      >
+                        {translate("ui.novels.novelworkspace.start-volume")}{" "}
+                        {number}
+                      </button>
+                      <button
+                        className="secondary"
+                        disabled={busy || metadataLoading}
+                        onClick={() => onTrackVolume(local, number, true)}
+                      >
+                        {translate("ui.novels.novelworkspace.volume-finished")}{" "}
+                        · {number}
+                      </button>
+                    </>
+                  )}
               </>
             ) : (
               <>
@@ -580,6 +611,11 @@ export default function CatalogNovel({
             next={local?.completed != null ? local.completed + 1 : number}
             onVolume={(selected) => {
               setPicking(false);
+              if (local?.volumes.some((volume) => volume.number === selected)) {
+                request.current++;
+                onDone(local, "", selected);
+                return;
+              }
               void load(selected, "");
             }}
           />

@@ -36,6 +36,7 @@ func (s *Service) List(ctx context.Context, query, status string) ([]Novel, erro
 	}
 	result := make([]Novel, 0, len(items))
 	for _, n := range items {
+		n.RecoverCompleted()
 		if status == "" || n.Status == status {
 			result = append(result, withClassification(n))
 		}
@@ -51,6 +52,7 @@ func (s *Service) List(ctx context.Context, query, status string) ([]Novel, erro
 }
 func (s *Service) Get(ctx context.Context, id string) (Novel, error) {
 	n, err := s.repository.GetNovel(ctx, id)
+	n.RecoverCompleted()
 	return withClassification(n), err
 }
 func (s *Service) Delete(ctx context.Context, id string) error {
@@ -62,8 +64,11 @@ func volumeAt(n *Novel, number int) *Volume {
 			return &n.Volumes[i]
 		}
 	}
-	n.Volumes = append(n.Volumes, Volume{ID: rand.Text(), Number: number, Edition: books.Edition{ID: rand.Text()}, Cycle: books.Cycle{ID: rand.Text(), Status: "to-read"}})
+	n.Volumes = append(n.Volumes, newVolume(number))
 	return &n.Volumes[len(n.Volumes)-1]
+}
+func newVolume(number int) Volume {
+	return Volume{ID: rand.Text(), Number: number, Edition: books.Edition{ID: rand.Text()}, Cycle: books.Cycle{ID: rand.Text(), Status: "to-read"}}
 }
 func (s *Service) persist(ctx context.Context, n Novel) (Novel, error) {
 	n.calculateRating()
@@ -174,15 +179,6 @@ func reconcile(n *Novel) error {
 			}
 			v.Cycle.Status = "read"
 		}
-		for i := range n.Volumes {
-			v := &n.Volumes[i]
-			if len(n.Readings) > 0 && v.Cycle.RunID != "" && v.Cycle.RunID != n.Readings[0].ID {
-				continue
-			}
-			if v.Number > *n.Completed && v.Cycle.Status == "read" {
-				v.Cycle.Status = "to-read"
-			}
-		}
 	} else if n.Status == "read" {
 		for i := range n.Volumes {
 			n.Volumes[i].Cycle.Status = "read"
@@ -260,6 +256,19 @@ func (s *Service) Save(ctx context.Context, in Input) (Novel, error) {
 		}
 	}
 	n.Status, n.Total, n.Completed, n.Notes, n.Favorite, n.AddedOn = in.Status, in.Total, in.Completed, in.Notes, in.Favorite, in.AddedOn
+	if in.StartAtVolume != 0 {
+		if in.ID != "" || in.Status != "reading" {
+			return Novel{}, errors.New("Starting at a specific volume here requires a new novel in Reading status")
+		}
+		n.Status = "to-read"
+		if err := reconcile(&n); err != nil {
+			return Novel{}, err
+		}
+		if err := n.trackVolume(in.StartAtVolume, false, in.FillEarlier, s.today()); err != nil {
+			return Novel{}, err
+		}
+		return s.persist(ctx, n)
+	}
 	if n.ActiveVolumeID != "" {
 		if (previousCompleted == nil) != (n.Completed == nil) || (previousCompleted != nil && *previousCompleted != *n.Completed) {
 			return Novel{}, errors.New("terminá la relectura individual antes de ajustar el progreso general")
@@ -383,6 +392,7 @@ func (s *Service) Finish(ctx context.Context, id string) (Novel, error) {
 		n.ActiveVolumeID = ""
 		n.Status = n.PreviousStatus
 		n.PreviousStatus = ""
+		n.advanceCompleted()
 		return s.persist(ctx, n)
 	}
 	if r := n.Run(); r != nil {
@@ -398,8 +408,9 @@ func (s *Service) Finish(ctx context.Context, id string) (Novel, error) {
 		return s.persist(ctx, n)
 	}
 	n.Completed = &number
+	n.advanceCompleted()
 	n.Status = "up-next"
-	if n.Total != nil && number == *n.Total {
+	if n.Total != nil && *n.Completed == *n.Total {
 		n.Status = "read"
 	}
 	return s.persist(ctx, n)

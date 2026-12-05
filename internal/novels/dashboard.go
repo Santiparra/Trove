@@ -104,6 +104,7 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 		return a.Title < b.Title
 	})
 	for _, n := range items {
+		n.RecoverCompleted()
 		counts[n.Status]++
 		number := n.NextNumber()
 		if number == 0 && n.Completed != nil {

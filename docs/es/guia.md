@@ -2,7 +2,7 @@
 
 Trove es una biblioteca y bitácora multimedia local para Windows x64. La interfaz arranca en inglés si todavía no elegiste un idioma. Para seguir esta guía, abrí **Settings → Language**, elegí **Español** y seguí usando Trove sin reiniciarlo. La preferencia se guarda por perfil. La [documentación pública principal](../../README.md) se mantiene en inglés.
 
-Guía revisada para la publicación de Manga. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
+Guía revisada para la publicación de correcciones de Novelas ligeras. El número de versión lo asigna Actions; las novedades están en el [historial de releases](../releases/README.md).
 
 ## 1. Descargar, ejecutar o desarrollar
 
@@ -47,6 +47,8 @@ El trabajo cotidiano se integra en `dev`. Los PR a `main` ejecutan verificacione
 - La búsqueda local y de **RanobeDB** está unificada. No hace falta escribir `(Light Novel)`: la desambiguación se realiza detrás. **Hardcover** solo complementa publicaciones verificadas por ISBN; Open Library no interviene en Novelas.
 - **Elegir volumen o publicación** permite revisar idioma y formato. Los registros ya vinculados abren su copia local; las coincidencias ambiguas se revisan antes de vincular.
 - La galería muestra portadas de volúmenes registrados y futuros disponibles. El círculo indica el estado y se resalta el siguiente pendiente. Navegar no registra ni empieza una lectura.
+- Si seleccionás en el catálogo un volumen ya registrado, Trove vuelve a su ficha local con la gestión rápida. Si una importación de StoryGraph dejó el contador desconocido, podés recuperar el progreso consecutivo de los volúmenes guardados sin volver a importar.
+- Al empezar o terminar un volumen avanzado, podés marcar los anteriores que faltan como leídos sin agregar fechas, conservar el hueco o cancelar. Si empezás el volumen 15 y completás los anteriores, el 15 queda en curso.
 - El portal reúne **Tu biblioteca**, **Leyendo ahora**, **A continuación** y **Últimos volúmenes leídos**. Estos últimos requieren fecha conocida. Los listados muestran miniaturas y **Todas** incluye todos los estados.
 
 ### Ajustes y refresco de metadatos

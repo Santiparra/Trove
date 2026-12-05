@@ -25,6 +25,38 @@ func input(n novels.Novel) novels.Input {
 	return novels.Input{ID: n.ID, Title: n.Title, Authors: n.Authors, Status: n.Status, Total: n.Total, Completed: n.Completed, Notes: n.Notes, Favorite: n.Favorite, AddedOn: n.AddedOn}
 }
 
+func TestAdvancedStartPreservesOrFillsEarlierVolumes(t *testing.T) {
+	ctx, s, _ := fixture(t)
+	for _, fill := range []bool{false, true} {
+		n, err := s.Save(ctx, novels.Input{Title: "Synthetic series", Status: "reading", StartAtVolume: 15, FillEarlier: fill})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 0
+		if fill {
+			want = 14
+		}
+		if n.Completed == nil || *n.Completed != want || n.NextNumber() != 15 || len(n.Volumes) != want+1 {
+			t.Fatalf("incorrect progress: %+v", n)
+		}
+		for _, v := range n.Volumes {
+			if v.Number < 15 && (v.Cycle.Status != "read" || v.Cycle.StartedOn != "" || v.Cycle.FinishedOn != "") {
+				t.Fatalf("fabricated history: %+v", v)
+			}
+			if v.Number == 15 && v.Cycle.Status != "reading" {
+				t.Fatal("selected volume did not start")
+			}
+		}
+		finished, err := s.Finish(ctx, n.ID)
+		if fill {
+			want = 15
+		}
+		if err != nil || finished.Completed == nil || *finished.Completed != want {
+			t.Fatalf("incorrect progress after finishing: %+v, %v", finished.Completed, err)
+		}
+	}
+}
+
 func TestHistoricalProgressCreatesOnlyKnownCompletionsWithoutDates(t *testing.T) {
 	ctx, s, _ := fixture(t)
 	n, err := s.Save(ctx, novels.Input{Title: "Novela sintética", Status: "up-next", Completed: count(7)})

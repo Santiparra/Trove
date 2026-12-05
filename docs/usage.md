@@ -133,6 +133,10 @@ Recently finished entries need a completion date for chronological ordering. Ent
 
 Use **Añadir novela** to create the main entry. **Editar novela y progreso** edits its title, authors, state, total, completed count, notes, favorite flag, and added date. The library displays one card per novel with progress and its current/next volume; volumes are not separate library cards.
 
+If a StoryGraph import left the completed count unknown, Trove can recover it from consecutive volumes already marked as read, without changing the series total or status. Review any remaining gaps from the novel's tracking panel.
+
+When starting or finishing an advanced volume, choose whether to mark missing earlier volumes as read, keep the gap, or cancel. Marking earlier volumes as read does not add dates. If you keep the gap, the selected reading is saved separately and the consecutive count stops at the gap. From a catalog profile, selecting an already registered volume in the gallery returns to its local tracking controls.
+
 - Progress counts completed publications, including decimal-labeled volumes. After finishing volumes 1–6 and 6.5, the count is **7/?**, and the next printed label can be **7**. Stable IDs and local reading order are separate from printed labels and parts. With a catalog, **Voy por el volumen** selects a book identity rather than subtracting one from its printed label. Manual entries can supply a visible label separately from their integer reading position; ordinary unlabelled entries retain the simple numeric shortcut.
 - Totals may be unknown. Clearing the completed count also allows **?/?** when the quantity is unknown. A novel can be marked **Leída** with unknown quantity or a known count and unknown total (**n/?**), without inventing volumes or dates.
 - A known historical count creates the corresponding completed volume records without fabricated titles or dates. Existing edition/cycle IDs, notes, ownership, favorites, and known dates are preserved. Reducing progress changes completion states but retains registered volume data and dates.

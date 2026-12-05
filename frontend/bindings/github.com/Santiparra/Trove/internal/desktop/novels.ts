@@ -64,6 +64,12 @@ export function Delete(id: string): $CancellablePromise<void> {
     return $Call.ByID(2523457715, id);
 }
 
+export function FillReadingGaps(id: string, $number: number): $CancellablePromise<novels$0.Novel> {
+    return $Call.ByID(424172638, id, $number).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
 export function FilterNovels(query: string, selection: classification$0.Selection): $CancellablePromise<$models.NovelReadingChoices> {
     return $Call.ByID(1204414141, query, selection).then(($result: any) => {
         return $$createType6($result);
@@ -142,6 +148,12 @@ export function SaveReading(id: string, volumeID: string, input: books$0.Reading
     });
 }
 
+export function SaveReadingWithGaps(id: string, volumeID: string, input: books$0.ReadingInput, fill: boolean): $CancellablePromise<novels$0.Novel> {
+    return $Call.ByID(680160098, id, volumeID, input, fill).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
 export function SaveRun(id: string, input: books$0.ReadingInput): $CancellablePromise<novels$0.Novel> {
     return $Call.ByID(3236486954, id, input).then(($result: any) => {
         return $$createType4($result);
@@ -180,6 +192,12 @@ export function SetRating(id: string, mode: string, value: number | null): $Canc
 
 export function StartVolume(id: string): $CancellablePromise<novels$0.Novel> {
     return $Call.ByID(2896909894, id).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+export function TrackVolume(id: string, $number: number, finish: boolean, fill: boolean): $CancellablePromise<novels$0.Novel> {
+    return $Call.ByID(307420585, id, $number, finish, fill).then(($result: any) => {
         return $$createType4($result);
     });
 }

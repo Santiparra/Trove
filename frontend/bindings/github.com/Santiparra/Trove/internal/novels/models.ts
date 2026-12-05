@@ -163,6 +163,8 @@ export class FinishedVolume {
 }
 
 export class Input {
+    "startAtVolume"?: number;
+    "fillEarlier"?: boolean;
     "progressVolumeID"?: string;
     "progressBookID"?: string;
     "id": string;
@@ -212,10 +214,10 @@ export class Input {
      * Creates a new Input instance from a string or object.
      */
     static createFrom($$source: any = {}): Input {
-        const $$createField4_0 = $$createType12;
+        const $$createField6_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("authors" in $$parsedSource) {
-            $$parsedSource["authors"] = $$createField4_0($$parsedSource["authors"]);
+            $$parsedSource["authors"] = $$createField6_0($$parsedSource["authors"]);
         }
         return new Input($$parsedSource as Partial<Input>);
     }
