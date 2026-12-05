@@ -28,7 +28,7 @@ import (
 )
 
 const Format = "trove-library"
-const Version = 12
+const Version = 13
 
 func SupportedVersion(version int) bool { return version >= 1 && version <= Version }
 
@@ -243,6 +243,16 @@ func (d *Document) Validate() error {
 	}
 	novelIDs, volumeIDs, novelEditionIDs, novelCycleIDs := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, n := range d.Catalog.Novels {
+		if d.Version < 13 {
+			if n.Status == novels.StatusCaughtUp || n.PreviousStatus == novels.StatusCaughtUp {
+				return errors.New("this backup format does not support caught-up novels")
+			}
+			for _, journey := range n.Readings {
+				if journey.ReturnTo != nil && journey.ReturnTo.Status == novels.StatusCaughtUp {
+					return errors.New("this backup format does not support caught-up novels")
+				}
+			}
+		}
 		if d.Version < 5 && n.Catalog != nil {
 			return errors.New("el formato no admite catálogo de novelas")
 		}

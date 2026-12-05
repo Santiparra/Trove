@@ -95,7 +95,7 @@ Reimportar las mismas entradas no debería duplicar obras ni lecturas. Si una fe
 - Una advertencia de publicación preferida indica que falta una coincidencia verificable de idioma/formato. No equivale a falta de ISBN: sin ISBN puede funcionar RanobeDB, pero no el complemento Hardcover.
 - Los perfiles cargan por etapas con skeletons y consultas espaciadas; no se descargan los detalles de todos los volúmenes al abrir una novela.
 
-Los estados son **Por leer**, **A continuación**, **Leyendo**, **Leído/Leída**, **Pausado** y **Sin terminar**. Las fechas desconocidas pueden quedar vacías. Eliminar requiere confirmación; borrar una novela incluye sus volúmenes, sin afectar otros registros.
+En Novelas ligeras, el portal y los listados muestran por defecto **Leyendo → Al día → A continuación → Leído → Pausado → Sin terminar → Por leer**. Usá **Al día** para una serie de la que ya leíste todos los volúmenes publicados; cambiar a ese estado no modifica el progreso ni fija un total. Las fechas desconocidas pueden quedar vacías. Eliminar requiere confirmación; borrar una novela incluye sus volúmenes, sin afectar otros registros.
 
 ### Proveedores y modo solo local
 

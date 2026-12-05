@@ -144,6 +144,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("lets the user mark a series as caught up from tracking", async () => {
+  const n = novel({ completed: 1, volumes: [volume(1), volume(2, "reading")] });
+  api.ChangeStatus.mockResolvedValue(novel({ ...n, status: "caught-up" }));
+  await open(n);
+  const status = screen.getByRole("combobox", { name: `Estado de ${n.title}` });
+  expect(within(status).getByRole("option", { name: "Al día" })).toBeTruthy();
+  fireEvent.change(status, { target: { value: "caught-up" } });
+  await waitFor(() => expect(status).toHaveProperty("value", "caught-up"));
+  expect(api.ChangeStatus).toHaveBeenCalledExactlyOnceWith(n.id, "caught-up");
+});
+
 it("filtra novelas por su clasificación y conserva el filtro y el orden al volver", async () => {
   const n = novel({
     status: "reading",
@@ -483,6 +494,62 @@ it("abre en portal y Todas muestra realmente todos los estados desde el primer c
       .getByRole("button", { name: "Todas" })
       .getAttribute("aria-pressed"),
   ).toBe("true");
+});
+
+it("uses reading priority for portal counts, status tabs and library rows", async () => {
+  const entries = [
+    ["reading", "Leyendo"],
+    ["caught-up", "Al día"],
+    ["up-next", "A continuación"],
+    ["read", "Leído"],
+    ["paused", "Pausado"],
+    ["did-not-finish", "Sin terminar"],
+    ["to-read", "Por leer"],
+  ];
+  const items = [...entries]
+    .reverse()
+    .map(([status], index) =>
+      novel({ id: status, title: `Serie ${index}`, status }),
+    );
+  api.List.mockResolvedValue(items);
+  api.Dashboard.mockResolvedValue({
+    total: items.length,
+    counts: items.map(({ status }) => ({ status, count: 1 })),
+    reading: [],
+    upNext: [],
+    recent: [],
+  });
+  mount();
+  const portal = await screen.findByRole("region", {
+    name: "Portal de novelas",
+  });
+  expect(
+    within(portal)
+      .getAllByRole("button", { name: /1$/ })
+      .map((button) => button.textContent),
+  ).toEqual(entries.map(([, label]) => `${label}1`));
+
+  fireEvent.click(
+    within(portal).getByRole("button", { name: "Ver todas las novelas" }),
+  );
+  const table = await screen.findByRole("table", {
+    name: "Listado de novelas",
+  });
+  const tabs = screen.getByRole("navigation", { name: "Estados de novelas" });
+  expect(
+    within(tabs)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual([
+    "Todas",
+    ...entries.map(([status, label]) => (status === "read" ? "Leídas" : label)),
+  ]);
+  expect(
+    within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[2].textContent),
+  ).toEqual(entries.map(([, label]) => label));
 });
 it("ajusta progreso con una flecha y usa confirmación propia al borrar", async () => {
   const n = novel();

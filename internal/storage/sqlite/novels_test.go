@@ -102,6 +102,38 @@ func TestNovelAndVolumesRoundTripAcrossNativeAndJSONBackups(t *testing.T) {
 	if err := damaged.Validate(); err == nil {
 		t.Fatal("aceptó colección de volúmenes omitida")
 	}
+
+	legacy := fromJSON
+	legacy.Version = 12
+	legacyPath := filepath.Join(dir, "legacy.sqlite")
+	if err := s.Prepare(ctx, legacy, legacyPath); err != nil {
+		t.Fatalf("could not restore a version 12 backup: %v", err)
+	}
+	before := n
+	n, err = service.ChangeStatus(ctx, n.ID, novels.StatusCaughtUp)
+	if err != nil || n.Status != novels.StatusCaughtUp || !reflect.DeepEqual(n.Volumes, before.Volumes) || !reflect.DeepEqual(n.Completed, before.Completed) {
+		t.Fatalf("caught-up status changed reading data: %+v, %v", n, err)
+	}
+	filtered, err := service.List(ctx, "", novels.StatusCaughtUp)
+	if err != nil || len(filtered) != 1 || filtered[0].ID != n.ID {
+		t.Fatalf("caught-up list: %+v, %v", filtered, err)
+	}
+	caughtUpPath := filepath.Join(dir, "caught-up.sqlite")
+	caughtUp, err := s.Capture(ctx, caughtUpPath, "caught-up-fixture", "2026-01-02T00:00:00Z")
+	if err != nil || caughtUp.Version != 13 || caughtUp.Catalog.Novels[0].Status != novels.StatusCaughtUp {
+		t.Fatalf("caught-up backup: %+v, %v", caughtUp, err)
+	}
+	caughtUpJSON := filepath.Join(dir, "caught-up.json")
+	if err = backup.WriteJSON(caughtUpJSON, caughtUp); err != nil {
+		t.Fatal(err)
+	}
+	logicalCaughtUp, err := backup.ReadJSON(caughtUpJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Prepare(ctx, logicalCaughtUp, filepath.Join(dir, "caught-up-restored.sqlite")); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestNovelOnlyBackupPreviewIsNotReportedAsEmpty(t *testing.T) {

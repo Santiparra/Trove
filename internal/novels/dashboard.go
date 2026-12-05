@@ -144,7 +144,7 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 			}
 		}
 	}
-	for _, status := range []string{"to-read", "up-next", "reading", "read", "paused", "did-not-finish"} {
+	for _, status := range []string{"to-read", "up-next", "reading", StatusCaughtUp, "read", "paused", "did-not-finish"} {
 		d.Counts = append(d.Counts, StatusCount{Status: status, Count: counts[status]})
 	}
 	sort.Slice(d.Recent, func(i, j int) bool {

@@ -117,6 +117,19 @@ func (n *Novel) Canonicalize() {
 	}
 	sort.Slice(n.Volumes, func(i, j int) bool { return n.Volumes[i].Number < n.Volumes[j].Number })
 }
+
+const StatusCaughtUp = "caught-up"
+
+func ValidStatus(status string) bool { return status == StatusCaughtUp || books.ValidStatus(status) }
+
+// Reading cycles describe a reading, not whether a series has new publications.
+func cycleStatus(status string) string {
+	if status == StatusCaughtUp {
+		return "paused"
+	}
+	return status
+}
+
 func (n Novel) Validate() error {
 	if n.Classification != nil {
 		if _, err := classification.Normalize(*n.Classification); err != nil {
@@ -146,7 +159,7 @@ func (n Novel) Validate() error {
 	if n.Volumes == nil {
 		return errors.New("falta la colección de volúmenes de la novela")
 	}
-	if strings.TrimSpace(n.ID) == "" || strings.TrimSpace(n.Title) == "" || !books.ValidStatus(n.Status) || !validDate(n.AddedOn) {
+	if strings.TrimSpace(n.ID) == "" || strings.TrimSpace(n.Title) == "" || !ValidStatus(n.Status) || !validDate(n.AddedOn) {
 		return errors.New("identidad, título, estado o fecha de novela inválidos")
 	}
 	if n.Total != nil && (*n.Total < 1 || *n.Total > MaxVolumes) {

@@ -1,5 +1,5 @@
 import { useBackendText } from "../i18n/useBackendText";
-import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
 import type {
@@ -16,7 +16,7 @@ import BookProfile from "../books/BookProfile";
 import ClassificationEditor from "../catalog/ClassificationEditor";
 import { ExternalRating } from "../books/RatingEditor";
 import { errorMessage } from "../books/presentation";
-import { printedLabel } from "./presentation";
+import { novelStatusLabel, printedLabel } from "./presentation";
 import VolumeGallery from "./VolumeGallery";
 
 export function publicationFormat(format: string) {
@@ -446,9 +446,8 @@ export default function CatalogNovel({
                       <option key={option.value} value={option.value}>
                         {option.value === "read"
                           ? translate("ui.novels.catalognovel.read")
-                          : choiceLabel(
+                          : novelStatusLabel(
                               language,
-                              "status",
                               option.value,
                               option.label,
                             )}

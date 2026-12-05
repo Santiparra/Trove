@@ -1,5 +1,15 @@
 import type { Novel } from "../../bindings/github.com/Santiparra/Trove/internal/novels/models";
 
+export const novelStatusOrder = [
+  "reading",
+  "caught-up",
+  "up-next",
+  "read",
+  "paused",
+  "did-not-finish",
+  "to-read",
+];
+
 export type NovelColumn =
   | "title"
   | "authors"
@@ -10,19 +20,22 @@ export type NovelOrder = {
   column: NovelColumn;
   direction: "ascending" | "descending";
 };
+export const defaultNovelOrder: NovelOrder = {
+  column: "status",
+  direction: "ascending",
+};
 const compareText = new Intl.Collator("es", {
   numeric: true,
   sensitivity: "base",
 }).compare;
 
-export function orderNovels(
-  items: Novel[],
-  order: NovelOrder,
-  statusLabel: (status: string) => string,
-) {
+export function orderNovels(items: Novel[], order = defaultNovelOrder) {
   function value(n: Novel) {
     if (order.column === "authors") return n.authors.join(" · ") || null;
-    if (order.column === "status") return statusLabel(n.status);
+    if (order.column === "status") {
+      const rank = novelStatusOrder.indexOf(n.status);
+      return rank < 0 ? null : rank;
+    }
     return n[order.column];
   }
   return [...items].sort((a, b) => {

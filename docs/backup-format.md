@@ -1,6 +1,6 @@
 # Trove backup format
 
-Backup format **version 12** is independent of the SQLite schema (currently 12) and the public application version. Earlier supported formats retain their own data; standalone volume entries are not converted into grouped novels.
+Backup format **version 13** is independent of the SQLite schema (currently 12) and the public application version. Earlier supported formats retain their own data; standalone volume entries are not converted into grouped novels.
 
 ## File layout
 
@@ -23,14 +23,14 @@ The active backup folder retains the two most recent complete, valid generations
 
 A generation is published after its files are finished. External synchronization may download them separately: **a valid Trove JSON or SQLite file works independently**, without the other representation or manifest. An incomplete synchronization copy is not a completed generation.
 
-## Logical JSON, version 12
+## Logical JSON, version 13
 
 Encoding is UTF-8. Root fields:
 
 | Field | Type / meaning |
 | --- | --- |
 | `format` | Constant string `trove-library` |
-| `version` | Integer `12` in new generations |
+| `version` | Integer `13` in new generations |
 | `generation` | Text generation identifier, not a work ID |
 | `createdAt` | Generation timestamp in UTC, RFC 3339 |
 | `catalog` | Logical content described below |
@@ -49,7 +49,7 @@ Encoding is UTF-8. Root fields:
 | `storyGraphReview` | Optional saved CSV review with source filename, policies, rows, destinations, matches, and queue state |
 | `storyGraphReceipts` | Optional reimport records with destination `medium`, stable source `key`, local `id`, `volume` for Light Novels, and retained source `fields` |
 
-Manhwa's `status` can also be `caught-up` (Al día). Its `releaseCheck` stores the observed chapter and check time for the followed group, separately from personal progress. A manually attached cover is embedded as a validated PNG or JPEG data URL; downloaded covers remain in the local cache.
+Manhwa's `status` can also be `caught-up` (Caught up). Its `releaseCheck` stores the observed chapter and check time for the followed group, separately from personal progress. A manually attached cover is embedded as a validated PNG or JPEG data URL; downloaded covers remain in the local cache.
 
 Format 6 also preserves optional novel `statusChangedAt` (a UTC RFC 3339 activity timestamp) and volume `label` (display text). Catalog main-book references and publications can carry their own original display labels. The integer `number` is a local reading position, not a printed label: `6.5` counts as one publication without becoming a fractional completed count. Status activity supports dashboard ordering and does not replace or fabricate reading dates.
 
@@ -92,7 +92,7 @@ Format 1 contains only `works.medium = books`; series lack `medium` and are inte
 
 Format 7 adds reading history and novel reread journeys. Format 8 adds personal classification: `genres`, `tags`, and `hidden` provider-term references. Novel and volume classification are stored independently. Novel journeys preserve their volume references and interrupted progress; historical cycles preserve dates and ratings. Catalog snapshots can include provider rating and classification data. Dashboard statistics are calculated from library records rather than exported separately.
 
-Format 9 adds the independent Manhwa library. Format 10 adds the saved StoryGraph review, format 11 adds reimport receipts, and format 12 adds the independent Manga library. Supported older restorations are prepared on the current schema without applying live reading-date behavior. Native snapshots identified as SQLite schemas 1 through 12 with a supported format are accepted. Older application versions may not accept newer schemas or formats.
+Format 9 adds the independent Manhwa library. Format 10 adds the saved StoryGraph review, format 11 adds reimport receipts, format 12 adds the independent Manga library, and format 13 supports the `caught-up` status on Light Novel series. Supported older restorations are prepared on the current schema without applying live reading-date behavior. Native snapshots identified as SQLite schemas 1 through 12 with a supported format are accepted. Older application versions may not accept newer schemas or formats.
 
 Restoring an earlier backup recovers exactly that state: format 1 contains no light novels, and format 2 contains no bibliographic snapshots. Later entries are not retained by merging. The pre-replacement safety copy preserves the complete current state.
 
@@ -108,6 +108,6 @@ Regular files up to 256 MiB per representation are accepted. The app prepares a 
 
 Backup folder configuration lives in `backup-settings.json` alongside profile data and is **not** restored from a backup. Local-only mode lives in `provider-network.json`; it is neither exported nor changed during recovery. Machine paths, tokens, logs, WebView caches, and downloaded cover files are excluded. Recovery does not query the Internet or apply live reading rules to historical dates.
 
-The restore selector presents the two most recent complete valid generations as **Actual** (current) and **Anterior** (previous), with local dates and times. Selection retains the exact ID, revalidates the manifest and files before preparation, and requires the usual confirmation before replacement. A generation that disappeared, rotated out of the available pair, or was altered is not silently replaced by another. Manually selecting a SQLite or JSON file remains available through the native dialog.
+The restore selector presents the two most recent complete valid generations in newest-first order, with local dates and times. Selection retains the exact ID, revalidates the manifest and files before preparation, and requires the usual confirmation before replacement. A generation that disappeared, rotated out of the available pair, or was altered is not silently replaced by another. Manually selecting a SQLite or JSON file remains available through the native dialog.
 
 `before-restore-*.sqlite` and `before-storygraph-*.sqlite` safety copies remain local for recovery; manually removing them is independent of automatic generation retention. A StoryGraph safety copy captures the full profile before rebuilding the selected destination. Close other instances before restoring. If replacement fails, the app attempts to reopen the previous library and reports the safety-copy location if intervention is required.

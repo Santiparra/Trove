@@ -23,6 +23,8 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
+const schemaVersion = 12 // SQLite layout version, independent of the backup format.
+
 type Store struct {
 	db       *sql.DB
 	mu       sync.RWMutex
@@ -65,10 +67,10 @@ func (s *Store) initialize(path string) error {
 		return err
 	}
 	files := []string{"migrations/001_books.sql", "migrations/002_personal_flags.sql", "migrations/003_reading_media.sql", "migrations/004_catalog.sql", "migrations/005_novels.sql", "migrations/006_novel_catalog.sql", "migrations/007_reading_history.sql", "migrations/008_classification.sql", "migrations/009_manhwa.sql", "migrations/010_storygraph_review.sql", "migrations/011_storygraph_receipts.sql", "migrations/012_manga.sql"}
-	if version > len(files) {
+	if version > schemaVersion {
 		return errors.New("la base pertenece a una versión más nueva de Trove")
 	}
-	if version == len(files) {
+	if version == schemaVersion {
 		return nil
 	}
 	if version > 0 {

@@ -2,6 +2,7 @@ import messages from "./interface-en";
 
 export default {
   ...messages,
+  "novel.caughtUp": "Up to date",
   "novel.gap.title": "Earlier volumes are missing",
   "novel.gap.description":
     "These volumes are not marked as read: {}. Marking them as read does not add reading dates.",

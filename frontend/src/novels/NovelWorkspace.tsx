@@ -1,5 +1,5 @@
 import { useBackendText } from "../i18n/useBackendText";
-import { choiceLabel, useInterfaceLocale } from "./../i18n/LanguageProvider";
+import { useInterfaceLocale } from "./../i18n/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import * as Novels from "../../bindings/github.com/Santiparra/Trove/internal/desktop/novels";
 import type {
@@ -21,7 +21,13 @@ import ClassificationFilters, {
   hasTerms,
   type TermFilters,
 } from "../catalog/ClassificationFilters";
-import { orderNovels, type NovelOrder, type NovelColumn } from "./listOrder";
+import {
+  defaultNovelOrder,
+  novelStatusOrder,
+  orderNovels,
+  type NovelOrder,
+  type NovelColumn,
+} from "./listOrder";
 import type { ProfileTab } from "../components/ProfileTabs";
 import RatingEditor, {
   ExternalRating,
@@ -42,6 +48,7 @@ import {
   representedNovel,
   volumeLabel,
   novelColors,
+  novelStatusLabel,
   novelCoverURL,
 } from "./presentation";
 import NovelPortal, { NovelCover } from "./NovelPortal";
@@ -101,7 +108,7 @@ function asInput(n: Novel): Input {
 }
 
 export default function NovelWorkspace({
-  info,
+  info: baseInfo,
   onBusy,
   onDirty,
   canLeave,
@@ -118,6 +125,18 @@ export default function NovelWorkspace({
   const displayBackend = useBackendText();
 
   const { t: translate, language } = useInterfaceLocale();
+  const info = {
+    ...baseInfo,
+    statuses: novelStatusOrder.map((value) => ({
+      value,
+      label: novelStatusLabel(
+        language,
+        value,
+        baseInfo.statuses.find((option) => option.value === value)?.label ??
+          value,
+      ),
+    })),
+  };
 
   const [items, setItems] = useState<Novel[]>([]);
   const [selected, setSelected] = useState<Novel | null>(null);
@@ -125,10 +144,7 @@ export default function NovelWorkspace({
   const [status, setStatus] = useState("");
   const [terms, setTerms] = useState<TermFilters>(emptyTerms);
   const [availableTerms, setAvailableTerms] = useState<TermFilters>(emptyTerms);
-  const [order, setOrder] = useState<NovelOrder>({
-    column: "title",
-    direction: "ascending",
-  });
+  const [order, setOrder] = useState<NovelOrder>(defaultNovelOrder);
   const filtering = hasTerms(terms);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -1090,12 +1106,7 @@ export default function NovelWorkspace({
                   <option key={option.value} value={option.value}>
                     {option.value === "read"
                       ? translate("ui.novels.novelworkspace.read")
-                      : choiceLabel(
-                          language,
-                          "status",
-                          option.value,
-                          option.label,
-                        )}
+                      : novelStatusLabel(language, option.value, option.label)}
                   </option>
                 ))}
               </select>
@@ -1482,7 +1493,8 @@ export default function NovelWorkspace({
             run?.cycle || {
               ...selected.readings?.[0]?.cycle,
               id: selected.readings?.[0]?.id || selected.id,
-              status: selected.status,
+              status:
+                selected.status === "caught-up" ? "paused" : selected.status,
               startedOn: selected.readings?.[0]?.cycle.startedOn || "",
               finishedOn: selected.readings?.[0]?.cycle.finishedOn || "",
             }
@@ -1509,7 +1521,7 @@ export default function NovelWorkspace({
               ),
             ]),
           )}
-          info={info}
+          info={baseInfo}
           busy={busy}
           allowAdd={false}
           editableCurrent={!!run}
@@ -1599,7 +1611,7 @@ export default function NovelWorkspace({
         )}
         current={current.cycle}
         history={current.history}
-        info={info}
+        info={baseInfo}
         busy={busy}
         onDirty={setReadingDirty}
         rereadLabel={translate("ui.novels.novelworkspace.reread-volume")}
@@ -1804,13 +1816,8 @@ export default function NovelWorkspace({
   }
   const portal = !all && !query && !status;
   const statusLabel = (value: string) =>
-    choiceLabel(
-      language,
-      "status",
-      value,
-      info.statuses.find((option) => option.value === value)?.label ?? value,
-    );
-  const visible = orderNovels(items, order, statusLabel);
+    info.statuses.find((option) => option.value === value)?.label ?? value;
+  const visible = orderNovels(items, order);
   return (
     <section
       className="novel-workspace"
@@ -1861,12 +1868,7 @@ export default function NovelWorkspace({
                 >
                   {option.value === "read"
                     ? translate("ui.novels.novelworkspace.read-2")
-                    : choiceLabel(
-                        language,
-                        "status",
-                        option.value,
-                        option.label,
-                      )}
+                    : option.label}
                 </button>
               ))}
             </nav>

@@ -88,12 +88,12 @@ func (n Novel) validateReadings() error {
 	}
 	if n.ActiveVolumeID != "" {
 		v, ok := volumes[n.ActiveVolumeID]
-		if !ok || !books.ValidStatus(n.PreviousStatus) || !books.ValidStatus(v.Cycle.Status) || v.Cycle.Status == "read" || n.Status != v.Cycle.Status {
+		if !ok || !ValidStatus(n.PreviousStatus) || !books.ValidStatus(v.Cycle.Status) || v.Cycle.Status == "read" || n.Status != v.Cycle.Status {
 			return errors.New("relectura individual inválida")
 		}
 	}
 	if r := n.Run(); r != nil && n.ActiveVolumeID == "" {
-		if n.Completed == nil || *n.Completed != r.Completed || n.Status != r.Cycle.Status || (n.Status == "read" && r.Completed != len(r.VolumeIDs)) {
+		if n.Completed == nil || *n.Completed != r.Completed || cycleStatus(n.Status) != r.Cycle.Status || (n.Status == "read" && r.Completed != len(r.VolumeIDs)) {
 			return errors.New("el recorrido contradice el progreso")
 		}
 		for i, id := range r.VolumeIDs {
@@ -121,7 +121,7 @@ func (n Novel) validateReadings() error {
 			if err := validateRating(p.RatingMode, p.Rating); err != nil {
 				return err
 			}
-			if !books.ValidStatus(p.Status) || p.Status == "read" || (p.Completed != nil && (*p.Completed < 0 || *p.Completed > MaxVolumes)) {
+			if !ValidStatus(p.Status) || p.Status == "read" || (p.Completed != nil && (*p.Completed < 0 || *p.Completed > MaxVolumes)) {
 				return errors.New("seguimiento de retorno inválido")
 			}
 			if p.ActiveRunID != "" {
@@ -247,7 +247,7 @@ func beginRun(n Novel, volumeIDs []string) (Novel, error) {
 	sort.Slice(chosen, func(i, j int) bool { return chosen[i].Number < chosen[j].Number })
 	if len(n.Readings) == 0 {
 		initialID := rand.Text()
-		initial := ReadingRun{ID: initialID, Cycle: books.Cycle{ID: initialID, Status: n.Status}, VolumeIDs: []string{}}
+		initial := ReadingRun{ID: initialID, Cycle: books.Cycle{ID: initialID, Status: cycleStatus(n.Status)}, VolumeIDs: []string{}}
 		syncRating(&initial, n)
 		for i := range n.Volumes {
 			v := &n.Volumes[i]
