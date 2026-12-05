@@ -90,6 +90,16 @@ export default function MatchingList({
               ? t("ui.storygraph.storygraphreview.resume")
               : t("ui.storygraph.storygraphreview.find-matches")}
         </button>
+        {mal && counts.review > 0 && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => void save(() => api.SetQueue(review.id, "retry"))}
+          >
+            {t("mal.retryMatches")}
+          </button>
+        )}
       </div>
       <div className="storygraph-state-counts">
         {states.map(([key, label]) => (

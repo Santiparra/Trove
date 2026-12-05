@@ -168,8 +168,10 @@ export default {
   "settings.backups": "Respaldos",
   "settings.keys": "Claves",
   "settings.providers": "Salud de proveedores",
-  "settings.storygraph": "StoryGraph",
-  "settings.myanimelist": "MyAnimeList",
+  "settings.importers": "Importadores",
+  "settings.importerChoices": "Origen de importación",
+  "settings.storygraph": "StoryGraph · Libros y Novelas ligeras",
+  "settings.myanimelist": "MyAnimeList · Manga y Novelas ligeras",
   "mal.review": "Revisión de MyAnimeList",
   "mal.import": "Importar desde MyAnimeList",
   "mal.replace":
@@ -187,7 +189,8 @@ export default {
   "mal.startDate": "Fecha de inicio",
   "mal.finishDate": "Fecha de finalización",
   "mal.matchHelp":
-    "Iniciá la cola para comprobar importaciones anteriores y buscar coincidencias locales. Revisá las coincidencias dudosas o buscá en el catálogo antes de confirmar un vínculo.",
+    "Iniciá la cola para comprobar importaciones anteriores y buscar en tu biblioteca y en los catálogos. Revisá las coincidencias dudosas antes de confirmar un vínculo.",
+  "mal.retryMatches": "Volver a buscar coincidencias sin resolver",
   "mal.apply": "Aplicar importación de MyAnimeList",
   "mal.closeConfirm":
     "¿Cerrar la revisión de MyAnimeList? Se descartarán las decisiones sin aplicar. Los cambios ya aplicados a tu biblioteca se conservan.",

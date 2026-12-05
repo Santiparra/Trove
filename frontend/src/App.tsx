@@ -52,7 +52,7 @@ import EditionPicker from "./catalog/EditionPicker";
 const NovelWorkspace = lazy(() => import("./novels/NovelWorkspace"));
 const ManhwaWorkspace = lazy(() => import("./manhwa/ManhwaWorkspace"));
 const MangaWorkspace = lazy(() => import("./manga/MangaWorkspace"));
-const StoryGraphReview = lazy(() => import("./storygraph/StoryGraphReview"));
+const ImportersPanel = lazy(() => import("./settings/ImportersPanel"));
 
 type View =
   | "portal"
@@ -743,13 +743,8 @@ function AppContent() {
               {settingsSection === "providers" && (
                 <ProviderHealth health={providerHealth} disabled={busy} />
               )}
-              {(settingsSection === "storygraph" ||
-                settingsSection === "myanimelist") && (
-                <StoryGraphReview
-                  key={`${settingsSection}:${revision}`}
-                  source={settingsSection}
-                  onBusy={setBusy}
-                />
+              {settingsSection === "importers" && (
+                <ImportersPanel key={revision} busy={busy} onBusy={setBusy} />
               )}
               {settingsSection === "metadata" && (
                 <MetadataRefreshPanel localOnly={localOnly} />

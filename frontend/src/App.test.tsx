@@ -652,7 +652,7 @@ describe("Catálogo de Libros", () => {
       expect(await screen.findByText(expected)).toBeTruthy();
     },
   );
-  it("lleva los indicadores a su sección y ofrece una pestaña por importador", async () => {
+  it("lleva los indicadores a su sección y agrupa los orígenes bajo Importadores", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Respaldo y restauración" });
     fireEvent.click(
@@ -675,11 +675,15 @@ describe("Catálogo de Libros", () => {
     expect(
       screen.queryByRole("heading", { name: "Respaldo y restauración" }),
     ).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "StoryGraph" }));
+    fireEvent.click(screen.getByRole("button", { name: "Importadores" }));
     expect(
       await screen.findByRole("button", { name: /Abrir CSV/ }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "MyAnimeList" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "MyAnimeList · Manga y Novelas ligeras",
+      }),
+    );
     expect(
       await screen.findByRole("button", { name: "Abrir exportación XML" }),
     ).toBeTruthy();

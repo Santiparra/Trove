@@ -165,8 +165,10 @@ export default {
   "settings.backups": "Backups",
   "settings.keys": "Keys",
   "settings.providers": "Provider health",
-  "settings.storygraph": "StoryGraph",
-  "settings.myanimelist": "MyAnimeList",
+  "settings.importers": "Importers",
+  "settings.importerChoices": "Import source",
+  "settings.storygraph": "StoryGraph · Books and Light Novels",
+  "settings.myanimelist": "MyAnimeList · Manga and Light Novels",
   "mal.review": "MyAnimeList review",
   "mal.import": "Import from MyAnimeList",
   "mal.replace": "Replace the saved review with another MyAnimeList export?",
@@ -183,7 +185,8 @@ export default {
   "mal.startDate": "Start date",
   "mal.finishDate": "Finish date",
   "mal.matchHelp":
-    "Start the queue to check prior imports and find local candidates. Review uncertain matches or search the catalog before confirming a link.",
+    "Start the queue to check prior imports and search your library and catalogs. Review uncertain matches before confirming a link.",
+  "mal.retryMatches": "Search again for unresolved matches",
   "mal.apply": "Apply MyAnimeList import",
   "mal.closeConfirm":
     "Close this MyAnimeList review? Unapplied decisions will be discarded. Changes already applied to your library will be kept.",

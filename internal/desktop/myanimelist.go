@@ -163,17 +163,21 @@ func (m *MyAnimeList) SetPolicies(id, mangaPolicy, novelsPolicy string) (*mal.Re
 }
 
 func (m *MyAnimeList) SetQueue(id, state string) (*mal.Review, error) {
-	if state != "paused" && state != "running" {
+	if state != "paused" && state != "running" && state != "retry" {
 		return nil, errors.New("invalid queue state")
 	}
 	return m.edit(id, func(r *mal.Review) (*mal.Review, error) {
 		r.Queue = state
+		if state == "retry" {
+			r.Queue = "running"
+			m.cancelJob(id)
+		}
 		if state == "paused" {
 			m.cancelJob(id)
 		} else {
 			for i := range r.Rows {
 				for medium, match := range r.Rows[i].Matches {
-					if match.State == "waiting" {
+					if match.State == "waiting" || (state == "retry" && match.State == "review") {
 						delete(r.Rows[i].Matches, medium)
 					}
 				}
@@ -476,8 +480,7 @@ func (m *MyAnimeList) Apply(id, medium, token string) (storygraph.Applied, error
 	return result, err
 }
 
-// StartMyAnimeListWorker resumes a persisted running queue. Only stable MAL
-// receipts resolve automatically; title matches are suggestions for review.
+// StartMyAnimeListWorker resumes a persisted running queue.
 func StartMyAnimeListWorker(ctx context.Context, m *MyAnimeList) <-chan struct{} {
 	done := make(chan struct{})
 	go func() {
@@ -527,7 +530,7 @@ func (m *MyAnimeList) processNext(ctx context.Context) {
 	m.processing.Store(job)
 	m.library.gate.RUnlock()
 	defer m.processing.CompareAndSwap(job, nil)
-	match := m.resolve(request, row, medium)
+	match, ms, ns := m.resolve(request, row, medium)
 	m.library.gate.Lock()
 	defer m.library.gate.Unlock()
 	if request.Err() != nil || m.library.closing || m.library.dataEpoch != job.epoch {
@@ -542,14 +545,19 @@ func (m *MyAnimeList) processNext(ctx context.Context) {
 			return nil, errMALStale
 		}
 		setMALMatch(next, medium, match)
+		if medium == mal.Manga {
+			next.MangaCatalog = ms
+		} else {
+			next.NovelCatalog = ns
+		}
 		return current, nil
 	})
 }
 
-func (m *MyAnimeList) resolve(ctx context.Context, row mal.ReviewRow, medium string) storygraph.Match {
+func (m *MyAnimeList) resolve(ctx context.Context, row mal.ReviewRow, medium string) (storygraph.Match, *manga.Snapshot, *novelcatalog.Series) {
 	id, err := m.store.MALReceipt(ctx, medium, row.MALID)
 	if err != nil {
-		return waitCatalog("Could not check prior imports")
+		return waitCatalog("Could not check prior imports"), nil, nil
 	}
 	if id != "" {
 		switch medium {
@@ -558,7 +566,7 @@ func (m *MyAnimeList) resolve(ctx context.Context, row mal.ReviewRow, medium str
 				GetManga(context.Context, string) (manga.Entry, error)
 			}); ok {
 				if e, err := store.GetManga(ctx, id); err == nil {
-					return ready(storygraph.Target{Kind: "local", ID: id, Title: e.Title})
+					return ready(storygraph.Target{Kind: "local", ID: id, Title: e.Title}), nil, nil
 				}
 			}
 		case mal.Novels:
@@ -566,14 +574,14 @@ func (m *MyAnimeList) resolve(ctx context.Context, row mal.ReviewRow, medium str
 				GetNovel(context.Context, string) (novels.Novel, error)
 			}); ok {
 				if e, err := store.GetNovel(ctx, id); err == nil {
-					return ready(storygraph.Target{Kind: "local", ID: id, Title: e.Title})
+					return ready(storygraph.Target{Kind: "local", ID: id, Title: e.Title}), nil, nil
 				}
 			}
 		}
 	}
 	targets, err := m.localTargets(ctx, medium, row.Title)
 	if err != nil {
-		return waitCatalog("Could not search the local library")
+		return waitCatalog("Could not search the local library"), nil, nil
 	}
-	return needsReview("Confirm a match or add without a catalog link.", targets...)
+	return m.rankCatalogMatches(ctx, row.Title, medium, targets)
 }
