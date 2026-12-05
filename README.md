@@ -4,7 +4,7 @@ A local multimedia library and personal activity journal for **Windows x64**. Yo
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release: Manga.** Track chapters and volumes independently, browse your local library, and link manga from MangaDex or MangaUpdates. See the [release notes](docs/releases/manga-library.md) for changes since v0.1.22.
+**This release: Light Novel tracking fixes.** Recover missing progress from recorded volumes, choose how to handle reading gaps, and return directly to the local profile when selecting a registered volume. See the [release notes](docs/releases/light-novel-tracking-fixes.md) for changes since v0.1.25.
 
 Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. English is the default interface language; choose Español under **Settings → Language**. The choice is saved per profile.
 

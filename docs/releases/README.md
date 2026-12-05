@@ -4,7 +4,8 @@
 
 | Release | User-facing changes |
 | --- | --- |
-| Next release; version assigned by Actions | [Manga comes to Trove](manga-library.md) |
+| Next release; version assigned by Actions | [Light Novel tracking fixes](light-novel-tracking-fixes.md) |
+| [v0.1.25](https://github.com/Santiparra/Trove/releases/tag/v0.1.25) | [Manga comes to Trove](manga-library.md) |
 | [v0.1.22](https://github.com/Santiparra/Trove/releases/tag/v0.1.22) | [Settings, language support, and easier imports](settings-and-everyday-use.md) |
 | [v0.1.19](https://github.com/Santiparra/Trove/releases/tag/v0.1.19) | [Import your StoryGraph library](storygraph-import.md) |
 | [v0.1.16](https://github.com/Santiparra/Trove/releases/tag/v0.1.16) | [Manhwa comes to Trove](manhwa-library.md) |
