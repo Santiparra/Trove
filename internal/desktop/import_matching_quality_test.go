@@ -105,6 +105,12 @@ func TestMyAnimeListMatchingQuality(t *testing.T) {
 		}
 		catalog.search[tc.query] = []novelcatalog.Candidate{c}
 		catalog.detail[id] = novelcatalog.Series{ID: id, Title: c.Title, OriginalTitle: c.OriginalTitle, RomanizedTitles: c.RomanizedTitles, FetchedAt: "2026-01-01T00:00:00Z", Books: []novelcatalog.BookRef{{ID: "100", Number: 1}}}
+		if i == 13 {
+			// A shortened catalog title is conclusive only with the source ID.
+			detail := catalog.detail[id]
+			detail.MALID = fmt.Sprint(1000 + i)
+			catalog.detail[id] = detail
+		}
 		if i == 16 {
 			c.ID = "99"
 			catalog.search[tc.query] = append(catalog.search[tc.query], c)
@@ -123,8 +129,8 @@ func TestMyAnimeListMatchingQuality(t *testing.T) {
 		score.record(t, row.Title, match, cases[i].expected)
 	}
 	score.check(t)
-	if score.firstSuggestion < 3 {
-		t.Errorf("expected the three subtitle variants to remain useful first suggestions")
+	if score.resolved < 14 || score.firstSuggestion < 2 {
+		t.Errorf("expected the verified source ID to resolve one subtitle variant and the others to remain first suggestions")
 	}
 }
 

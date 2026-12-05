@@ -78,6 +78,7 @@ type rnBookRef struct {
 	Image         *rnImage `json:"image"`
 }
 type rnSeries struct {
+	MALID          int64       `json:"mal_id"`
 	Romaji         string      `json:"romaji"`
 	OriginalRomaji string      `json:"romaji_orig"`
 	Tags           []rnTag     `json:"tags"`
@@ -311,6 +312,9 @@ func (p *RanobeDB) Series(ctx context.Context, id string) (novelcatalog.Series, 
 	sort.Slice(refs, func(i, j int) bool { return refs[i].Order < refs[j].Order })
 	s := novelcatalog.Series{ID: id, Title: raw.Title, OriginalTitle: raw.OriginalTitle, Description: plain(raw.Description), Authors: []novelcatalog.Author{}, Books: []novelcatalog.BookRef{}, FetchedAt: time.Now().UTC().Format(time.RFC3339Nano), Language: "en", Format: "print"}
 	s.RomanizedTitles = []string{raw.Romaji, raw.OriginalRomaji}
+	if raw.MALID > 0 {
+		s.MALID = strconv.FormatInt(raw.MALID, 10)
+	}
 	s.Rating = ranobeRating(raw.Rating, "series", id, s.FetchedAt)
 	s.Classification = ranobeClassification(raw.Tags)
 	for i, b := range refs {

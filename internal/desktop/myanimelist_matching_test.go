@@ -82,14 +82,36 @@ func TestMALMatchesRomanizedTitleAgainstTranslatedCatalog(t *testing.T) {
 		series: &novelcatalog.Series{ID: "1", Title: "The New Dawn", OriginalTitle: "架空の物語", RomanizedTitles: []string{title}, FetchedAt: "2026-01-01T00:00:00Z", Books: []novelcatalog.BookRef{{ID: "11", Number: 1}}},
 	}
 	s := &MyAnimeList{novelCatalog: novelcatalog.New(fixture, nil)}
-	match, _, series := s.rankCatalogMatches(context.Background(), title, mal.Novels, nil)
+	match, _, series := s.rankCatalogMatches(context.Background(), title, mal.Novels, nil, "")
 	if match.State != "ready" || match.Target.ID != "1" || series == nil {
 		t.Fatalf("romanized title did not resolve: %+v", match)
 	}
 	fixture.series.RomanizedTitles = nil
-	match, _, series = s.rankCatalogMatches(context.Background(), title, mal.Novels, nil)
+	match, _, series = s.rankCatalogMatches(context.Background(), title, mal.Novels, nil, "")
 	if match.State != "review" || len(match.Choices) != 1 || series != nil {
 		t.Fatalf("unverified romanized title should remain a suggestion: %+v", match)
+	}
+}
+
+func TestMALCatalogIdentityCanResolveShortTitlesAndRejectWrongEditions(t *testing.T) {
+	for _, tc := range []struct {
+		name, catalogTitle, catalogMALID, state string
+	}{
+		{"abbreviation with matching ID", "A Synthetic Quest in the Forest", "42", "ready"},
+		{"exact title with conflicting ID", "Synthetic Quest", "99", "review"},
+		{"abbreviation with no ID", "A Synthetic Quest in the Forest", "", "review"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fixture := &malNovelCatalogFixture{
+				items:  []novelcatalog.Candidate{{ID: "1", Title: tc.catalogTitle}},
+				series: &novelcatalog.Series{ID: "1", Title: tc.catalogTitle, MALID: tc.catalogMALID, FetchedAt: "2026-01-01T00:00:00Z", Books: []novelcatalog.BookRef{{ID: "11", Number: 1}}},
+			}
+			s := &MyAnimeList{novelCatalog: novelcatalog.New(fixture, nil)}
+			match, _, series := s.rankCatalogMatches(context.Background(), "Synthetic Quest", mal.Novels, nil, "42")
+			if match.State != tc.state || (series != nil) != (tc.state == "ready") || fixture.details != 1 {
+				t.Fatalf("unexpected match: %+v, detail calls: %d", match, fixture.details)
+			}
+		})
 	}
 }
 
@@ -107,7 +129,7 @@ func TestMALNovelCatalogFallbackAndConfidence(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := &malNovelCatalogFixture{items: tc.items}
 			s := &MyAnimeList{novelCatalog: novelcatalog.New(fixture, nil)}
-			match, _, novel := s.rankCatalogMatches(context.Background(), "Synthetic Quest: A New Dawn (Light Novel)", mal.Novels, nil)
+			match, _, novel := s.rankCatalogMatches(context.Background(), "Synthetic Quest: A New Dawn (Light Novel)", mal.Novels, nil, "")
 			if !slices.Equal(fixture.queries, []string{"Synthetic Quest: A New Dawn", "Synthetic Quest"}) || match.State != tc.state || len(match.Choices) != tc.count || fixture.details != tc.details || (novel != nil) != (tc.state == "ready") {
 				t.Fatalf("unexpected search outcome: queries=%v, match=%+v, details=%d", fixture.queries, match, fixture.details)
 			}

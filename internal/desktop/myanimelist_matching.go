@@ -47,7 +47,7 @@ func malTitleScore(want, title string) int {
 	return 200 * common / (len(a) + len(b)) * 9 / 10
 }
 
-func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium string, local []storygraph.Target) (storygraph.Match, *manga.Snapshot, *novelcatalog.Series) {
+func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium string, local []storygraph.Target, malID string) (storygraph.Match, *manga.Snapshot, *novelcatalog.Series) {
 	if m.network != nil && m.network.LocalOnly() {
 		return needsReview("Confirm a local match or add without a catalog link.", local...), nil, nil
 	}
@@ -61,15 +61,22 @@ func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium stri
 	type candidate struct {
 		target storygraph.Target
 		score  int
+		order  int
 	}
 	results := map[string]candidate{}
+	order := 0
 	add := func(t storygraph.Target, aliases ...string) {
 		score := malTitleScore(want, malTitleKey(t.Title))
 		for _, alias := range aliases {
 			score = max(score, malTitleScore(want, malTitleKey(alias)))
 		}
-		if key := t.Kind + ":" + t.ID; score >= 50 && results[key].score < score {
-			results[key] = candidate{t, score}
+		key := t.Kind + ":" + t.ID
+		if previous, ok := results[key]; !ok {
+			results[key] = candidate{t, score, order}
+			order++
+		} else if previous.score < score {
+			previous.score = score
+			results[key] = previous
 		}
 	}
 	queries := []string{base}
@@ -83,6 +90,18 @@ func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium stri
 		queries = append(queries, fallback)
 	} else if tokens := strings.Fields(want); len(tokens) >= 5 {
 		queries = append(queries, strings.Join(tokens[:4], " "))
+	}
+	if medium == mal.Novels && malID != "" {
+		// Also try the main title without a subtitle when it was not already
+		// queued (e.g. a dash rather than a colon separates the subtitle).
+		for _, separator := range []string{" — ", " – ", " - "} {
+			if prefix, _, ok := strings.Cut(base, separator); ok && len([]rune(prefix)) >= 4 {
+				if !strings.EqualFold(prefix, fallback) {
+					queries = append(queries, prefix)
+				}
+				break
+			}
+		}
 	}
 	for _, query := range queries {
 		if len([]rune(query)) < 2 {
@@ -131,17 +150,44 @@ func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium stri
 		if ranked[i].score != ranked[j].score {
 			return ranked[i].score > ranked[j].score
 		}
-		a, b := ranked[i].target, ranked[j].target
-		return a.Kind+":"+a.ID < b.Kind+":"+b.ID
+		return ranked[i].order < ranked[j].order
 	})
+	// Search rankings are only a shortlist. A catalog detail that names the
+	// same MAL entry can resolve abbreviations, spelling variants and ties.
+	checked := map[string]*novelcatalog.Series{}
+	if medium == mal.Novels && malID != "" && len(local) == 0 {
+		for _, c := range ranked[:min(len(ranked), 3)] {
+			_, ns, err := m.loadTarget(ctx, medium, c.target)
+			if err != nil {
+				if ctx.Err() != nil {
+					return waitCatalog("Could not verify the catalog match"), nil, nil
+				}
+				continue
+			}
+			checked[c.target.ID] = ns
+			if ns.MALID == malID {
+				return ready(c.target), nil, ns
+			}
+			// An already verified exact result with no external ID can use
+			// the existing title rule without reading unrelated details.
+			if c.score == 100 && ns.MALID == "" && (len(ranked) == 1 || ranked[1].score < 100) {
+				break
+			}
+		}
+	}
 	if len(local) == 0 && len(ranked) > 0 && ranked[0].score == 100 && (len(ranked) == 1 || ranked[1].score < 100) {
 		t := ranked[0].target
-		ms, ns, err := m.loadTarget(ctx, medium, t)
+		var ms *manga.Snapshot
+		ns := checked[t.ID]
+		var err error
+		if ns == nil {
+			ms, ns, err = m.loadTarget(ctx, medium, t)
+		}
 		if err != nil {
 			return waitCatalog("Could not verify the catalog match"), nil, nil
 		}
 		novelExact := false
-		if ns != nil {
+		if ns != nil && (malID == "" || ns.MALID == "") {
 			for _, title := range append([]string{ns.Title, ns.OriginalTitle}, ns.RomanizedTitles...) {
 				if malTitleKey(title) == want {
 					novelExact = true
@@ -159,7 +205,11 @@ func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium stri
 		if len(choices) >= 30 {
 			break
 		}
-		choices = append(choices, c.target)
+		// Keep a few provider-ranked leads when the export uses a short
+		// name, but never auto-link them on provider order alone.
+		if c.score >= 50 || (medium == mal.Novels && malID != "" && c.order < 3) {
+			choices = append(choices, c.target)
+		}
 	}
 	return needsReview("Confirm a match or add without a catalog link.", choices...), nil, nil
 }

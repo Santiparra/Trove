@@ -62,6 +62,7 @@ type BookRef struct {
 	CoverURL      string  `json:"coverURL"`
 }
 type Series struct {
+	MALID           string              `json:"-"`
 	RomanizedTitles []string            `json:"-"`
 	Classification  *classification.Set `json:"classification,omitempty"`
 	Rating          *catalog.Rating     `json:"rating,omitempty"`

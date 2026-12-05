@@ -23,7 +23,7 @@ func ranobeFixture(t *testing.T, releaseBody string) *RanobeDB {
 			}
 			_, _ = w.Write([]byte(`{"series":[{"id":10,"title":"Classroom of the Elite","romaji":null,"romaji_orig":"Synthetic Romanized Title","book":{"image":{"filename":"cover.jpg"}}},{"id":11,"title":"Classroom of the Elite (Manga)"}],"count":"2","currentPage":1,"totalPages":1}`))
 		case "/series/10":
-			_, _ = w.Write([]byte(`{"series":{"id":10,"title":"Classroom of the Elite","description":"An anime and manga tie-in.","romaji_orig":"Synthetic Romanized Title","books":[{"id":21,"title":"Part 2, Volume 1","book_type":"main","sort_order":2.5},{"id":99,"title":"Side story","book_type":"side","sort_order":2},{"id":20,"title":"Volume 1","book_type":"main","sort_order":1}],"staff":[{"staff_id":40,"role_type":"author","name":"Author","romaji":"Author A"}]}}`))
+			_, _ = w.Write([]byte(`{"series":{"id":10,"title":"Classroom of the Elite","description":"An anime and manga tie-in.","mal_id":12345,"romaji_orig":"Synthetic Romanized Title","books":[{"id":21,"title":"Part 2, Volume 1","book_type":"main","sort_order":2.5},{"id":99,"title":"Side story","book_type":"side","sort_order":2},{"id":20,"title":"Volume 1","book_type":"main","sort_order":1}],"staff":[{"staff_id":40,"role_type":"author","name":"Author","romaji":"Author A"}]}}`))
 		case "/book/20":
 			_, _ = w.Write([]byte(`{"book":{"id":20,"title":"Volume 1","description":"Novel synopsis","image":{"filename":"cover.jpg"},"series":{"id":10,"books":[{"id":20},{"id":21}]},"releases":[{"id":30,"title":"Volume 1 (Light Novel)","lang":"en","format":"print","isbn13":"9780547928227"}]}}`))
 		case "/release/30":
@@ -52,6 +52,9 @@ func TestRanobeSearchAndHierarchyUseProviderRulesWithoutMangaSuffixes(t *testing
 	series, err := p.Series(ctx, "10")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if series.MALID != "12345" {
+		t.Fatalf("lost MyAnimeList ID in RanobeDB detail: %q", series.MALID)
 	}
 	if !slices.Contains(result.Items[0].RomanizedTitles, "Synthetic Romanized Title") || !slices.Contains(series.RomanizedTitles, "Synthetic Romanized Title") {
 		t.Fatal("lost romanized title in search or series detail")

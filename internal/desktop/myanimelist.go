@@ -583,5 +583,5 @@ func (m *MyAnimeList) resolve(ctx context.Context, row mal.ReviewRow, medium str
 	if err != nil {
 		return waitCatalog("Could not search the local library"), nil, nil
 	}
-	return m.rankCatalogMatches(ctx, row.Title, medium, targets)
+	return m.rankCatalogMatches(ctx, row.Title, medium, targets, row.MALID)
 }
