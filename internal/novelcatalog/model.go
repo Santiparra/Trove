@@ -37,12 +37,13 @@ type Author struct {
 	Name string `json:"name"`
 }
 type Candidate struct {
-	ID               string `json:"id"`
-	Title            string `json:"title"`
-	OriginalTitle    string `json:"originalTitle"`
-	CoverURL         string `json:"coverURL"`
-	MatchedBookID    string `json:"matchedBookID"`
-	MatchedReleaseID string `json:"matchedReleaseID"`
+	RomanizedTitles  []string `json:"-"`
+	ID               string   `json:"id"`
+	Title            string   `json:"title"`
+	OriginalTitle    string   `json:"originalTitle"`
+	CoverURL         string   `json:"coverURL"`
+	MatchedBookID    string   `json:"matchedBookID"`
+	MatchedReleaseID string   `json:"matchedReleaseID"`
 }
 type SearchResult struct {
 	Items    []Candidate `json:"items"`
@@ -61,18 +62,19 @@ type BookRef struct {
 	CoverURL      string  `json:"coverURL"`
 }
 type Series struct {
-	Classification *classification.Set `json:"classification,omitempty"`
-	Rating         *catalog.Rating     `json:"rating,omitempty"`
-	ID             string              `json:"id"`
-	Title          string              `json:"title"`
-	OriginalTitle  string              `json:"originalTitle"`
-	Description    string              `json:"description"`
-	CoverURL       string              `json:"coverURL"`
-	Authors        []Author            `json:"authors"`
-	Books          []BookRef           `json:"books"`
-	FetchedAt      string              `json:"fetchedAt"`
-	Language       string              `json:"language"`
-	Format         string              `json:"format"`
+	RomanizedTitles []string            `json:"-"`
+	Classification  *classification.Set `json:"classification,omitempty"`
+	Rating          *catalog.Rating     `json:"rating,omitempty"`
+	ID              string              `json:"id"`
+	Title           string              `json:"title"`
+	OriginalTitle   string              `json:"originalTitle"`
+	Description     string              `json:"description"`
+	CoverURL        string              `json:"coverURL"`
+	Authors         []Author            `json:"authors"`
+	Books           []BookRef           `json:"books"`
+	FetchedAt       string              `json:"fetchedAt"`
+	Language        string              `json:"language"`
+	Format          string              `json:"format"`
 }
 type Release struct {
 	ID          string `json:"id"`

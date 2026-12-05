@@ -63,8 +63,11 @@ func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium stri
 		score  int
 	}
 	results := map[string]candidate{}
-	add := func(t storygraph.Target, alias string) {
-		score := max(malTitleScore(want, malTitleKey(t.Title)), malTitleScore(want, malTitleKey(alias)))
+	add := func(t storygraph.Target, aliases ...string) {
+		score := malTitleScore(want, malTitleKey(t.Title))
+		for _, alias := range aliases {
+			score = max(score, malTitleScore(want, malTitleKey(alias)))
+		}
 		if key := t.Kind + ":" + t.ID; score >= 50 && results[key].score < score {
 			results[key] = candidate{t, score}
 		}
@@ -93,7 +96,8 @@ func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium stri
 			}
 			for _, c := range found.Items {
 				if novelcatalog.ValidID(c.ID) && !novelcatalog.ExplicitManga(c.Title) && !novelcatalog.ExplicitManga(c.OriginalTitle) {
-					add(storygraph.Target{Kind: "ranobedb-series", ID: c.ID, Title: c.Title}, c.OriginalTitle)
+					aliases := append([]string{c.OriginalTitle}, c.RomanizedTitles...)
+					add(storygraph.Target{Kind: "ranobedb-series", ID: c.ID, Title: c.Title}, aliases...)
 				}
 			}
 		case medium == mal.Manga && m.mangaCatalog != nil:
@@ -136,7 +140,16 @@ func (m *MyAnimeList) rankCatalogMatches(ctx context.Context, title, medium stri
 		if err != nil {
 			return waitCatalog("Could not verify the catalog match"), nil, nil
 		}
-		if (ns != nil && (malTitleKey(ns.Title) == want || malTitleKey(ns.OriginalTitle) == want)) ||
+		novelExact := false
+		if ns != nil {
+			for _, title := range append([]string{ns.Title, ns.OriginalTitle}, ns.RomanizedTitles...) {
+				if malTitleKey(title) == want {
+					novelExact = true
+					break
+				}
+			}
+		}
+		if novelExact ||
 			(ms != nil && (malTitleKey(ms.Title) == want || malTitleKey(ms.EnglishTitle) == want)) {
 			return ready(t), ms, ns
 		}

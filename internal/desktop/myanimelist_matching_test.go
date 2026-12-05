@@ -17,6 +17,7 @@ type malNovelCatalogFixture struct {
 	novelcatalog.Primary
 	queries []string
 	items   []novelcatalog.Candidate
+	series  *novelcatalog.Series
 	details int
 }
 
@@ -68,7 +69,28 @@ func (f *malNovelCatalogFixture) Search(_ context.Context, query, _ string, _ in
 
 func (f *malNovelCatalogFixture) Series(_ context.Context, id string) (novelcatalog.Series, error) {
 	f.details++
+	if f.series != nil {
+		return *f.series, nil
+	}
 	return novelcatalog.Series{ID: id, Title: "Synthetic Quest: A New Dawn", FetchedAt: "2026-01-01T00:00:00Z", Books: []novelcatalog.BookRef{{ID: "11", Number: 1}}}, nil
+}
+
+func TestMALMatchesRomanizedTitleAgainstTranslatedCatalog(t *testing.T) {
+	const title = "Synthetic Quest: A New Dawn"
+	fixture := &malNovelCatalogFixture{
+		items:  []novelcatalog.Candidate{{ID: "1", Title: "The New Dawn", OriginalTitle: "架空の物語", RomanizedTitles: []string{title}}},
+		series: &novelcatalog.Series{ID: "1", Title: "The New Dawn", OriginalTitle: "架空の物語", RomanizedTitles: []string{title}, FetchedAt: "2026-01-01T00:00:00Z", Books: []novelcatalog.BookRef{{ID: "11", Number: 1}}},
+	}
+	s := &MyAnimeList{novelCatalog: novelcatalog.New(fixture, nil)}
+	match, _, series := s.rankCatalogMatches(context.Background(), title, mal.Novels, nil)
+	if match.State != "ready" || match.Target.ID != "1" || series == nil {
+		t.Fatalf("romanized title did not resolve: %+v", match)
+	}
+	fixture.series.RomanizedTitles = nil
+	match, _, series = s.rankCatalogMatches(context.Background(), title, mal.Novels, nil)
+	if match.State != "review" || len(match.Choices) != 1 || series != nil {
+		t.Fatalf("unverified romanized title should remain a suggestion: %+v", match)
+	}
 }
 
 func TestMALNovelCatalogFallbackAndConfidence(t *testing.T) {
