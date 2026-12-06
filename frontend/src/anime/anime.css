@@ -1,0 +1,64 @@
+.anime-workspace .page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.anime-workspace .search-root,
+.anime-workspace .anime-filters {
+  margin-block: 1rem;
+}
+.anime-portal {
+  display: grid;
+  gap: 1rem;
+}
+.anime-shelves,
+.anime-stats > div {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.anime-stats strong {
+  font-size: 2rem;
+  display: block;
+}
+.anime-stats span,
+.anime-covers button > span {
+  color: var(--muted);
+}
+.anime-covers {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+}
+.anime-covers button {
+  flex: 0 0 5rem;
+  min-width: 0;
+}
+.anime-covers button > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.anime-profile-cover {
+  width: 100%;
+  max-width: 13rem;
+}
+.anime-profile-cover :is(.cover-photo, .cover-placeholder) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.anime-synopsis {
+  white-space: pre-line;
+  line-height: 1.6;
+}
+.anime-results {
+  list-style: none;
+  padding: 0;
+}
+.anime-import-table select {
+  min-width: 8rem;
+}

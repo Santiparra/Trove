@@ -17,6 +17,24 @@ export function ApplyImport(token: string): $CancellablePromise<number> {
     return $Call.ByID(2812095952, token);
 }
 
+export function ApplyReviewedImport(token: string, confirmRebuild: boolean): $CancellablePromise<$models.AnimeImportResult> {
+    return $Call.ByID(2985830481, token, confirmRebuild).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+export function CatalogDetail(provider: string, id: string): $CancellablePromise<anime$0.CatalogEntry> {
+    return $Call.ByID(2658451499, provider, id).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+export function ConfigureImport(token: string, policy: string, id: string, decision: string): $CancellablePromise<$models.AnimeImportPreview> {
+    return $Call.ByID(596267328, token, policy, id, decision).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
 /**
  * LinkCatalog fetches trusted metadata rather than accepting a snapshot from the UI.
  * An empty provider resolves the saved MAL ID; an empty local ID adds a catalog entry.
@@ -25,9 +43,18 @@ export function LinkCatalog(localID: string, provider: string, id: string): $Can
     return $Call.ByID(809809878, localID, provider, id);
 }
 
+/**
+ * LinkImportCandidate verifies the selected catalog entry before updating the draft.
+ */
+export function LinkImportCandidate(token: string, rowID: string, provider: string, id: string): $CancellablePromise<$models.AnimeImportPreview> {
+    return $Call.ByID(1147067891, token, rowID, provider, id).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
 export function List(): $CancellablePromise<anime$0.Entry[]> {
     return $Call.ByID(365352975).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType4($result);
     });
 }
 
@@ -69,13 +96,14 @@ export function Save(e: anime$0.Entry): $CancellablePromise<void> {
 
 export function Search(query: string): $CancellablePromise<anime$0.CatalogEntry[]> {
     return $Call.ByID(2292108295, query).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
 // Private type creation functions
-const $$createType0 = anime$0.Entry.createFrom;
-const $$createType1 = $Create.Array($$createType0);
+const $$createType0 = $models.AnimeImportResult.createFrom;
+const $$createType1 = anime$0.CatalogEntry.createFrom;
 const $$createType2 = $models.AnimeImportPreview.createFrom;
-const $$createType3 = anime$0.CatalogEntry.createFrom;
+const $$createType3 = anime$0.Entry.createFrom;
 const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = $Create.Array($$createType1);

@@ -2,9 +2,12 @@ package sqlite
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"path/filepath"
+	"time"
 
 	"github.com/Santiparra/Trove/internal/anime"
 )
@@ -35,6 +38,42 @@ func readAnime(ctx context.Context, db storyGraphReader) ([]anime.Entry, error) 
 		entries = append(entries, e)
 	}
 	return entries, rows.Err()
+}
+
+// ReplaceAnimeImport writes the reviewed final set atomically. Rebuilds retain
+// a recoverable copy of the whole profile first.
+func (s *Store) ReplaceAnimeImport(ctx context.Context, entries []anime.Entry, rebuild bool) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var path string
+	if rebuild {
+		id := rand.Text()
+		path = filepath.Join(filepath.Dir(s.path), "before-anime-import-"+id+".sqlite")
+		if err := nativeCopy(ctx, s.db, path, id, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+			return "", err
+		}
+		if _, err := s.ReadNative(ctx, path); err != nil {
+			return "", err
+		}
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, "DELETE FROM anime"); err != nil {
+		return "", err
+	}
+	for _, e := range entries {
+		if _, err = writeAnime(ctx, tx, e, false); err != nil {
+			return "", err
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		return "", err
+	}
+	s.changed()
+	return path, nil
 }
 
 func (s *Store) ListAnime(ctx context.Context) ([]anime.Entry, error) {

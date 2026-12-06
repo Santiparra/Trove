@@ -13,6 +13,7 @@ export class CatalogEntry {
     "format": string;
     "total"?: number | null;
     "coverURL"?: string;
+    "synopsis"?: string;
 
     /** Creates a new CatalogEntry instance. */
     constructor($$source: Partial<CatalogEntry> = {}) {
@@ -55,6 +56,7 @@ export class Entry {
     "notes"?: string;
     "tags"?: string[];
     "favorite"?: boolean;
+    "updatedAt"?: string;
     "catalog"?: CatalogEntry | null;
 
     /** Creates a new Entry instance. */
@@ -77,13 +79,13 @@ export class Entry {
      */
     static createFrom($$source: any = {}): Entry {
         const $$createField11_0 = $$createType0;
-        const $$createField13_0 = $$createType2;
+        const $$createField14_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tags" in $$parsedSource) {
             $$parsedSource["tags"] = $$createField11_0($$parsedSource["tags"]);
         }
         if ("catalog" in $$parsedSource) {
-            $$parsedSource["catalog"] = $$createField13_0($$parsedSource["catalog"]);
+            $$parsedSource["catalog"] = $$createField14_0($$parsedSource["catalog"]);
         }
         return new Entry($$parsedSource as Partial<Entry>);
     }

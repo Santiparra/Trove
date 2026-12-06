@@ -15,6 +15,7 @@ type CatalogEntry struct {
 	Format   string `json:"format"`
 	Total    *int   `json:"total,omitempty"`
 	CoverURL string `json:"coverURL,omitempty"`
+	Synopsis string `json:"synopsis,omitempty"`
 }
 
 func ValidID(id string) bool {

@@ -1,20 +1,29 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/anime";
-import {
-  type Entry,
-  type CatalogEntry,
+import type {
+  Entry,
+  CatalogEntry,
 } from "../../bindings/github.com/Santiparra/Trove/internal/anime/models";
-import CatalogImage from "../catalog/CatalogImage";
+import { NovelCover } from "../novels/NovelPortal";
+import Icon from "../components/Icon";
 import { errorMessage } from "../books/presentation";
+import { statuses, viewingStatus, useAnimeText } from "./presentation";
+import "../books/reading-layout.css";
+import "../novels/novels.css";
+import "../manhwa/manhwa.css";
+import "./anime.css";
 
-export const animeStatuses = [
-  ["watching", "Viendo"],
-  ["caught-up", "Al día"],
-  ["up-next", "A continuación"],
-  ["watched", "Visto"],
-  ["paused", "Pausado"],
-  ["did-not-finish", "Sin terminar"],
-  ["to-watch", "Por ver"],
+type Column = "title" | "format" | "status" | "watched" | "rating";
+const formatOf = (e: Entry) =>
+  (e.format || e.catalog?.format || "").toLowerCase().replaceAll(" ", "_");
+const totalOf = (e: Entry) => e.total ?? e.catalog?.total;
+const statusColors = [
+  "#40d98b",
+  "#bb91ff",
+  "#5aa9ff",
+  "#f4c34f",
+  "#f1747e",
+  "#9caac0",
 ];
 
 export default function AnimeWorkspace({
@@ -24,45 +33,70 @@ export default function AnimeWorkspace({
   canLeave,
 }: {
   localOnly: boolean;
-  onBusy: (value: boolean) => void;
-  onDirty: (value: boolean) => void;
+  onBusy: (v: boolean) => void;
+  onDirty: (v: boolean) => void;
   canLeave: () => boolean;
 }) {
+  const { tr, statusLabel } = useAnimeText();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [view, setView] = useState<"portal" | "list">("portal");
   const [status, setStatus] = useState("");
   const [format, setFormat] = useState("");
+  const [progress, setProgress] = useState("");
+  const [rating, setRating] = useState("");
   const [query, setQuery] = useState("");
+  const [committed, setCommitted] = useState("");
+  const [open, setOpen] = useState(false);
+  const [remote, setRemote] = useState<CatalogEntry[]>([]);
+  const [sort, setSort] = useState<{ column: Column; asc: boolean }>({
+    column: "status",
+    asc: true,
+  });
+  const [profile, setProfile] = useState<Entry>();
   const [draft, setDraft] = useState<Entry>();
-  const [candidates, setCandidates] = useState<CatalogEntry[]>([]);
+  const [tab, setTab] = useState("summary");
+  const [linkQuery, setLinkQuery] = useState("");
+  const [linkResults, setLinkResults] = useState<CatalogEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [catalogSearched, setCatalogSearched] = useState(false);
-  const [linkQuery, setLinkQuery] = useState("");
-  useEffect(() => {
-    let active = true;
-    API.List()
-      .then((rows) => {
-        if (active) setEntries(rows ?? []);
-      })
-      .catch((e) => {
-        if (active) setError(errorMessage(e));
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  const refresh = async () => {
+  const root = useRef<HTMLDivElement>(null);
+  const load = async () => {
     const rows = (await API.List()) ?? [];
     setEntries(rows);
     return rows;
   };
-  async function run(work: () => Promise<void>) {
+  useEffect(() => {
+    void load().catch((e) => setError(errorMessage(e)));
+  }, []);
+  useEffect(() => {
+    const away = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, []);
+  useEffect(() => {
+    setRemote([]);
+    if (localOnly || query.trim().length < 2) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      API.Search(query.trim())
+        .then((r) => {
+          if (active) setRemote(r ?? []);
+        })
+        .catch(() => {});
+    }, 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, localOnly]);
+  async function run(fn: () => Promise<void>) {
     setBusy(true);
     onBusy(true);
     setError("");
     try {
-      await work();
+      await fn();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -70,395 +104,871 @@ export default function AnimeWorkspace({
       onBusy(false);
     }
   }
-  function open(e?: Entry) {
-    if (!canLeave()) return;
-    setDraft(e ?? { id: "", title: "", status: "to-watch" });
-    setLinkQuery(e?.title ?? "");
-    setCandidates([]);
-    setCatalogSearched(false);
-    setError("");
+  function show(e: Entry) {
+    setProfile(e);
+    setDraft(undefined);
+    setLinkQuery(e.title);
+    setLinkResults([]);
+    setTab("summary");
+    setOpen(false);
     onDirty(false);
   }
-  function change(patch: Partial<Entry>) {
-    setDraft((old) => old && { ...old, ...patch });
-    onDirty(true);
-  }
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (draft)
-      void run(async () => {
-        await API.Save(draft);
-        onDirty(false);
-        setDraft(undefined);
-        await refresh();
-      });
-  }
-  const search = (value = query) =>
-    run(async () => {
-      setCandidates((await API.Search(value)) ?? []);
-      setCatalogSearched(true);
-    });
-  function link(provider: string, id: string) {
-    if (!canLeave()) return;
+  function showCatalog(c: CatalogEntry) {
+    const existing = entries.find(
+      (e) =>
+        (c.malID && e.malID === c.malID) ||
+        (e.catalog?.provider === c.provider && e.catalog.id === c.id),
+    );
+    if (existing) {
+      show(existing);
+      return;
+    }
+    show({ id: "", title: c.title, status: "to-watch", catalog: c });
     void run(async () => {
-      await API.LinkCatalog(draft?.id ?? "", provider, id);
-      const rows = await refresh();
-      if (draft?.id) {
-        setDraft(rows.find((row) => row.id === draft.id));
-        onDirty(false);
-      }
-      setCandidates([]);
-      setCatalogSearched(false);
+      const detail = await API.CatalogDetail(c.provider, c.id);
+      const local = entries.find(
+        (e) => detail.malID && e.malID === detail.malID,
+      );
+      show(
+        local ?? {
+          id: "",
+          title: detail.title,
+          status: "to-watch",
+          catalog: detail,
+        },
+      );
     });
+  }
+  const filterTitle = (e: Entry, value: string) =>
+    `${e.title} ${e.catalog?.title ?? ""}`
+      .toLocaleLowerCase()
+      .includes(value.trim().toLocaleLowerCase());
+  const localSuggestions = entries
+    .filter((e) => filterTitle(e, query))
+    .slice(0, 5);
+  const all = () => {
+    setCommitted(query.trim());
+    setStatus("");
+    setFormat("");
+    setProgress("");
+    setRating("");
+    setView("list");
+    setOpen(false);
+  };
+  const list = (s: string) => {
+    setStatus(s);
+    setCommitted("");
+    setQuery("");
+    setFormat("");
+    setProgress("");
+    setRating("");
+    setView("list");
+  };
+  const labels: Record<Column, string> = {
+    title: tr("Title", "Título"),
+    format: tr("Type", "Tipo"),
+    status: tr("Status", "Estado"),
+    watched: tr("Progress", "Progreso"),
+    rating: tr("Personal rating", "Puntaje personal"),
+  };
+  const columns = Object.keys(labels) as Column[];
+  function value(e: Entry, c: Column) {
+    switch (c) {
+      case "format":
+        return formatOf(e);
+      case "status":
+        return statuses.indexOf(viewingStatus(e.status));
+      case "watched":
+        return e.watched;
+      case "rating":
+        return e.rating;
+      default:
+        return e.title;
+    }
   }
   const visible = entries
     .filter(
       (e) =>
-        (!status || e.status === status) &&
-        (!format || (e.format || e.catalog?.format) === format) &&
-        `${e.title} ${e.catalog?.title ?? ""}`
-          .toLocaleLowerCase()
-          .includes(query.trim().toLocaleLowerCase()),
+        filterTitle(e, committed) &&
+        (!status || viewingStatus(e.status) === status) &&
+        (!format || formatOf(e) === format) &&
+        (!progress ||
+          (progress === "unknown"
+            ? e.watched == null
+            : progress === "zero"
+              ? e.watched === 0
+              : (e.watched ?? 0) > 0)) &&
+        (!rating ||
+          (rating === "unrated"
+            ? e.rating == null
+            : e.rating != null && e.rating >= Number(rating))),
     )
+    .sort((a, b) => {
+      const x = value(a, sort.column),
+        y = value(b, sort.column);
+      if (x == null || y == null)
+        return (
+          (x == null ? 1 : 0) - (y == null ? 1 : 0) ||
+          a.title.localeCompare(b.title)
+        );
+      return (
+        (typeof x === "number" && typeof y === "number"
+          ? x - y
+          : String(x).localeCompare(String(y), undefined, { numeric: true })) *
+          (sort.asc ? 1 : -1) || a.title.localeCompare(b.title)
+      );
+    });
+  const formatLabel = (f: string) =>
+    (
+      ({
+        tv: "TV",
+        ova: "OVA",
+        ona: "ONA",
+        movie: tr("Movie", "Película"),
+        special: tr("Special", "Especial"),
+        tv_special: tr("TV special", "Especial de TV"),
+        music: tr("Music", "Música"),
+      }) as Record<string, string>
+    )[f] ??
+    (f || "—");
+  const watchProgress = (e: Entry) =>
+    `${e.watched ?? "—"}/${totalOf(e) ?? "?"}`;
+  const cover = (e: Entry, lazy = true) => (
+    <NovelCover url={e.catalog?.coverURL ?? ""} label={e.title} lazy={lazy} />
+  );
+  const shelf = (title: string, rows: Entry[], s?: string) => (
+    <section className="portal-card novel-cover-shelf">
+      <div className="card-heading">
+        <h2>{title}</h2>
+        {s && (
+          <button className="quiet" onClick={() => list(s)}>
+            {tr("View list", "Ver listado")} ›
+          </button>
+        )}
+      </div>
+      <div className="anime-covers">
+        {rows.map((e) => (
+          <button
+            key={e.id}
+            className="quiet"
+            onClick={() => show(e)}
+            title={e.title}
+          >
+            {cover(e)}
+            <span>{e.title}</span>
+          </button>
+        ))}
+      </div>
+      {!rows.length && (
+        <p className="management-hint">
+          {tr("Nothing here yet.", "Todavía no hay entradas.")}
+        </p>
+      )}
+    </section>
+  );
+  const recent = entries
+    .filter((e) => e.status === "watching")
     .sort(
       (a, b) =>
-        animeStatuses.findIndex(([s]) => s === a.status) -
-          animeStatuses.findIndex(([s]) => s === b.status) ||
+        (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") ||
         a.title.localeCompare(b.title),
-    );
-  const formats = [
-    ...new Set(
-      entries.map((e) => e.format || e.catalog?.format).filter(Boolean),
-    ),
-  ];
+    )
+    .slice(0, 5);
+  const [isNew, setIsNew] = useState(false);
+  function add() {
+    setIsNew(true);
+    setProfile(undefined);
+    setDraft({ id: "", title: "", status: "to-watch" });
+    setOpen(false);
+  }
+  function edit(e: Entry) {
+    setIsNew(false);
+    setDraft({ ...e, status: viewingStatus(e.status) });
+  }
+  function change(p: Partial<Entry>) {
+    setDraft((d) => d && { ...d, ...p });
+    onDirty(true);
+  }
+  function save(e: Entry) {
+    void run(async () => {
+      await API.Save(e);
+      const rows = await load();
+      onDirty(false);
+      setDraft(undefined);
+      setIsNew(false);
+      if (e.id) {
+        setProfile(rows.find((r) => r.id === e.id));
+      } else list("");
+    });
+  }
+  function link(provider: string, id: string) {
+    void run(async () => {
+      await API.LinkCatalog(profile?.id ?? "", provider, id);
+      const rows = await load();
+      const found = rows.find((e) =>
+        profile?.id
+          ? e.id === profile.id
+          : e.catalog?.provider === provider && e.catalog.id === id,
+      );
+      if (found) show(found);
+    });
+  }
+  const back = () => {
+    if (canLeave()) {
+      setDraft(undefined);
+      setProfile(undefined);
+      setIsNew(false);
+      onDirty(false);
+      setError("");
+    }
+  };
   return (
-    <section aria-label="Biblioteca de Anime">
-      <h1>Anime</h1>
-      {error && <p role="alert">{error}</p>}
-      {draft ? (
+    <section className="anime-workspace manhwa-workspace" aria-label="Anime">
+      {error && (
+        <p role="alert" className="error-banner">
+          {error}
+        </p>
+      )}
+      {profile || draft ? (
         <>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => {
-              if (canLeave()) {
-                onDirty(false);
-                setDraft(undefined);
-              }
-            }}
-          >
-            Volver a Anime
+          <button className="back-link" disabled={busy} onClick={back}>
+            ‹ {tr("Back to Anime", "Volver a Anime")}
           </button>
-          <form className="portal-card" onSubmit={submit}>
-            <h2>{draft.id ? draft.title : "Añadir anime"}</h2>
-            <fieldset disabled={busy}>
-              <label>
-                Título
-                <input
-                  required
-                  value={draft.title}
-                  onChange={(e) => change({ title: e.target.value })}
-                />
-              </label>
-              <label>
-                Formato
-                <input
-                  value={draft.format ?? ""}
-                  onChange={(e) => change({ format: e.target.value })}
-                />
-              </label>
-              <label>
-                Estado
-                <select
-                  value={draft.status}
-                  onChange={(e) => change({ status: e.target.value })}
+          {profile && (
+            <div className="manhwa-profile anime-profile">
+              <div className="anime-profile-cover">{cover(profile, false)}</div>
+              <section className="portal-card manhwa-summary">
+                <div className="card-heading">
+                  <h1>{profile.title}</h1>
+                </div>
+                <nav
+                  className="status-tabs"
+                  aria-label={tr(
+                    "Anime profile sections",
+                    "Secciones de la ficha",
+                  )}
                 >
-                  {animeStatuses.map(([id, label]) => (
-                    <option key={id} value={id}>
+                  {[
+                    ["summary", tr("Overview", "Resumen")],
+                    ["notes", tr("Notes", "Notas")],
+                    ["catalog", tr("Catalog", "Catálogo")],
+                  ].map(([id, label]) => (
+                    <button
+                      key={id}
+                      aria-pressed={tab === id}
+                      onClick={() => setTab(id)}
+                    >
                       {label}
-                    </option>
+                    </button>
                   ))}
-                </select>
-              </label>
-              <label>
-                Episodios vistos
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.watched ?? ""}
-                  onChange={(e) =>
-                    change({
-                      watched:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Total de episodios
-                <input
-                  type="number"
-                  min={1}
-                  placeholder={draft.catalog?.total?.toString()}
-                  value={draft.total ?? ""}
-                  onChange={(e) =>
-                    change({
-                      total:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Puntaje
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  step={0.25}
-                  value={draft.rating ?? ""}
-                  onChange={(e) =>
-                    change({
-                      rating:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Fecha de inicio
-                <input
-                  type="date"
-                  value={draft.startedOn ?? ""}
-                  onChange={(e) => change({ startedOn: e.target.value })}
-                />
-              </label>
-              <label>
-                Fecha de finalización
-                <input
-                  type="date"
-                  value={draft.finishedOn ?? ""}
-                  onChange={(e) => change({ finishedOn: e.target.value })}
-                />
-              </label>
-              <label>
-                Notas
-                <textarea
-                  value={draft.notes ?? ""}
-                  onChange={(e) => change({ notes: e.target.value })}
-                />
-              </label>
-              <label>
-                Etiquetas (separadas por comas)
-                <input
-                  value={draft.tags?.join(",") ?? ""}
-                  onChange={(e) => change({ tags: e.target.value.split(",") })}
-                />
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={draft.favorite ?? false}
-                  onChange={(e) => change({ favorite: e.target.checked })}
-                />{" "}
-                Favorito
-              </label>
-              <button className="primary" type="submit">
-                Guardar anime
-              </button>
-            </fieldset>
-          </form>
-          {draft.catalog && (
-            <p>
-              Catálogo: {draft.catalog.title} · {draft.catalog.provider}
-            </p>
+                </nav>
+                {tab === "summary" && (
+                  <dl className="profile-facts">
+                    <div>
+                      <dt>{labels.format}</dt>
+                      <dd>{formatLabel(formatOf(profile))}</dd>
+                    </div>
+                    <div>
+                      <dt>{labels.watched}</dt>
+                      <dd>
+                        {profile.id
+                          ? watchProgress(profile)
+                          : (totalOf(profile) ?? "?")}
+                      </dd>
+                    </div>
+                    {profile.id && (
+                      <div>
+                        <dt>{labels.rating}</dt>
+                        <dd>{profile.rating ?? "—"}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+                {tab === "summary" && profile.catalog?.synopsis && (
+                  <p className="anime-synopsis">{profile.catalog.synopsis}</p>
+                )}
+                {tab === "notes" && (
+                  <>
+                    <p>
+                      {profile.notes ||
+                        tr("No notes yet.", "Todavía no hay notas.")}
+                    </p>
+                    <div className="classification-terms">
+                      {profile.tags?.map((tag) => (
+                        <span key={tag} className="classification-chip">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {tab === "catalog" && (
+                  <>
+                    <p>
+                      {profile.catalog
+                        ? `${profile.catalog.title} · ${profile.catalog.provider}`
+                        : tr("No catalog link", "Sin vínculo de catálogo")}
+                    </p>
+                    {profile.malID && <p>MyAnimeList · {profile.malID}</p>}
+                    {profile.id && !localOnly && !draft && (
+                      <div className="catalog-actions">
+                        <label>
+                          {tr("Search catalog", "Buscar en catálogo")}
+                          <input
+                            type="search"
+                            value={linkQuery}
+                            onChange={(e) => {
+                              setLinkQuery(e.target.value);
+                              setLinkResults([]);
+                            }}
+                          />
+                        </label>
+                        <button
+                          className="secondary"
+                          disabled={busy || !linkQuery.trim()}
+                          onClick={() =>
+                            void run(async () =>
+                              setLinkResults(
+                                (await API.Search(linkQuery)) ?? [],
+                              ),
+                            )
+                          }
+                        >
+                          {tr("Search catalog", "Buscar en catálogo")}
+                        </button>
+                        {profile.malID && (
+                          <button
+                            className="secondary"
+                            disabled={busy}
+                            onClick={() => link("", "")}
+                          >
+                            {tr(
+                              "Link by MyAnimeList ID",
+                              "Vincular por ID de MyAnimeList",
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {linkResults.map((c) => (
+                      <button
+                        className="secondary"
+                        key={`${c.provider}:${c.id}`}
+                        disabled={busy}
+                        onClick={() => link(c.provider, c.id)}
+                      >
+                        {tr("Link", "Vincular")} · {c.title}
+                      </button>
+                    ))}
+                  </>
+                )}
+              </section>
+              <section className="portal-card manhwa-tracking">
+                <h2>{tr("Tracking", "Seguimiento")}</h2>
+                {profile.id ? (
+                  <fieldset disabled={busy || !!draft}>
+                    <label>
+                      {labels.status}
+                      <select
+                        value={viewingStatus(profile.status)}
+                        onChange={(e) =>
+                          save({ ...profile, status: e.target.value })
+                        }
+                      >
+                        {statuses.map((s) => (
+                          <option key={s} value={s}>
+                            {statusLabel(s)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <p>
+                      {tr("Episodes watched", "Episodios vistos")} ·{" "}
+                      {watchProgress(profile)}
+                    </p>
+                    <div className="catalog-actions">
+                      <button
+                        className="secondary"
+                        disabled={!profile.watched}
+                        onClick={() =>
+                          save({
+                            ...profile,
+                            watched: Math.max(0, (profile.watched ?? 0) - 1),
+                          })
+                        }
+                      >
+                        −1
+                      </button>
+                      <button
+                        className="secondary"
+                        onClick={() =>
+                          save({
+                            ...profile,
+                            watched: (profile.watched ?? 0) + 1,
+                          })
+                        }
+                      >
+                        +1
+                      </button>
+                      <button
+                        className="secondary"
+                        onClick={() =>
+                          save({ ...profile, favorite: !profile.favorite })
+                        }
+                      >
+                        {profile.favorite
+                          ? tr("Remove favorite", "Quitar favorito")
+                          : tr("Add favorite", "Marcar favorito")}
+                      </button>
+                    </div>
+                    <button className="primary" onClick={() => edit(profile)}>
+                      {tr("Edit anime", "Editar anime")}
+                    </button>
+                  </fieldset>
+                ) : (
+                  profile.catalog && (
+                    <button
+                      className="primary"
+                      disabled={busy || localOnly}
+                      onClick={() =>
+                        link(profile.catalog!.provider, profile.catalog!.id)
+                      }
+                    >
+                      {tr("Add anime", "Añadir anime")}
+                    </button>
+                  )
+                )}
+              </section>
+            </div>
           )}
-          {draft.id && !localOnly && (
-            <section className="portal-card">
-              <h2>Vincular al catálogo</h2>
-              <label>
-                Buscar título en catálogo
-                <input
-                  type="search"
-                  disabled={busy}
-                  value={linkQuery}
-                  onChange={(e) => {
-                    setLinkQuery(e.target.value);
-                    setCandidates([]);
-                    setCatalogSearched(false);
-                  }}
-                />
-              </label>
-              <button
-                className="secondary"
-                disabled={busy || !linkQuery.trim()}
-                onClick={() => void search(linkQuery)}
-              >
-                Buscar en catálogo
-              </button>
-              {catalogSearched && !candidates.length && <p>Sin resultados.</p>}
-              {candidates.map((c) => (
-                <p key={`${c.provider}:${c.id}`}>
-                  {c.title} · {c.format} · {c.provider}{" "}
-                  <button
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => link(c.provider, c.id)}
-                  >
-                    Vincular {c.title}
-                  </button>
-                </p>
-              ))}
-            </section>
-          )}
-          {draft.malID && (
-            <button
-              className="secondary"
-              disabled={busy || localOnly}
-              onClick={() => link("", "")}
+          {draft && (
+            <form
+              className="portal-card manhwa-editor"
+              onSubmit={(e) => {
+                e.preventDefault();
+                save(draft);
+              }}
             >
-              Vincular por ID de MyAnimeList
-            </button>
+              <h2>
+                {isNew
+                  ? tr("Add anime", "Añadir anime")
+                  : tr("Edit anime", "Editar anime")}
+              </h2>
+              <fieldset disabled={busy} className="manhwa-fields">
+                <label>
+                  {labels.title}
+                  <input
+                    required
+                    value={draft.title}
+                    onChange={(e) => change({ title: e.target.value })}
+                  />
+                </label>
+                <label>
+                  {labels.format}
+                  <input
+                    value={draft.format ?? ""}
+                    onChange={(e) => change({ format: e.target.value })}
+                  />
+                </label>
+                <label>
+                  {labels.status}
+                  <select
+                    value={draft.status}
+                    onChange={(e) => change({ status: e.target.value })}
+                  >
+                    {statuses.map((s) => (
+                      <option key={s} value={s}>
+                        {statusLabel(s)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {(
+                  [
+                    ["watched", tr("Episodes watched", "Episodios vistos"), 0],
+                    ["total", tr("Total episodes", "Total de episodios"), 1],
+                    ["rating", labels.rating, 1],
+                  ] as const
+                ).map(([key, label, min]) => (
+                  <label key={key}>
+                    {label}
+                    <input
+                      type="number"
+                      min={min}
+                      max={key === "rating" ? 10 : undefined}
+                      step={key === "rating" ? 0.25 : 1}
+                      value={draft[key] ?? ""}
+                      onChange={(e) =>
+                        change({
+                          [key]:
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+                <label>
+                  {tr("Start date", "Fecha de inicio")}
+                  <input
+                    type="date"
+                    value={draft.startedOn ?? ""}
+                    onChange={(e) => change({ startedOn: e.target.value })}
+                  />
+                </label>
+                <label>
+                  {tr("Finish date", "Fecha de finalización")}
+                  <input
+                    type="date"
+                    value={draft.finishedOn ?? ""}
+                    onChange={(e) => change({ finishedOn: e.target.value })}
+                  />
+                </label>
+                <label>
+                  {tr("Notes", "Notas")}
+                  <textarea
+                    value={draft.notes ?? ""}
+                    onChange={(e) => change({ notes: e.target.value })}
+                  />
+                </label>
+                <label>
+                  {tr(
+                    "Tags (comma-separated)",
+                    "Etiquetas (separadas por comas)",
+                  )}
+                  <input
+                    value={draft.tags?.join(",") ?? ""}
+                    onChange={(e) =>
+                      change({ tags: e.target.value.split(",") })
+                    }
+                  />
+                </label>
+                <button className="primary">
+                  {tr("Save anime", "Guardar anime")}
+                </button>
+                {profile && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      if (canLeave()) {
+                        setDraft(undefined);
+                        onDirty(false);
+                      }
+                    }}
+                  >
+                    {tr("Cancel", "Cancelar")}
+                  </button>
+                )}
+              </fieldset>
+            </form>
           )}
         </>
       ) : (
         <>
-          <div className="storygraph-toolbar">
-            <button
-              className="secondary"
-              aria-pressed={view === "portal"}
-              onClick={() => setView("portal")}
-            >
-              Portal
-            </button>
-            <button
-              className="secondary"
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
-            >
-              Listado
-            </button>
-            <button className="primary" disabled={busy} onClick={() => open()}>
-              Añadir anime
-            </button>
-          </div>
-          <div className="storygraph-toolbar">
-            <label>
-              Buscar anime
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setCandidates([]);
-                  setCatalogSearched(false);
+          {view === "list" && (
+            <div className="list-navigation">
+              <button
+                className="back-link list-back"
+                onClick={() => {
+                  setView("portal");
+                  setQuery("");
                 }}
-              />
-            </label>
-            <button
-              className="secondary"
-              disabled={busy || localOnly || !query.trim()}
-              onClick={() => void search()}
-            >
-              Buscar en catálogo
-            </button>
-            <label>
-              Formato
-              <select
-                value={format}
-                onChange={(e) => setFormat(e.target.value)}
               >
-                <option value="">Todos</option>
-                {formats.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {view === "list" && (
-              <label>
-                Estado
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                >
-                  <option value="">Todos</option>
-                  {animeStatuses.map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-          {catalogSearched && (
-            <section className="portal-card">
-              <h2>Resultados del catálogo</h2>
-              {candidates.length === 0 && <p>Sin resultados.</p>}
-              {candidates.map((c) => (
-                <p key={`${c.provider}:${c.id}`}>
-                  {c.title} · {c.format} · {c.provider}{" "}
-                  {
-                    <button
-                      disabled={busy}
-                      className="secondary"
-                      onClick={() => link(c.provider, c.id)}
-                    >
-                      Añadir {c.title}
-                    </button>
-                  }
-                </p>
-              ))}
-            </section>
-          )}
-          {view === "portal" && (
-            <section className="portal-card">
-              <h2>Estados</h2>
-              <div className="storygraph-toolbar">
-                {animeStatuses.map(([id, label]) => (
+                ‹ {tr("Anime portal", "Portal de Anime")}
+              </button>
+              <nav className="status-tabs" aria-label={labels.status}>
+                <button aria-pressed={!status} onClick={() => setStatus("")}>
+                  {tr("All", "Todos")}
+                </button>
+                {statuses.map((s) => (
                   <button
-                    key={id}
-                    className="secondary"
-                    onClick={() => {
-                      setStatus(id);
-                      setView("list");
-                    }}
+                    key={s}
+                    aria-pressed={status === s}
+                    onClick={() => setStatus(s)}
                   >
-                    {label} · {entries.filter((e) => e.status === id).length}
+                    {statusLabel(s)}
                   </button>
                 ))}
-              </div>
-            </section>
+              </nav>
+            </div>
           )}
-          <section className="portal-card">
-            <h2>{view === "portal" ? "Viendo" : "Mi lista"}</h2>
-            <ul>
-              {(view === "portal"
-                ? entries.filter((e) => e.status === "watching").slice(0, 12)
-                : visible
-              ).map((e) => (
-                <li key={e.id}>
+          <div className="page-heading">
+            <h1>
+              {view === "list"
+                ? status
+                  ? statusLabel(status)
+                  : tr("Anime library", "Biblioteca de Anime")
+                : "Anime"}
+            </h1>
+            <button className="primary" onClick={add}>
+              {tr("Add anime", "Añadir anime")}
+            </button>
+          </div>
+          <div className="search-root search-box" ref={root}>
+            <Icon name="search" size={17} />
+            <input
+              type="search"
+              aria-label={tr("Search Anime", "Buscar anime")}
+              placeholder={tr("Search Anime", "Buscar anime")}
+              value={query}
+              onFocus={() => setOpen(true)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setOpen(false);
+                if (e.key === "Enter") all();
+              }}
+            />
+            {open && query.trim() && (
+              <div className="search-popover">
+                <ul>
+                  {localSuggestions.map((e) => (
+                    <li key={e.id}>
+                      <button className="quiet" onClick={() => show(e)}>
+                        <span>{e.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                  {remote.slice(0, 5).map((c) => (
+                    <li key={`${c.provider}:${c.id}`}>
+                      <button className="quiet" onClick={() => showCatalog(c)}>
+                        <span>
+                          {c.title}
+                          <small>{c.provider}</small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button className="search-all" onClick={all}>
+                  {tr("View all results", "Ver todos los resultados")} ›
+                </button>
+              </div>
+            )}
+          </div>
+          {view === "portal" ? (
+            <div className="novel-portal anime-portal">
+              <section className="portal-card novel-library-summary">
+                <div className="card-heading">
+                  <h2>{tr("Your library", "Tu biblioteca")}</h2>
                   <button
-                    className="quiet"
-                    disabled={busy}
-                    onClick={() => open(e)}
+                    className="quiet novel-library-all"
+                    onClick={() => list("")}
                   >
-                    {e.title}
-                  </button>{" "}
-                  · {e.watched ?? "—"}/{e.total ?? e.catalog?.total ?? "?"}
-                </li>
-              ))}
-            </ul>
-          </section>
+                    {tr("View all", "Ver todos")} · {entries.length}
+                  </button>
+                </div>
+                <div className="novel-state-counts">
+                  {statuses.map((s, index) => (
+                    <button key={s} onClick={() => list(s)}>
+                      <span
+                        className="volume-state-dot"
+                        style={{ background: statusColors[index] }}
+                      />
+                      <span>{statusLabel(s)}</span>
+                      <strong>
+                        {
+                          entries.filter((e) => viewingStatus(e.status) === s)
+                            .length
+                        }
+                      </strong>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section className="portal-card anime-stats">
+                <h2>
+                  {tr("Viewing statistics", "Estadísticas de visualización")}
+                </h2>
+                <div>
+                  {[
+                    [entries.length, tr("Titles", "Títulos")],
+                    [
+                      entries.reduce((n, e) => n + (e.watched ?? 0), 0),
+                      tr("Episodes watched", "Episodios vistos"),
+                    ],
+                    [
+                      entries.filter((e) => e.status === "watched").length,
+                      tr("Completed titles", "Títulos completados"),
+                    ],
+                    [
+                      entries.filter((e) => e.rating != null).length,
+                      tr("Rated titles", "Títulos puntuados"),
+                    ],
+                  ].map(([n, label]) => (
+                    <p key={label}>
+                      <strong>{n}</strong>
+                      <span>{label}</span>
+                    </p>
+                  ))}
+                </div>
+              </section>
+              <div className="anime-shelves">
+                {shelf(statusLabel("watching"), recent, "watching")}
+                {shelf(
+                  statusLabel("upcoming"),
+                  entries.filter((e) => e.status === "upcoming").slice(0, 5),
+                  "upcoming",
+                )}
+              </div>
+              {shelf(
+                tr("Favorites", "Favoritos"),
+                entries.filter((e) => e.favorite),
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="storygraph-toolbar anime-filters">
+                <label>
+                  {labels.title}
+                  <input
+                    type="search"
+                    value={committed}
+                    onChange={(e) => setCommitted(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {labels.format}
+                  <select
+                    value={format}
+                    onChange={(e) => setFormat(e.target.value)}
+                  >
+                    <option value="">{tr("All", "Todos")}</option>
+                    {[...new Set(entries.map(formatOf))]
+                      .filter(Boolean)
+                      .sort()
+                      .map((f) => (
+                        <option key={f} value={f}>
+                          {formatLabel(f)}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  {labels.watched}
+                  <select
+                    value={progress}
+                    onChange={(e) => setProgress(e.target.value)}
+                  >
+                    <option value="">{tr("All", "Todos")}</option>
+                    <option value="progress">
+                      {tr("Started", "Empezados")}
+                    </option>
+                    <option value="zero">0</option>
+                    <option value="unknown">
+                      {tr("Unknown", "Desconocido")}
+                    </option>
+                  </select>
+                </label>
+                <label>
+                  {labels.rating}
+                  <select
+                    value={rating}
+                    onChange={(e) => setRating(e.target.value)}
+                  >
+                    <option value="">{tr("All", "Todos")}</option>
+                    <option value="unrated">
+                      {tr("Unrated", "Sin puntaje")}
+                    </option>
+                    {[6, 7, 8, 9, 10].map((n) => (
+                      <option key={n} value={n}>
+                        {n}+
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {committed &&
+                query.trim() === committed &&
+                remote.length > 0 &&
+                !localOnly && (
+                  <section className="portal-card">
+                    <h2>{tr("Catalog results", "Resultados del catálogo")}</h2>
+                    <ul className="anime-results">
+                      {remote.map((c) => (
+                        <li key={`${c.provider}:${c.id}`}>
+                          <button
+                            className="quiet"
+                            onClick={() => showCatalog(c)}
+                          >
+                            {c.title} · {c.provider}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              <div className="novel-list-table-wrap">
+                <table className="novel-list-table">
+                  <thead>
+                    <tr>
+                      {columns.map((c) => (
+                        <th
+                          key={c}
+                          scope="col"
+                          aria-sort={
+                            sort.column === c
+                              ? sort.asc
+                                ? "ascending"
+                                : "descending"
+                              : undefined
+                          }
+                        >
+                          <button
+                            className="quiet"
+                            onClick={() =>
+                              setSort({
+                                column: c,
+                                asc:
+                                  sort.column === c
+                                    ? !sort.asc
+                                    : c !== "rating" && c !== "watched",
+                              })
+                            }
+                          >
+                            {labels[c]}
+                            {sort.column === c && (sort.asc ? " ↑" : " ↓")}
+                          </button>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((e) => (
+                      <tr key={e.id}>
+                        <td>
+                          <button
+                            className="quiet novel-list-title"
+                            onClick={() => show(e)}
+                          >
+                            <span className="novel-list-cover">{cover(e)}</span>
+                            {e.title}
+                          </button>
+                        </td>
+                        <td>{formatLabel(formatOf(e))}</td>
+                        <td>{statusLabel(e.status)}</td>
+                        <td>{watchProgress(e)}</td>
+                        <td>{e.rating ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!visible.length && (
+                <p className="empty-state">
+                  {tr(
+                    "No matching titles in your library.",
+                    "No hay títulos que coincidan en tu biblioteca.",
+                  )}
+                </p>
+              )}
+            </>
+          )}
         </>
-      )}
-      {draft?.catalog?.coverURL && (
-        <div className="cover-frame">
-          <CatalogImage url={draft.catalog.coverURL} fallback={null} />
-        </div>
       )}
     </section>
   );

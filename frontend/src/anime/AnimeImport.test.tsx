@@ -5,7 +5,7 @@ import AnimeImport from "./AnimeImport";
 const api = vi.hoisted(() => ({
   ReviewImport: vi.fn(),
   OpenImport: vi.fn(),
-  ApplyImport: vi.fn(),
+  ApplyReviewedImport: vi.fn(),
   MatchImportBatch: vi.fn(),
 }));
 vi.mock(
@@ -33,7 +33,7 @@ it("reviews and imports local Anime records without calling a catalog", async ()
       },
     ],
   });
-  api.ApplyImport.mockResolvedValue(1);
+  api.ApplyReviewedImport.mockResolvedValue({ count: 1, backup: "" });
   render(<AnimeImport localOnly onBusy={vi.fn()} />);
   fireEvent.click(
     screen.getByRole("button", { name: "Abrir exportación XML de Anime" }),
@@ -43,7 +43,10 @@ it("reviews and imports local Anime records without calling a catalog", async ()
     screen.getByRole("button", { name: "Buscar vínculos por ID" }),
   ).toHaveProperty("disabled", true);
   fireEvent.click(screen.getByRole("button", { name: "Aplicar importación" }));
-  expect(await screen.findByText("Entradas agregadas: 1")).toBeTruthy();
-  expect(api.ApplyImport).toHaveBeenCalledExactlyOnceWith("reviewed");
+  expect(await screen.findByText("Entradas aplicadas: 1")).toBeTruthy();
+  expect(api.ApplyReviewedImport).toHaveBeenCalledExactlyOnceWith(
+    "reviewed",
+    false,
+  );
   expect(api.MatchImportBatch).not.toHaveBeenCalled();
 });

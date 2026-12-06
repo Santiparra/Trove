@@ -25,6 +25,7 @@ type Entry struct {
 	Notes      string        `json:"notes,omitempty"`
 	Tags       []string      `json:"tags,omitempty"`
 	Favorite   bool          `json:"favorite,omitempty"`
+	UpdatedAt  string        `json:"updatedAt,omitempty"`
 	Catalog    *CatalogEntry `json:"catalog,omitempty"`
 }
 
@@ -39,7 +40,7 @@ func (e Entry) Validate() error {
 		}
 	}
 	switch e.Status {
-	case "to-watch", "up-next", "watching", "watched", "paused", "did-not-finish", "caught-up":
+	case "to-watch", "up-next", "watching", "watched", "paused", "did-not-finish", "caught-up", "upcoming":
 	default:
 		return errors.New("invalid anime viewing status")
 	}

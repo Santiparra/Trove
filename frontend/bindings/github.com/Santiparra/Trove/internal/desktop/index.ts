@@ -28,6 +28,7 @@ export {
 
 export {
     AnimeImportPreview,
+    AnimeImportResult,
     BookReadingChoices,
     CatalogPreview,
     CatalogState,

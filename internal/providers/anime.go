@@ -86,14 +86,14 @@ func (c *AnimeCatalog) request(ctx context.Context, ep *animeEndpoint, path, bod
 type kitsuAnime struct {
 	ID, Type   string
 	Attributes struct {
-		CanonicalTitle, Subtype string
-		EpisodeCount            *int
-		PosterImage             struct{ Small string }
+		CanonicalTitle, Subtype, Synopsis string
+		EpisodeCount                      *int
+		PosterImage                       struct{ Small string }
 	}
 }
 
 func (k kitsuAnime) entry(malID string) anime.CatalogEntry {
-	return anime.CatalogEntry{Provider: "kitsu", ID: k.ID, MALID: malID, Title: k.Attributes.CanonicalTitle, Format: k.Attributes.Subtype, Total: animeTotal(k.Attributes.EpisodeCount), CoverURL: k.Attributes.PosterImage.Small}
+	return anime.CatalogEntry{Provider: "kitsu", ID: k.ID, MALID: malID, Title: k.Attributes.CanonicalTitle, Format: k.Attributes.Subtype, Total: animeTotal(k.Attributes.EpisodeCount), CoverURL: k.Attributes.PosterImage.Small, Synopsis: plain(k.Attributes.Synopsis)}
 }
 
 func animeTotal(n *int) *int {
@@ -318,7 +318,7 @@ func (c *AnimeCatalog) Detail(ctx context.Context, provider, id string) (anime.C
 }
 
 func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anime.CatalogEntry, error) {
-	query := `query($value: String!) { animes(` + arg + `: $value, limit: 12) { id malId name english kind episodes poster { originalUrl } } }`
+	query := `query($value: String!) { animes(` + arg + `: $value, limit: 12) { id malId name english kind episodes description poster { originalUrl } } }`
 	body, err := json.Marshal(map[string]any{"query": query, "variables": map[string]string{"value": value}})
 	if err != nil {
 		return nil, err
@@ -327,9 +327,9 @@ func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anim
 		Errors []json.RawMessage
 		Data   struct {
 			Animes []struct {
-				ID, MALID, Name, English, Kind string
-				Episodes                       *int
-				Poster                         struct{ OriginalURL string }
+				ID, MALID, Name, English, Kind, Description string
+				Episodes                                    *int
+				Poster                                      struct{ OriginalURL string }
 			}
 		}
 	}
@@ -345,7 +345,7 @@ func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anim
 		if strings.TrimSpace(title) == "" {
 			title = v.Name
 		}
-		e := anime.CatalogEntry{Provider: "shikimori", ID: v.ID, MALID: v.MALID, Title: title, Format: v.Kind, Total: animeTotal(v.Episodes), CoverURL: v.Poster.OriginalURL}
+		e := anime.CatalogEntry{Provider: "shikimori", ID: v.ID, MALID: v.MALID, Title: title, Format: v.Kind, Total: animeTotal(v.Episodes), CoverURL: v.Poster.OriginalURL, Synopsis: plain(v.Description)}
 		if e.Valid() {
 			items = append(items, e)
 		}

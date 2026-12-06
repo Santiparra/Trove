@@ -18,6 +18,7 @@ type animeStore interface {
 	ListAnime(context.Context) ([]anime.Entry, error)
 	SaveAnime(context.Context, anime.Entry, bool) error
 	AddAnimeBatch(context.Context, []anime.Entry) (int, error)
+	ReplaceAnimeImport(context.Context, []anime.Entry, bool) (string, error)
 }
 
 type animeCatalog interface {
@@ -103,13 +104,19 @@ type Anime struct {
 	draft      []anime.Entry
 	file       string
 	draftEpoch uint64
+	policy     string
+	decisions  map[string]string
 }
 
 type AnimeImportPreview struct {
-	File  string        `json:"file"`
-	Rows  []anime.Entry `json:"rows"`
-	Kept  []string      `json:"kept"`
-	Token string        `json:"token"`
+	File      string            `json:"file"`
+	Rows      []anime.Entry     `json:"rows"`
+	Kept      []string          `json:"kept"`
+	Token     string            `json:"token"`
+	Policy    string            `json:"policy"`
+	Decisions map[string]string `json:"decisions"`
+	Updated   []string          `json:"updated"`
+	Removed   int               `json:"removed"`
 }
 
 func NewAnime(store animeStore, library *Library, catalog animeCatalog, pick func() (string, error)) *Anime {
@@ -130,6 +137,7 @@ func (a *Anime) Save(e anime.Entry) error {
 	}
 	create := e.ID == ""
 	e.Title = strings.TrimSpace(e.Title)
+	e.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
 	if create {
 		e.ID = rand.Text()
 		e.MALID = ""
@@ -165,6 +173,12 @@ func (a *Anime) Search(query string) ([]anime.CatalogEntry, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	return a.catalog.Search(ctx, query)
+}
+
+func (a *Anime) CatalogDetail(provider, id string) (anime.CatalogEntry, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return a.catalog.Detail(ctx, provider, id)
 }
 
 // LinkCatalog fetches trusted metadata rather than accepting a snapshot from the UI.
@@ -252,6 +266,7 @@ func (a *Anime) OpenImport() (AnimeImportPreview, error) {
 		return AnimeImportPreview{}, errors.New("library changed; try again")
 	}
 	a.draft, a.file, a.draftEpoch = entries, filepath.Base(path), epoch
+	a.policy, a.decisions = "add", map[string]string{}
 	return a.preview()
 }
 
@@ -275,13 +290,99 @@ func (a *Anime) preview() (AnimeImportPreview, error) {
 			ids[e.MALID] = true
 		}
 	}
-	kept := []string{}
+	kept, updated := []string{}, []string{}
 	for _, e := range a.draft {
-		if ids[e.MALID] {
-			kept = append(kept, e.ID)
+		if ids[e.MALID] && a.decisions[e.ID] != "skip" {
+			if a.policy == "update" {
+				updated = append(updated, e.ID)
+			} else if a.policy == "add" {
+				kept = append(kept, e.ID)
+			}
 		}
 	}
-	return AnimeImportPreview{File: a.file, Rows: a.draft, Kept: kept, Token: storygraph.Digest([]any{a.draftEpoch, a.draft, kept})}, nil
+	decisions := map[string]string{}
+	for id, value := range a.decisions {
+		decisions[id] = value
+	}
+	removed := 0
+	if a.policy == "replace" {
+		removed = len(items)
+	}
+	return AnimeImportPreview{File: a.file, Rows: a.draft, Kept: kept, Updated: updated, Policy: a.policy, Decisions: decisions, Removed: removed, Token: storygraph.Digest([]any{a.draftEpoch, a.draft, items, a.policy, decisions})}, nil
+}
+
+func (a *Anime) ConfigureImport(token, policy, id, decision string) (AnimeImportPreview, error) {
+	a.library.gate.Lock()
+	defer a.library.gate.Unlock()
+	p, err := a.preview()
+	if err != nil {
+		return p, err
+	}
+	if token == "" || p.Token != token || a.library.closing {
+		return p, errors.New("review the import again")
+	}
+	if policy != "" {
+		if !storygraph.ValidPolicy(policy) {
+			return p, errors.New("invalid import policy")
+		}
+		a.policy = policy
+	} else {
+		if decision != "local" && decision != "skip" && decision != "" {
+			return p, errors.New("invalid import decision")
+		}
+		found := false
+		for _, row := range p.Rows {
+			if row.ID == id {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return p, errors.New("anime row not found")
+		}
+		a.decisions[id] = decision
+	}
+	return a.preview()
+}
+
+// LinkImportCandidate verifies the selected catalog entry before updating the draft.
+func (a *Anime) LinkImportCandidate(token, rowID, provider, id string) (AnimeImportPreview, error) {
+	p, err := a.ReviewImport()
+	if err != nil {
+		return p, err
+	}
+	if token == "" || p.Token != token {
+		return p, errors.New("review the import again")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	match, err := a.catalog.Detail(ctx, provider, id)
+	if err != nil {
+		return p, err
+	}
+	a.library.gate.Lock()
+	defer a.library.gate.Unlock()
+	p, err = a.preview()
+	if err != nil {
+		return p, err
+	}
+	if p.Token != token || a.library.closing {
+		return p, errors.New("review the import again")
+	}
+	next := append([]anime.Entry(nil), a.draft...)
+	for i, row := range next {
+		if row.ID != rowID {
+			continue
+		}
+		if !match.Valid() || match.MALID != row.MALID {
+			return p, errors.New("catalog entry does not match the saved MyAnimeList ID")
+		}
+		next[i].Catalog = &match
+		a.draft = next
+		delete(a.decisions, rowID)
+		return a.preview()
+	}
+	return p, errors.New("anime row not found")
 }
 
 // MatchImportRow keeps catalog calls bounded and makes unresolved entries
@@ -336,21 +437,124 @@ func (a *Anime) MatchImportRow(token, id string) (AnimeImportPreview, error) {
 }
 
 func (a *Anime) ApplyImport(token string) (int, error) {
+	n, _, err := a.applyImport(token, false)
+	return n, err
+}
+
+type AnimeImportResult struct {
+	Count  int    `json:"count"`
+	Backup string `json:"backup"`
+}
+
+func (a *Anime) ApplyReviewedImport(token string, confirmRebuild bool) (AnimeImportResult, error) {
+	n, path, err := a.applyImport(token, confirmRebuild)
+	return AnimeImportResult{Count: n, Backup: path}, err
+}
+
+func (a *Anime) applyImport(token string, confirmRebuild bool) (int, string, error) {
 	a.library.gate.Lock()
 	defer a.library.gate.Unlock()
 	if a.library.closing {
-		return 0, errors.New("library is closing")
+		return 0, "", errors.New("library is closing")
 	}
 	p, err := a.preview()
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	if token == "" || p.Token != token {
-		return 0, errors.New("review the updated import impact before applying")
+		return 0, "", errors.New("review the updated import impact before applying")
 	}
-	n, err := a.store.AddAnimeBatch(context.Background(), p.Rows)
+	ctx := context.Background()
+	entries := []anime.Entry{}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	for _, row := range p.Rows {
+		if p.Decisions[row.ID] == "skip" {
+			continue
+		}
+		if p.Decisions[row.ID] == "local" {
+			row.Catalog = nil
+		}
+		row.UpdatedAt = now
+		entries = append(entries, row)
+	}
+	if p.Policy == "replace" && (!confirmRebuild || len(entries) == 0) {
+		return 0, "", errors.New("confirm rebuilding Anime with at least one entry")
+	}
+	var n int
+	var path string
+	switch p.Policy {
+	case "update":
+		current, e := a.store.ListAnime(ctx)
+		if e != nil {
+			return 0, "", e
+		}
+		matches := map[string]int{}
+		for i, row := range current {
+			if row.MALID != "" {
+				matches[row.MALID] = i
+			}
+		}
+		for _, row := range entries {
+			if i, ok := matches[row.MALID]; ok {
+				old := current[i]
+				old.Status = row.Status
+				if row.Watched != nil {
+					old.Watched = row.Watched
+				}
+				if row.Total != nil {
+					old.Total = row.Total
+				}
+				if row.Rating != nil {
+					old.Rating = row.Rating
+				}
+				if row.StartedOn != "" {
+					old.StartedOn = row.StartedOn
+				}
+				if row.FinishedOn != "" {
+					old.FinishedOn = row.FinishedOn
+				}
+				if row.Format != "" {
+					old.Format = row.Format
+				}
+				if old.Catalog == nil {
+					old.Catalog = row.Catalog
+				}
+				if old.Notes == "" {
+					old.Notes = row.Notes
+				}
+				for _, tag := range row.Tags {
+					found := false
+					for _, prior := range old.Tags {
+						if strings.EqualFold(prior, tag) {
+							found = true
+							break
+						}
+					}
+					if !found {
+						old.Tags = append(old.Tags, tag)
+					}
+				}
+				if storygraph.Digest(old) != storygraph.Digest(current[i]) {
+					old.UpdatedAt = now
+					current[i] = old
+					n++
+				}
+			} else {
+				current = append(current, row)
+				n++
+			}
+		}
+		if n > 0 {
+			path, err = a.store.ReplaceAnimeImport(ctx, current, false)
+		}
+	case "replace":
+		path, err = a.store.ReplaceAnimeImport(ctx, entries, true)
+		n = len(entries)
+	default:
+		n, err = a.store.AddAnimeBatch(ctx, entries)
+	}
 	if err == nil {
 		a.draft = nil
 	}
-	return n, err
+	return n, path, err
 }

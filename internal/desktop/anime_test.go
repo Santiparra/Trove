@@ -132,4 +132,54 @@ func TestAnimeImportReviewAppliesLinkedAndLocalRows(t *testing.T) {
 	if err != nil || len(p.Kept) != 2 {
 		t.Fatalf("reimport: %+v, %v", p, err)
 	}
+	rows[0].Notes = "Local note"
+	rows[0].Status = "paused"
+	if err := svc.Save(rows[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ConfigureImport(p.Token, "update", "", ""); err == nil {
+		t.Fatal("accepted an outdated preview")
+	}
+	p, err = svc.ReviewImport()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = svc.ConfigureImport(p.Token, "update", "", "")
+	if err != nil || len(p.Updated) != 2 {
+		t.Fatalf("update preview: %+v, %v", p, err)
+	}
+	if result, err := svc.ApplyReviewedImport(p.Token, false); err != nil || result.Count != 1 {
+		t.Fatalf("update: %+v, %v", result, err)
+	}
+	rows, err = svc.List()
+	if err != nil || rows[0].Notes != "Local note" || rows[0].Status != "watching" || rows[0].Catalog == nil {
+		t.Fatalf("update lost local data: %+v, %v", rows, err)
+	}
+	p, err = svc.OpenImport()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = svc.ConfigureImport(p.Token, "replace", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = svc.ConfigureImport(p.Token, "", p.Rows[0].ID, "skip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ApplyReviewedImport(p.Token, false); err == nil {
+		t.Fatal("rebuilt without confirmation")
+	}
+	result, err := svc.ApplyReviewedImport(p.Token, true)
+	if err != nil || result.Count != 1 || result.Backup == "" {
+		t.Fatalf("rebuild: %+v, %v", result, err)
+	}
+	before, err := store.ReadNative(context.Background(), result.Backup)
+	if err != nil || len(before.Catalog.Anime) != 2 {
+		t.Fatalf("invalid safety copy: %v", err)
+	}
+	rows, err = svc.List()
+	if err != nil || len(rows) != 1 || rows[0].MALID != "43" {
+		t.Fatalf("rebuild imported skipped entry: %+v, %v", rows, err)
+	}
 }
