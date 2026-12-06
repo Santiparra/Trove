@@ -12,19 +12,20 @@ import (
 )
 
 type Entry struct {
-	ID         string   `json:"id"`
-	MALID      string   `json:"malID,omitempty"`
-	Title      string   `json:"title"`
-	Format     string   `json:"format,omitempty"`
-	Status     string   `json:"status"`
-	Watched    *int     `json:"watched,omitempty"`
-	Total      *int     `json:"total,omitempty"`
-	Rating     *float64 `json:"rating,omitempty"`
-	StartedOn  string   `json:"startedOn,omitempty"`
-	FinishedOn string   `json:"finishedOn,omitempty"`
-	Notes      string   `json:"notes,omitempty"`
-	Tags       []string `json:"tags,omitempty"`
-	Favorite   bool     `json:"favorite,omitempty"`
+	ID         string        `json:"id"`
+	MALID      string        `json:"malID,omitempty"`
+	Title      string        `json:"title"`
+	Format     string        `json:"format,omitempty"`
+	Status     string        `json:"status"`
+	Watched    *int          `json:"watched,omitempty"`
+	Total      *int          `json:"total,omitempty"`
+	Rating     *float64      `json:"rating,omitempty"`
+	StartedOn  string        `json:"startedOn,omitempty"`
+	FinishedOn string        `json:"finishedOn,omitempty"`
+	Notes      string        `json:"notes,omitempty"`
+	Tags       []string      `json:"tags,omitempty"`
+	Favorite   bool          `json:"favorite,omitempty"`
+	Catalog    *CatalogEntry `json:"catalog,omitempty"`
 }
 
 func (e Entry) Validate() error {
@@ -58,6 +59,9 @@ func (e Entry) Validate() error {
 				return errors.New("invalid anime viewing date")
 			}
 		}
+	}
+	if e.Catalog != nil && (!e.Catalog.Valid() || (e.MALID != "" && e.Catalog.MALID != e.MALID)) {
+		return errors.New("invalid anime catalog link")
 	}
 	_, err := classification.Normalize(classification.Input{Tags: e.Tags})
 	return err

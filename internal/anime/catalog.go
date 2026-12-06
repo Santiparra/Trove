@@ -1,0 +1,27 @@
+package anime
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/Santiparra/Trove/internal/catalog"
+)
+
+type CatalogEntry struct {
+	Provider string `json:"provider"`
+	ID       string `json:"id"`
+	MALID    string `json:"malID,omitempty"`
+	Title    string `json:"title"`
+	Format   string `json:"format"`
+	Total    *int   `json:"total,omitempty"`
+	CoverURL string `json:"coverURL,omitempty"`
+}
+
+func ValidID(id string) bool {
+	n, err := strconv.ParseUint(id, 10, 64)
+	return err == nil && n > 0 && strconv.FormatUint(n, 10) == id
+}
+
+func (e CatalogEntry) Valid() bool {
+	return (e.Provider == "kitsu" || e.Provider == "shikimori") && ValidID(e.ID) && (e.MALID == "" || ValidID(e.MALID)) && strings.TrimSpace(e.Title) != "" && (e.Total == nil || *e.Total > 0) && catalog.ValidCoverURL(e.CoverURL)
+}

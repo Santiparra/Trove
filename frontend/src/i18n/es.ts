@@ -172,6 +172,7 @@ export default {
   "settings.importerChoices": "Origen de importación",
   "settings.storygraph": "StoryGraph · Libros y Novelas ligeras",
   "settings.myanimelist": "MyAnimeList · Manga y Novelas ligeras",
+  "settings.malAnime": "MyAnimeList · Anime",
   "mal.review": "Revisión de MyAnimeList",
   "mal.import": "Importar desde MyAnimeList",
   "mal.replace":

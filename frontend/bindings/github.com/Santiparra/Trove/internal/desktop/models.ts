@@ -7,6 +7,9 @@ import { Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as anime$0 from "../anime/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as books$0 from "../books/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -26,6 +29,47 @@ import * as novels$0 from "../novels/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as storygraph$0 from "../storygraph/models.js";
+
+export class AnimeImportPreview {
+    "file": string;
+    "rows": anime$0.Entry[];
+    "kept": string[];
+    "token": string;
+
+    /** Creates a new AnimeImportPreview instance. */
+    constructor($$source: Partial<AnimeImportPreview> = {}) {
+        if (!("file" in $$source)) {
+            this["file"] = "";
+        }
+        if (!("rows" in $$source)) {
+            this["rows"] = [];
+        }
+        if (!("kept" in $$source)) {
+            this["kept"] = [];
+        }
+        if (!("token" in $$source)) {
+            this["token"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AnimeImportPreview instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AnimeImportPreview {
+        const $$createField1_0 = $$createType1;
+        const $$createField2_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("rows" in $$parsedSource) {
+            $$parsedSource["rows"] = $$createField1_0($$parsedSource["rows"]);
+        }
+        if ("kept" in $$parsedSource) {
+            $$parsedSource["kept"] = $$createField2_0($$parsedSource["kept"]);
+        }
+        return new AnimeImportPreview($$parsedSource as Partial<AnimeImportPreview>);
+    }
+}
 
 export class BookReadingChoices {
     "items": books$0.Book[];
@@ -47,8 +91,8 @@ export class BookReadingChoices {
      * Creates a new BookReadingChoices instance from a string or object.
      */
     static createFrom($$source: any = {}): BookReadingChoices {
-        const $$createField0_0 = $$createType1;
-        const $$createField1_0 = $$createType2;
+        const $$createField0_0 = $$createType4;
+        const $$createField1_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -84,8 +128,8 @@ export class CatalogPreview {
      * Creates a new CatalogPreview instance from a string or object.
      */
     static createFrom($$source: any = {}): CatalogPreview {
-        const $$createField1_0 = $$createType3;
-        const $$createField2_0 = $$createType5;
+        const $$createField1_0 = $$createType6;
+        const $$createField2_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("snapshot" in $$parsedSource) {
             $$parsedSource["snapshot"] = $$createField1_0($$parsedSource["snapshot"]);
@@ -187,8 +231,8 @@ export class Info {
      * Creates a new Info instance from a string or object.
      */
     static createFrom($$source: any = {}): Info {
-        const $$createField5_0 = $$createType7;
-        const $$createField6_0 = $$createType7;
+        const $$createField5_0 = $$createType10;
+        const $$createField6_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("statuses" in $$parsedSource) {
             $$parsedSource["statuses"] = $$createField5_0($$parsedSource["statuses"]);
@@ -220,7 +264,7 @@ export class MangaCatalogPreview {
      * Creates a new MangaCatalogPreview instance from a string or object.
      */
     static createFrom($$source: any = {}): MangaCatalogPreview {
-        const $$createField1_0 = $$createType8;
+        const $$createField1_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("snapshot" in $$parsedSource) {
             $$parsedSource["snapshot"] = $$createField1_0($$parsedSource["snapshot"]);
@@ -310,9 +354,9 @@ export class NovelPreview {
      * Creates a new NovelPreview instance from a string or object.
      */
     static createFrom($$source: any = {}): NovelPreview {
-        const $$createField1_0 = $$createType9;
-        const $$createField2_0 = $$createType10;
-        const $$createField3_0 = $$createType11;
+        const $$createField1_0 = $$createType12;
+        const $$createField2_0 = $$createType13;
+        const $$createField3_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("series" in $$parsedSource) {
             $$parsedSource["series"] = $$createField1_0($$parsedSource["series"]);
@@ -347,8 +391,8 @@ export class NovelReadingChoices {
      * Creates a new NovelReadingChoices instance from a string or object.
      */
     static createFrom($$source: any = {}): NovelReadingChoices {
-        const $$createField0_0 = $$createType13;
-        const $$createField1_0 = $$createType2;
+        const $$createField0_0 = $$createType16;
+        const $$createField1_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -413,8 +457,8 @@ export class StoryTargetDetails {
      * Creates a new StoryTargetDetails instance from a string or object.
      */
     static createFrom($$source: any = {}): StoryTargetDetails {
-        const $$createField0_0 = $$createType14;
-        const $$createField1_0 = $$createType15;
+        const $$createField0_0 = $$createType17;
+        const $$createField1_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("target" in $$parsedSource) {
             $$parsedSource["target"] = $$createField0_0($$parsedSource["target"]);
@@ -427,19 +471,21 @@ export class StoryTargetDetails {
 }
 
 // Private type creation functions
-const $$createType0 = books$0.Book.createFrom;
+const $$createType0 = anime$0.Entry.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = classification$0.Selection.createFrom;
-const $$createType3 = catalog$0.Snapshot.createFrom;
-const $$createType4 = books$0.CatalogResult.createFrom;
-const $$createType5 = $Create.Nullable($$createType4);
-const $$createType6 = Choice.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = manga$0.Snapshot.createFrom;
-const $$createType9 = novelcatalog$0.Series.createFrom;
-const $$createType10 = novelcatalog$0.Publication.createFrom;
-const $$createType11 = novels$0.CatalogMatch.createFrom;
-const $$createType12 = novels$0.Novel.createFrom;
-const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = storygraph$0.Target.createFrom;
-const $$createType15 = $Create.Array($Create.Any);
+const $$createType2 = $Create.Array($Create.Any);
+const $$createType3 = books$0.Book.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = classification$0.Selection.createFrom;
+const $$createType6 = catalog$0.Snapshot.createFrom;
+const $$createType7 = books$0.CatalogResult.createFrom;
+const $$createType8 = $Create.Nullable($$createType7);
+const $$createType9 = Choice.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = manga$0.Snapshot.createFrom;
+const $$createType12 = novelcatalog$0.Series.createFrom;
+const $$createType13 = novelcatalog$0.Publication.createFrom;
+const $$createType14 = novels$0.CatalogMatch.createFrom;
+const $$createType15 = novels$0.Novel.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = storygraph$0.Target.createFrom;

@@ -43,6 +43,39 @@ func (s *Store) ListAnime(ctx context.Context) ([]anime.Entry, error) {
 	return readAnime(ctx, s.db)
 }
 
+// SaveAnime updates by local identity; watch data and catalog identity are
+// persisted together. Creation never replaces an existing title or MAL ID.
+func (s *Store) SaveAnime(ctx context.Context, e anime.Entry, create bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := e.Validate(); err != nil {
+		return err
+	}
+	if create {
+		if _, err := writeAnime(ctx, s.db, e, false); err != nil {
+			return err
+		}
+	} else {
+		raw, err := json.Marshal(e)
+		if err != nil {
+			return err
+		}
+		res, err := s.db.ExecContext(ctx, "UPDATE anime SET mal_id=NULLIF(?, ''),data_json=? WHERE id=?", e.MALID, string(raw), e.ID)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return errors.New("anime entry no longer exists")
+		}
+	}
+	s.changed()
+	return nil
+}
+
 func writeAnime(ctx context.Context, db malWriter, e anime.Entry, insertOnly bool) (sql.Result, error) {
 	if err := e.Validate(); err != nil {
 		return nil, err

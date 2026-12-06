@@ -113,6 +113,9 @@ func main() {
 	malDone := desktop.StartMyAnimeListWorker(workerContext, mal)
 	defer func() { stopWorker(); <-malDone }()
 	app.RegisterService(application.NewService(mal))
+	app.RegisterService(application.NewService(desktop.NewAnime(store, library, providers.NewAnimeCatalog(network), func() (string, error) {
+		return app.Dialog.OpenFile().SetTitle("MyAnimeList · Anime").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("MyAnimeList XML", "*.xml;*.xml.gz").PromptForSingleSelection()
+	})))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
 			return app.Dialog.OpenFile().SetTitle(desktop.NativeDialogLabels(language).BackupFolder).CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()

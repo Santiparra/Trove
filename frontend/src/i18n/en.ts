@@ -169,6 +169,7 @@ export default {
   "settings.importerChoices": "Import source",
   "settings.storygraph": "StoryGraph · Books and Light Novels",
   "settings.myanimelist": "MyAnimeList · Manga and Light Novels",
+  "settings.malAnime": "MyAnimeList · Anime",
   "mal.review": "MyAnimeList review",
   "mal.import": "Import from MyAnimeList",
   "mal.replace": "Replace the saved review with another MyAnimeList export?",
