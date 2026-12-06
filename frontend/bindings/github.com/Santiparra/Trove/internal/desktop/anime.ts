@@ -32,6 +32,16 @@ export function List(): $CancellablePromise<anime$0.Entry[]> {
 }
 
 /**
+ * MatchImportBatch keeps successful links even when the secondary provider
+ * fails. The caller can stop between batches without losing its review.
+ */
+export function MatchImportBatch(token: string, ids: string[]): $CancellablePromise<$models.AnimeImportPreview> {
+    return $Call.ByID(3592550291, token, ids).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+/**
  * MatchImportRow keeps catalog calls bounded and makes unresolved entries
  * eligible for local batch import regardless of catalog health.
  */

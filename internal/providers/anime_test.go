@@ -2,10 +2,44 @@ package providers
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
+
+func TestAnimeResolveBatchUsesIncludedItemsAndFallsBackOnlyForUnresolvedIDs(t *testing.T) {
+	primaryCalls, secondaryCalls := 0, 0
+	primary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		primaryCalls++
+		if r.URL.Path != "/mappings" || r.URL.Query().Get("include") != "item" || r.URL.Query().Get("filter[externalId]") != "42,43,44" {
+			t.Errorf("unexpected Kitsu request: %s", r.URL)
+		}
+		_, _ = w.Write([]byte(`{"meta":{"count":3},"data":[
+			{"attributes":{"externalSite":"myanimelist/anime","externalId":"42"},"relationships":{"item":{"data":{"id":"7","type":"anime"}}}},
+			{"attributes":{"externalSite":"myanimelist/anime","externalId":"43"},"relationships":{"item":{"data":{"id":"8","type":"anime"}}}},
+			{"attributes":{"externalSite":"myanimelist/anime","externalId":"43"},"relationships":{"item":{"data":{"id":"9","type":"anime"}}}}
+		],"included":[{"id":"7","type":"anime","attributes":{"canonicalTitle":"Exact anime"}},
+		{"id":"8","type":"anime","attributes":{"canonicalTitle":"Ambiguous anime"}},
+		{"id":"9","type":"anime","attributes":{"canonicalTitle":"Another anime"}}]}`))
+	}))
+	defer primary.Close()
+	secondary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		secondaryCalls++
+		var request struct{ Variables map[string]string }
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.Variables["value"] != "43,44" {
+			t.Errorf("unexpected fallback: %+v, %v", request, err)
+		}
+		_, _ = w.Write([]byte(`{"data":{"animes":[{"id":"17","malId":"43","name":"Verified fallback"},{"id":"18","malId":"99","name":"Unrelated"}]}}`))
+	}))
+	defer secondary.Close()
+	c := NewAnimeCatalog(nil)
+	c.kitsu, c.shiki = animeEndpoint{base: primary.URL}, animeEndpoint{base: secondary.URL}
+	matches, err := c.ResolveBatch(context.Background(), []string{"42", "43", "44"})
+	if err != nil || len(matches) != 2 || matches["42"].Provider != "kitsu" || matches["43"].Provider != "shikimori" || primaryCalls != 1 || secondaryCalls != 1 {
+		t.Fatalf("unexpected matches: %+v, %v (requests: %d/%d)", matches, err, primaryCalls, secondaryCalls)
+	}
+}
 
 func TestAnimeCatalogFallsBackAndVerifiesMALIdentity(t *testing.T) {
 	for _, status := range []int{http.StatusOK, http.StatusTooManyRequests, http.StatusServiceUnavailable} {

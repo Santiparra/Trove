@@ -16,6 +16,7 @@ type AnimeCatalog struct {
 	http         *http.Client
 	network      *NetworkPolicy
 	kitsu, shiki animeEndpoint
+	kitsuIndex   map[string]string
 }
 
 type animeEndpoint struct {
@@ -100,6 +101,97 @@ func animeTotal(n *int) *int {
 		return n
 	}
 	return nil
+}
+
+// ResolveBatch reconciles at most twelve MAL IDs per call. The Kitsu response
+// includes the linked anime, so no per-title detail requests are needed.
+func (c *AnimeCatalog) ResolveBatch(ctx context.Context, ids []string) (map[string]anime.CatalogEntry, error) {
+	if len(ids) == 0 || len(ids) > 12 {
+		return nil, errors.New("invalid anime catalog batch size")
+	}
+	wanted := map[string]bool{}
+	for _, id := range ids {
+		if !anime.ValidID(id) || wanted[id] {
+			return nil, errors.New("invalid anime catalog batch identity")
+		}
+		wanted[id] = true
+	}
+	var result struct {
+		Data []struct {
+			Attributes    struct{ ExternalSite, ExternalID string }
+			Relationships struct {
+				Item struct{ Data struct{ ID, Type string } }
+			}
+		}
+		Included []kitsuAnime
+		Meta     struct{ Count int }
+	}
+	params := url.Values{"filter[externalSite]": {"myanimelist/anime"}, "filter[externalId]": {strings.Join(ids, ",")}, "include": {"item"}, "page[limit]": {"20"}}
+	kitsuErr := c.request(ctx, &c.kitsu, "/mappings?"+params.Encode(), "", &result)
+	matches := map[string]anime.CatalogEntry{}
+	if kitsuErr == nil && result.Meta.Count == len(result.Data) {
+		items := map[string]kitsuAnime{}
+		for _, item := range result.Included {
+			if item.Type == "anime" {
+				items[item.ID] = item
+			}
+		}
+		counts, reverse := map[string]int{}, map[string]int{}
+		for _, m := range result.Data {
+			if m.Attributes.ExternalSite != "myanimelist/anime" {
+				continue
+			}
+			counts[m.Attributes.ExternalID]++
+			if ref := m.Relationships.Item.Data; ref.Type == "anime" {
+				reverse[ref.ID]++
+			}
+		}
+		for _, m := range result.Data {
+			id, ref := m.Attributes.ExternalID, m.Relationships.Item.Data
+			if !wanted[id] || m.Attributes.ExternalSite != "myanimelist/anime" || counts[id] != 1 || ref.Type != "anime" || reverse[ref.ID] != 1 {
+				continue
+			}
+			if expected, indexed := c.kitsuIndex[id]; indexed && expected != ref.ID {
+				continue
+			}
+			if entry := items[ref.ID].entry(id); entry.Valid() {
+				matches[id] = entry
+			}
+		}
+	}
+	if isLocalOnly(kitsuErr) {
+		return nil, kitsuErr
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	var pending []string
+	for _, id := range ids {
+		if _, ok := matches[id]; !ok {
+			pending = append(pending, id)
+		}
+	}
+	if len(pending) == 0 {
+		return matches, nil
+	}
+	items, err := c.shikimori(ctx, "ids", strings.Join(pending, ","))
+	if err != nil {
+		return matches, err
+	}
+	missing, count, reverse := map[string]bool{}, map[string]int{}, map[string]int{}
+	for _, id := range pending {
+		missing[id] = true
+	}
+	for _, item := range items {
+		count[item.MALID]++
+		reverse[item.ID]++
+	}
+	for _, item := range items {
+		if missing[item.MALID] && count[item.MALID] == 1 && reverse[item.ID] == 1 {
+			matches[item.MALID] = item
+		}
+	}
+	return matches, nil
 }
 
 func (c *AnimeCatalog) Search(ctx context.Context, q string) ([]anime.CatalogEntry, error) {

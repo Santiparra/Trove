@@ -24,6 +24,75 @@ type animeCatalog interface {
 	Search(context.Context, string) ([]anime.CatalogEntry, error)
 	Detail(context.Context, string, string) (anime.CatalogEntry, error)
 	Resolve(context.Context, string) (anime.CatalogEntry, error)
+	ResolveBatch(context.Context, []string) (map[string]anime.CatalogEntry, error)
+}
+
+// MatchImportBatch keeps successful links even when the secondary provider
+// fails. The caller can stop between batches without losing its review.
+func (a *Anime) MatchImportBatch(token string, ids []string) (AnimeImportPreview, error) {
+	if len(ids) == 0 || len(ids) > 12 {
+		return AnimeImportPreview{}, errors.New("invalid anime import batch size")
+	}
+	p, err := a.ReviewImport()
+	if err != nil {
+		return p, err
+	}
+	if token == "" || p.Token != token {
+		return p, errors.New("review the import again")
+	}
+	available := map[string]string{}
+	for _, row := range p.Rows {
+		if row.Catalog == nil {
+			available[row.ID] = row.MALID
+		}
+	}
+	for _, id := range p.Kept {
+		delete(available, id)
+	}
+	malIDs := make([]string, 0, len(ids))
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if available[id] == "" || seen[id] {
+			return p, errors.New("invalid pending anime row")
+		}
+		seen[id] = true
+		malIDs = append(malIDs, available[id])
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	defer cancel()
+	matches, err := a.catalog.ResolveBatch(ctx, malIDs)
+	if len(matches) == 0 && err != nil {
+		return p, err
+	}
+	a.library.gate.Lock()
+	defer a.library.gate.Unlock()
+	p, err = a.preview()
+	if err != nil {
+		return p, err
+	}
+	if a.library.closing || p.Token != token {
+		return p, errors.New("review the import again")
+	}
+	next := append([]anime.Entry(nil), a.draft...)
+	used := map[[2]string]bool{}
+	for _, row := range next {
+		if row.Catalog != nil {
+			used[[2]string{row.Catalog.Provider, row.Catalog.ID}] = true
+		}
+	}
+	counts := map[[2]string]int{}
+	for _, match := range matches {
+		counts[[2]string{match.Provider, match.ID}]++
+	}
+	for i, row := range next {
+		match, ok := matches[row.MALID]
+		key := [2]string{match.Provider, match.ID}
+		if seen[row.ID] && ok && !used[key] && counts[key] == 1 && match.MALID == row.MALID && match.Valid() {
+			next[i].Catalog = &match
+		}
+	}
+	a.draft = next
+	return a.preview()
 }
 
 type Anime struct {

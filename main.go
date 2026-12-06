@@ -113,7 +113,11 @@ func main() {
 	malDone := desktop.StartMyAnimeListWorker(workerContext, mal)
 	defer func() { stopWorker(); <-malDone }()
 	app.RegisterService(application.NewService(mal))
-	app.RegisterService(application.NewService(desktop.NewAnime(store, library, providers.NewAnimeCatalog(network), func() (string, error) {
+	animeCatalog := providers.NewAnimeCatalog(network)
+	if err := animeCatalog.LoadAnimeIndex(filepath.Join(cfg.DataDir, "anime-index.jsonl")); err != nil && !os.IsNotExist(err) {
+		log.Print("Anime index unavailable; using live catalog mappings")
+	}
+	app.RegisterService(application.NewService(desktop.NewAnime(store, library, animeCatalog, func() (string, error) {
 		return app.Dialog.OpenFile().SetTitle("MyAnimeList · Anime").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("MyAnimeList XML", "*.xml;*.xml.gz").PromptForSingleSelection()
 	})))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,

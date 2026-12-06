@@ -6,7 +6,7 @@ const api = vi.hoisted(() => ({
   ReviewImport: vi.fn(),
   OpenImport: vi.fn(),
   ApplyImport: vi.fn(),
-  MatchImportRow: vi.fn(),
+  MatchImportBatch: vi.fn(),
 }));
 vi.mock(
   "../../bindings/github.com/Santiparra/Trove/internal/desktop/anime",
@@ -45,5 +45,5 @@ it("reviews and imports local Anime records without calling a catalog", async ()
   fireEvent.click(screen.getByRole("button", { name: "Aplicar importación" }));
   expect(await screen.findByText("Entradas agregadas: 1")).toBeTruthy();
   expect(api.ApplyImport).toHaveBeenCalledExactlyOnceWith("reviewed");
-  expect(api.MatchImportRow).not.toHaveBeenCalled();
+  expect(api.MatchImportBatch).not.toHaveBeenCalled();
 });

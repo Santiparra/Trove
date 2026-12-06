@@ -73,19 +73,33 @@ export default function AnimeImport({
       stop.current = false;
       setMatching(true);
       try {
-        for (const [i, row] of pending.entries()) {
+        for (let i = 0; i < pending.length; i += 12) {
           if (stop.current) break;
+          const batch = pending.slice(i, i + 12);
+          const end = i + batch.length;
           setProgress(
-            `Buscando ${i + 1} de ${pending.length} · ${unresolved} sin confirmar`,
+            `Buscando ${i + 1}–${end} de ${pending.length} · ${unresolved} sin confirmar`,
           );
           try {
-            current = await API.MatchImportRow(current.token, row.id);
+            current = await API.MatchImportBatch(
+              current.token,
+              batch.map((row) => row.id),
+            );
+            const batchIDs = new Set(batch.map((row) => row.id));
+            unresolved += current.rows.filter(
+              (row) => batchIDs.has(row.id) && !row.catalog,
+            ).length;
             setReview(current);
-          } catch {
-            unresolved++;
+          } catch (e) {
+            const refreshed = await API.ReviewImport();
+            if (refreshed.token !== current.token) {
+              setReview(refreshed.token ? refreshed : undefined);
+              throw e;
+            }
+            unresolved += batch.length;
           }
           setProgress(
-            `${i + 1} de ${pending.length} consultados · ${unresolved} sin confirmar`,
+            `${end} de ${pending.length} consultados · ${unresolved} sin confirmar`,
           );
         }
       } finally {

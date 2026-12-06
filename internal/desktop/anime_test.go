@@ -5,11 +5,91 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/Santiparra/Trove/internal/anime"
 	"github.com/Santiparra/Trove/internal/books"
+	"github.com/Santiparra/Trove/internal/providers"
 	"github.com/Santiparra/Trove/internal/storage/sqlite"
 )
+
+// Opt-in acceptance against real catalogs, in an isolated library.
+func TestPrivateAnimeCatalogAcceptance(t *testing.T) {
+	path, index := os.Getenv("TROVE_ANIME_LIVE_SAMPLE"), os.Getenv("TROVE_ANIME_INDEX")
+	if path == "" || index == "" {
+		t.Skip("requires an explicit live sample and local index")
+	}
+	dir, err := os.MkdirTemp(filepath.Dir(path), "anime-catalog-trial-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	store, err := sqlite.Open(filepath.Join(dir, "library.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	catalog := providers.NewAnimeCatalog(nil)
+	if err := catalog.LoadAnimeIndex(index); err != nil {
+		t.Fatal(err)
+	}
+	svc := NewAnime(store, NewLibrary(books.NewService(store), "test", dir, ""), catalog, func() (string, error) { return path, nil })
+	p, err := svc.OpenImport()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := p.Rows
+	started := time.Now()
+	failed := 0
+	for start := 0; start < len(rows); start += 12 {
+		ids := []string{}
+		for _, row := range rows[start:min(start+12, len(rows))] {
+			ids = append(ids, row.ID)
+		}
+		next, err := svc.MatchImportBatch(p.Token, ids)
+		if err != nil {
+			failed++
+			continue
+		}
+		p = next
+	}
+	linked := 0
+	for _, r := range p.Rows {
+		if r.Catalog != nil {
+			linked++
+		}
+	}
+	t.Logf("%d/%d linked, %d local, %d failed batches, %s elapsed", linked, len(rows), len(rows)-linked, failed, time.Since(started).Round(time.Second))
+	if n, err := svc.ApplyImport(p.Token); err != nil || n != len(rows) {
+		t.Fatalf("apply count=%d, err=%v", n, err)
+	}
+	p, err = svc.OpenImport()
+	if err != nil || len(p.Kept) != len(rows) {
+		t.Fatal("reimport did not recognize all entries")
+	}
+	if n, err := svc.ApplyImport(p.Token); err != nil || n != 0 {
+		t.Fatalf("reimport count=%d, err=%v", n, err)
+	}
+	ctx := context.Background()
+	doc, err := store.Capture(ctx, filepath.Join(dir, "backup.sqlite"), "anime-acceptance", time.Now().UTC().Format(time.RFC3339Nano))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prepared := filepath.Join(dir, "prepared.sqlite")
+	if err := store.Prepare(ctx, doc, prepared); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Install(ctx, prepared); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := svc.List()
+	if err != nil || len(restored) != len(rows) {
+		t.Fatal("restore did not preserve the full library")
+	}
+	if linked*100 < len(rows)*90 {
+		t.Error("live catalog coverage below 90%")
+	}
+}
 
 type animeCatalogFixture struct{ animeCatalog }
 
