@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -76,6 +77,9 @@ func (c *AnimeCatalog) requestAnime(ctx context.Context, ep *animeEndpoint, path
 	}
 	req.Header.Set("User-Agent", userAgent)
 	req.Header.Set("Accept", "application/json")
+	if ep == &c.kitsu {
+		req.Header.Set("Accept", "application/vnd.api+json")
+	}
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -104,6 +108,7 @@ type kitsuAnime struct {
 		Status, StartDate, AverageRating  string
 		Titles                            map[string]string
 		AbbreviatedTitles                 []string
+		RatingFrequencies                 map[string]json.Number
 	}
 }
 
@@ -115,6 +120,11 @@ func (k kitsuAnime) entry(malID string) anime.CatalogEntry {
 	}
 	if a.AverageRating != "" {
 		e.CommunityRating = a.AverageRating + " / 100 · Kitsu"
+		for _, count := range a.RatingFrequencies {
+			if n, err := strconv.Atoi(count.String()); err == nil && n > 0 {
+				e.CommunityVotes += n
+			}
+		}
 	}
 	for _, key := range []string{"en", "en_jp", "en_us", "ja_jp"} {
 		e.Aliases = appendAnimeName(e.Aliases, a.Titles[key], e.Title)
@@ -367,7 +377,7 @@ func (c *AnimeCatalog) Detail(ctx context.Context, provider, id string) (anime.C
 						e.Status = s.Status
 					}
 					if e.CommunityRating == "" {
-						e.CommunityRating = s.CommunityRating
+						e.CommunityRating, e.CommunityVotes = s.CommunityRating, s.CommunityVotes
 					}
 				}
 			}
@@ -386,7 +396,7 @@ func (c *AnimeCatalog) Detail(ctx context.Context, provider, id string) (anime.C
 }
 
 func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anime.CatalogEntry, error) {
-	fields := `id malId name english kind episodes status airedOn { year } score synonyms poster { originalUrl }`
+	fields := `id malId name english kind episodes status airedOn { year } score scoresStats { count } synonyms poster { originalUrl }`
 	if arg == "ids" && !strings.Contains(value, ",") {
 		fields += ` studios { name } genres { name kind } related { relationKind anime { id name english } }`
 	}
@@ -402,6 +412,7 @@ func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anim
 				ID, MALID, Name, English, Kind, Status string
 				Score                                  json.Number
 				AiredOn                                struct{ Year int }
+				ScoresStats                            []struct{ Count int }
 				Synonyms                               []string
 				Studios                                []struct{ Name string }
 				Genres                                 []struct{ Name, Kind string }
@@ -429,6 +440,11 @@ func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anim
 		e := anime.CatalogEntry{Provider: "shikimori", ID: v.ID, MALID: v.MALID, Title: title, Format: v.Kind, Total: animeTotal(v.Episodes), CoverURL: v.Poster.OriginalURL, Status: v.Status, Year: v.AiredOn.Year}
 		if score, err := v.Score.Float64(); err == nil && score > 0 {
 			e.CommunityRating = v.Score.String() + " / 10 · Shikimori"
+			for _, stat := range v.ScoresStats {
+				if stat.Count > 0 {
+					e.CommunityVotes += stat.Count
+				}
+			}
 		}
 		for _, name := range append(v.Synonyms, v.Name) {
 			e.Aliases = appendAnimeName(e.Aliases, name, title)

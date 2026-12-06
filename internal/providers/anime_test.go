@@ -12,6 +12,10 @@ func TestAnimeResolveBatchUsesIncludedItemsAndFallsBackOnlyForUnresolvedIDs(t *t
 	primaryCalls, secondaryCalls := 0, 0
 	primary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		primaryCalls++
+		if r.Header.Get("Accept") != "application/vnd.api+json" {
+			w.WriteHeader(http.StatusNotAcceptable)
+			return
+		}
 		if r.URL.Path != "/mappings" || r.URL.Query().Get("include") != "item" || r.URL.Query().Get("filter[externalId]") != "42,43,44" {
 			t.Errorf("unexpected Kitsu request: %s", r.URL)
 		}

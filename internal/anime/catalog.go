@@ -23,6 +23,7 @@ type CatalogEntry struct {
 	Themes          []string  `json:"themes,omitempty"`
 	Aliases         []string  `json:"aliases,omitempty"`
 	CommunityRating string    `json:"communityRating,omitempty"`
+	CommunityVotes  int       `json:"communityVotes,omitempty"`
 	Related         []Related `json:"related,omitempty"`
 }
 

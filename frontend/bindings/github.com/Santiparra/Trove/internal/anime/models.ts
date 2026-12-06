@@ -21,6 +21,7 @@ export class CatalogEntry {
     "themes"?: string[];
     "aliases"?: string[];
     "communityRating"?: string;
+    "communityVotes"?: number;
     "related"?: Related[];
 
     /** Creates a new CatalogEntry instance. */
@@ -49,7 +50,7 @@ export class CatalogEntry {
         const $$createField11_0 = $$createType0;
         const $$createField12_0 = $$createType0;
         const $$createField13_0 = $$createType0;
-        const $$createField15_0 = $$createType2;
+        const $$createField16_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("studios" in $$parsedSource) {
             $$parsedSource["studios"] = $$createField10_0($$parsedSource["studios"]);
@@ -64,7 +65,7 @@ export class CatalogEntry {
             $$parsedSource["aliases"] = $$createField13_0($$parsedSource["aliases"]);
         }
         if ("related" in $$parsedSource) {
-            $$parsedSource["related"] = $$createField15_0($$parsedSource["related"]);
+            $$parsedSource["related"] = $$createField16_0($$parsedSource["related"]);
         }
         return new CatalogEntry($$parsedSource as Partial<CatalogEntry>);
     }
