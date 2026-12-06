@@ -202,6 +202,7 @@ func (m *monitor) finish(epoch, sequence uint64, duration time.Duration, err err
 
 // Health owns only bounded, explicit checks; it never periodically polls providers.
 type Health struct {
+	anime        *AnimeCatalog
 	mangaUpdates *MangaUpdates
 	mangaDex     *MangaDex
 	ranobe       *RanobeDB
@@ -246,6 +247,11 @@ func (h *Health) IncludeMangaDex(provider *MangaDex) {
 	defer h.mu.Unlock()
 	h.mangaDex = provider
 }
+func (h *Health) IncludeAnime(provider *AnimeCatalog) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.anime = provider
+}
 func (h *Health) State() HealthReport {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -258,6 +264,9 @@ func (h *Health) State() HealthReport {
 	}
 	if h.mangaDex != nil {
 		report.Providers = append(report.Providers, h.mangaDex.health.snapshot())
+	}
+	if h.anime != nil {
+		report.Providers = append(report.Providers, h.anime.kitsuHealth.snapshot(), h.anime.shikiHealth.snapshot())
 	}
 	if h.network != nil {
 		report.LocalOnly = h.network.LocalOnly()
@@ -280,6 +289,7 @@ func (h *Health) Check() HealthReport {
 	h.wg.Add(1)
 	mangaUpdates := h.mangaUpdates
 	mangaDex := h.mangaDex
+	anime := h.anime
 	h.mu.Unlock()
 	go func() {
 		defer h.wg.Done()
@@ -295,6 +305,9 @@ func (h *Health) Check() HealthReport {
 		}
 		if h.ranobe != nil {
 			checks = append(checks, h.ranobe.check)
+		}
+		if anime != nil {
+			checks = append(checks, anime.checkKitsu, anime.checkShikimori)
 		}
 		for _, check := range checks {
 			probes.Add(1)

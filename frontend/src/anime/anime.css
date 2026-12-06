@@ -12,17 +12,52 @@
   display: grid;
   gap: 1rem;
 }
-.anime-shelves,
-.anime-stats > div {
+.anime-shelves {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
 }
-.anime-stats strong {
-  font-size: 2rem;
-  display: block;
+.anime-stats {
+  min-height: 9rem;
 }
-.anime-stats span,
+.anime-shelves > section {
+  min-width: 0;
+}
+.anime-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.anime-search-row .search-root {
+  flex: 1;
+  min-width: 0;
+}
+.anime-search-row .search-popover li button {
+  text-align: left;
+  justify-content: flex-start;
+}
+.anime-filter-menu {
+  position: relative;
+}
+.anime-filter-menu summary {
+  cursor: pointer;
+  padding: 0.55rem 0.85rem;
+}
+.anime-filter-menu .anime-filters {
+  position: absolute;
+  z-index: 15;
+  right: 0;
+  top: 100%;
+  width: min(28rem, 75vw);
+  margin: 0.5rem 0 0;
+}
+.anime-portal .novel-library-all {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border, #334039);
+  width: 100%;
+  text-align: left;
+}
 .anime-covers button > span {
   color: var(--muted);
 }
@@ -32,8 +67,23 @@
   overflow-x: auto;
 }
 .anime-covers button {
-  flex: 0 0 5rem;
+  flex: 0 0 7rem;
   min-width: 0;
+}
+.anime-covers :is(.cover-photo, .cover-placeholder) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.anime-quick-number {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.65rem;
+}
+.anime-notes textarea {
+  width: 100%;
+  min-height: 7rem;
 }
 .anime-covers button > span {
   display: block;

@@ -54,9 +54,13 @@ it("shows the English library and opens a remote profile without adding it", asy
     </LanguageProvider>,
   );
   const search = await screen.findByRole("searchbox", { name: "Search Anime" });
-  fireEvent.click(await screen.findByRole("button", { name: /^Upcoming\s*1$/ }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^Upcoming\s*1$/ }),
+  );
   expect(
-    within(screen.getByRole("table")).getByRole("button", { name: "Local Anime" }),
+    within(screen.getByRole("table")).getByRole("button", {
+      name: "Local Anime",
+    }),
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Caught up" })).toBeNull();
   fireEvent.change(search, { target: { value: "Remote" } });

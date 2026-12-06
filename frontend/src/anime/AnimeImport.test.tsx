@@ -50,3 +50,41 @@ it("reviews and imports local Anime records without calling a catalog", async ()
   );
   expect(api.MatchImportBatch).not.toHaveBeenCalled();
 });
+
+it("matches pending rows before applying an online import", async () => {
+  const row = {
+    id: "new",
+    malID: "42",
+    title: "Local film",
+    status: "watched",
+    watched: 1,
+  };
+  api.ReviewImport.mockResolvedValue({ token: "" });
+  api.OpenImport.mockResolvedValue({ token: "initial", rows: [row], kept: [] });
+  api.MatchImportBatch.mockResolvedValue({
+    token: "with-catalog",
+    kept: [],
+    rows: [
+      {
+        ...row,
+        catalog: { provider: "kitsu", id: "17", title: "Catalog film" },
+      },
+    ],
+  });
+  api.ApplyReviewedImport.mockResolvedValue({ count: 1, backup: "" });
+  render(<AnimeImport localOnly={false} onBusy={vi.fn()} />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Abrir exportación XML de Anime" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Aplicar importación" }),
+  );
+  expect(await screen.findByText("Entradas aplicadas: 1")).toBeTruthy();
+  expect(api.MatchImportBatch).toHaveBeenCalledExactlyOnceWith("initial", [
+    "new",
+  ]);
+  expect(api.ApplyReviewedImport).toHaveBeenCalledExactlyOnceWith(
+    "with-catalog",
+    false,
+  );
+});

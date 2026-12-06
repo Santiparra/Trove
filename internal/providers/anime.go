@@ -8,15 +8,17 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/Santiparra/Trove/internal/anime"
 )
 
 type AnimeCatalog struct {
-	http         *http.Client
-	network      *NetworkPolicy
-	kitsu, shiki animeEndpoint
-	kitsuIndex   map[string]string
+	http                     *http.Client
+	network                  *NetworkPolicy
+	kitsu, shiki             animeEndpoint
+	kitsuIndex               map[string]string
+	kitsuHealth, shikiHealth *monitor
 }
 
 type animeEndpoint struct {
@@ -27,6 +29,7 @@ type animeEndpoint struct {
 
 func NewAnimeCatalog(network *NetworkPolicy) *AnimeCatalog {
 	c := &AnimeCatalog{http: client(), network: network,
+		kitsuHealth: newMonitor("kitsu", "Kitsu", true), shikiHealth: newMonitor("shikimori", "Shikimori", true),
 		kitsu: animeEndpoint{base: "https://kitsu.io/api/edge", pace: pace{interval: time.Second}},
 		shiki: animeEndpoint{base: "https://shikimori.io/api/graphql", pace: pace{interval: time.Second}}}
 	if network != nil {
@@ -39,17 +42,26 @@ func (c *AnimeCatalog) request(ctx context.Context, ep *animeEndpoint, path, bod
 	if c.network != nil && c.network.LocalOnly() {
 		return localOnlyError()
 	}
+	health := c.kitsuHealth
+	if ep == &c.shiki {
+		health = c.shikiHealth
+	}
+	return health.run(ctx, ep.pace.wait, func() error { return c.requestAnime(ctx, ep, path, body, out) })
+}
+
+func (c *AnimeCatalog) checkKitsu(ctx context.Context) error {
+	var result struct{ Data kitsuAnime }
+	return c.request(ctx, &c.kitsu, "/anime/1", "", &result)
+}
+
+func (c *AnimeCatalog) checkShikimori(ctx context.Context) error {
+	_, err := c.shikimori(ctx, "ids", "1")
+	return err
+}
+
+func (c *AnimeCatalog) requestAnime(ctx context.Context, ep *animeEndpoint, path, body string, out any) error {
 	ep.pace.mu.Lock()
 	blocked := ep.cooldown.After(time.Now())
-	ep.pace.mu.Unlock()
-	if blocked {
-		return failure("rate-limit", "anime catalog is temporarily rate limited")
-	}
-	if err := ep.pace.wait(ctx); err != nil {
-		return err
-	}
-	ep.pace.mu.Lock()
-	blocked = ep.cooldown.After(time.Now())
 	ep.pace.mu.Unlock()
 	if blocked {
 		return failure("rate-limit", "anime catalog is temporarily rate limited")
@@ -89,11 +101,49 @@ type kitsuAnime struct {
 		CanonicalTitle, Subtype, Synopsis string
 		EpisodeCount                      *int
 		PosterImage                       struct{ Small string }
+		Status, StartDate, AverageRating  string
+		Titles                            map[string]string
+		AbbreviatedTitles                 []string
 	}
 }
 
 func (k kitsuAnime) entry(malID string) anime.CatalogEntry {
-	return anime.CatalogEntry{Provider: "kitsu", ID: k.ID, MALID: malID, Title: k.Attributes.CanonicalTitle, Format: k.Attributes.Subtype, Total: animeTotal(k.Attributes.EpisodeCount), CoverURL: k.Attributes.PosterImage.Small, Synopsis: plain(k.Attributes.Synopsis)}
+	a := k.Attributes
+	e := anime.CatalogEntry{Provider: "kitsu", ID: k.ID, MALID: malID, Title: a.CanonicalTitle, Format: a.Subtype, Total: animeTotal(a.EpisodeCount), CoverURL: a.PosterImage.Small, Synopsis: animeSynopsis(a.Synopsis), Status: a.Status}
+	if d, err := time.Parse(time.DateOnly, a.StartDate); err == nil {
+		e.Year = d.Year()
+	}
+	if a.AverageRating != "" {
+		e.CommunityRating = a.AverageRating + " / 100 · Kitsu"
+	}
+	for _, key := range []string{"en", "en_jp", "en_us", "ja_jp"} {
+		e.Aliases = appendAnimeName(e.Aliases, a.Titles[key], e.Title)
+	}
+	for _, name := range a.AbbreviatedTitles {
+		e.Aliases = appendAnimeName(e.Aliases, name, e.Title)
+	}
+	return e
+}
+
+func animeSynopsis(raw string) string {
+	text := plain(raw)
+	if strings.ContainsFunc(text, func(r rune) bool { return unicode.Is(unicode.Cyrillic, r) }) {
+		return ""
+	}
+	return text
+}
+
+func appendAnimeName(names []string, name, title string) []string {
+	name = strings.TrimSpace(name)
+	if name == "" || strings.EqualFold(name, title) {
+		return names
+	}
+	for _, prior := range names {
+		if strings.EqualFold(prior, name) {
+			return names
+		}
+	}
+	return append(names, name)
 }
 
 func animeTotal(n *int) *int {
@@ -303,6 +353,24 @@ func (c *AnimeCatalog) Detail(ctx context.Context, provider, id string) (anime.C
 			return anime.CatalogEntry{}, err
 		}
 		if e := result.Data.entry(malID); result.Data.Type == "anime" && e.ID == id && e.Valid() {
+			if malID != "" {
+				if items, err := c.shikimori(ctx, "ids", malID); err == nil && len(items) == 1 && items[0].MALID == malID {
+					s := items[0]
+					e.Studios, e.Genres, e.Themes, e.Related = s.Studios, s.Genres, s.Themes, s.Related
+					for _, name := range append(s.Aliases, s.Title) {
+						e.Aliases = appendAnimeName(e.Aliases, name, e.Title)
+					}
+					if e.Year == 0 {
+						e.Year = s.Year
+					}
+					if e.Status == "" {
+						e.Status = s.Status
+					}
+					if e.CommunityRating == "" {
+						e.CommunityRating = s.CommunityRating
+					}
+				}
+			}
 			return e, nil
 		}
 	case "shikimori":
@@ -318,7 +386,11 @@ func (c *AnimeCatalog) Detail(ctx context.Context, provider, id string) (anime.C
 }
 
 func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anime.CatalogEntry, error) {
-	query := `query($value: String!) { animes(` + arg + `: $value, limit: 12) { id malId name english kind episodes description poster { originalUrl } } }`
+	fields := `id malId name english kind episodes status airedOn { year } score synonyms poster { originalUrl }`
+	if arg == "ids" && !strings.Contains(value, ",") {
+		fields += ` studios { name } genres { name kind } related { relationKind anime { id name english } }`
+	}
+	query := `query($value: String!) { animes(` + arg + `: $value, limit: 12) { ` + fields + ` } }`
 	body, err := json.Marshal(map[string]any{"query": query, "variables": map[string]string{"value": value}})
 	if err != nil {
 		return nil, err
@@ -327,9 +399,18 @@ func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anim
 		Errors []json.RawMessage
 		Data   struct {
 			Animes []struct {
-				ID, MALID, Name, English, Kind, Description string
-				Episodes                                    *int
-				Poster                                      struct{ OriginalURL string }
+				ID, MALID, Name, English, Kind, Status string
+				Score                                  json.Number
+				AiredOn                                struct{ Year int }
+				Synonyms                               []string
+				Studios                                []struct{ Name string }
+				Genres                                 []struct{ Name, Kind string }
+				Related                                []struct {
+					RelationKind string
+					Anime        *struct{ ID, Name, English string }
+				}
+				Episodes *int
+				Poster   struct{ OriginalURL string }
 			}
 		}
 	}
@@ -345,7 +426,34 @@ func (c *AnimeCatalog) shikimori(ctx context.Context, arg, value string) ([]anim
 		if strings.TrimSpace(title) == "" {
 			title = v.Name
 		}
-		e := anime.CatalogEntry{Provider: "shikimori", ID: v.ID, MALID: v.MALID, Title: title, Format: v.Kind, Total: animeTotal(v.Episodes), CoverURL: v.Poster.OriginalURL, Synopsis: plain(v.Description)}
+		e := anime.CatalogEntry{Provider: "shikimori", ID: v.ID, MALID: v.MALID, Title: title, Format: v.Kind, Total: animeTotal(v.Episodes), CoverURL: v.Poster.OriginalURL, Status: v.Status, Year: v.AiredOn.Year}
+		if score, err := v.Score.Float64(); err == nil && score > 0 {
+			e.CommunityRating = v.Score.String() + " / 10 · Shikimori"
+		}
+		for _, name := range append(v.Synonyms, v.Name) {
+			e.Aliases = appendAnimeName(e.Aliases, name, title)
+		}
+		for _, s := range v.Studios {
+			e.Studios = appendAnimeName(e.Studios, s.Name, "")
+		}
+		for _, g := range v.Genres {
+			if g.Kind == "theme" || g.Kind == "demographic" {
+				e.Themes = appendAnimeName(e.Themes, g.Name, "")
+			} else {
+				e.Genres = appendAnimeName(e.Genres, g.Name, "")
+			}
+		}
+		for _, r := range v.Related {
+			if r.Anime != nil && anime.ValidID(r.Anime.ID) {
+				name := r.Anime.English
+				if name == "" {
+					name = r.Anime.Name
+				}
+				if name != "" {
+					e.Related = append(e.Related, anime.Related{ID: r.Anime.ID, Title: name, Kind: r.RelationKind})
+				}
+			}
+		}
 		if e.Valid() {
 			items = append(items, e)
 		}

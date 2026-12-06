@@ -181,6 +181,42 @@ func (a *Anime) CatalogDetail(provider, id string) (anime.CatalogEntry, error) {
 	return a.catalog.Detail(ctx, provider, id)
 }
 
+func (a *Anime) refreshCatalog(ctx context.Context, id string, epoch uint64) error {
+	a.library.gate.RLock()
+	old, err := a.find(id)
+	a.library.gate.RUnlock()
+	if err != nil {
+		return err
+	}
+	var match anime.CatalogEntry
+	if old.Catalog != nil {
+		match, err = a.catalog.Detail(ctx, old.Catalog.Provider, old.Catalog.ID)
+	}
+	if (old.Catalog == nil || err != nil) && old.MALID != "" {
+		match, err = a.catalog.Resolve(ctx, old.MALID)
+	}
+	if err != nil {
+		return err
+	}
+	if !match.Valid() || (old.MALID != "" && old.MALID != match.MALID) {
+		return errors.New("catalog identity could not be verified")
+	}
+	a.library.gate.Lock()
+	defer a.library.gate.Unlock()
+	if ctx.Err() != nil || a.library.closing || a.library.dataEpoch != epoch {
+		return errRefreshInterrupted
+	}
+	current, err := a.find(id)
+	if err != nil {
+		return err
+	}
+	if current.MALID != old.MALID || storygraph.Digest(current.Catalog) != storygraph.Digest(old.Catalog) {
+		return errRefreshInterrupted
+	}
+	current.MALID, current.Catalog = match.MALID, &match
+	return a.store.SaveAnime(ctx, current, false)
+}
+
 // LinkCatalog fetches trusted metadata rather than accepting a snapshot from the UI.
 // An empty provider resolves the saved MAL ID; an empty local ID adds a catalog entry.
 func (a *Anime) LinkCatalog(localID, provider, id string) error {

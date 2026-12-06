@@ -3,5 +3,6 @@
 
 export {
     CatalogEntry,
-    Entry
+    Entry,
+    Related
 } from "./models.js";

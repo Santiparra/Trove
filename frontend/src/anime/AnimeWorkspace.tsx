@@ -55,6 +55,14 @@ export default function AnimeWorkspace({
   const [profile, setProfile] = useState<Entry>();
   const [draft, setDraft] = useState<Entry>();
   const [tab, setTab] = useState("summary");
+  const [quickWatched, setQuickWatched] = useState("");
+  const [quickRating, setQuickRating] = useState("");
+  const [quickNotes, setQuickNotes] = useState("");
+  useEffect(() => {
+    setQuickWatched(profile?.watched?.toString() ?? "");
+    setQuickRating(profile?.rating?.toString() ?? "");
+    setQuickNotes(profile?.notes ?? "");
+  }, [profile]);
   const [linkQuery, setLinkQuery] = useState("");
   const [linkResults, setLinkResults] = useState<CatalogEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -384,15 +392,145 @@ export default function AnimeWorkspace({
                     )}
                   </dl>
                 )}
-                {tab === "summary" && profile.catalog?.synopsis && (
-                  <p className="anime-synopsis">{profile.catalog.synopsis}</p>
+                {tab === "summary" && profile.catalog && (
+                  <>
+                    <p className="anime-synopsis">
+                      {profile.catalog.synopsis &&
+                      !/\p{Script=Cyrillic}/u.test(profile.catalog.synopsis)
+                        ? profile.catalog.synopsis
+                        : tr(
+                            "No synopsis available.",
+                            "Sin sinopsis disponible.",
+                          )}
+                    </p>
+                    <dl className="profile-facts">
+                      {[
+                        [
+                          tr("Airing status", "Estado de emisión"),
+                          (
+                            {
+                              current: tr("Airing", "En emisión"),
+                              ongoing: tr("Airing", "En emisión"),
+                              finished: tr("Finished", "Finalizado"),
+                              released: tr("Finished", "Finalizado"),
+                              upcoming: tr("Upcoming", "Próximamente"),
+                              anons: tr("Upcoming", "Próximamente"),
+                              unreleased: tr("Upcoming", "Próximamente"),
+                            } as Record<string, string>
+                          )[profile.catalog.status ?? ""] ??
+                            profile.catalog.status,
+                        ],
+                        [tr("Year", "Año"), profile.catalog.year],
+                        [
+                          tr("Studios", "Estudios"),
+                          profile.catalog.studios?.join(", "),
+                        ],
+                        [
+                          tr("Community rating", "Puntaje de la comunidad"),
+                          profile.catalog.communityRating,
+                        ],
+                        [
+                          tr("Alternative titles", "Títulos alternativos"),
+                          profile.catalog.aliases?.join(" · "),
+                        ],
+                      ].map(([label, value]) =>
+                        value ? (
+                          <div key={label}>
+                            <dt>{label}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ) : null,
+                      )}
+                    </dl>
+                    {[
+                      [tr("Genres", "Géneros"), profile.catalog.genres],
+                      [tr("Themes", "Temas"), profile.catalog.themes],
+                    ].map(
+                      ([label, terms]) =>
+                        Array.isArray(terms) &&
+                        terms.length > 0 && (
+                          <div key={String(label)}>
+                            <h2>{label}</h2>
+                            <div className="classification-terms">
+                              {terms.map((term) => (
+                                <span
+                                  className="classification-chip"
+                                  key={term}
+                                >
+                                  {term}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ),
+                    )}
+                    {!!profile.catalog.related?.length && (
+                      <div>
+                        <h2>{tr("Related anime", "Anime relacionado")}</h2>
+                        <ul className="anime-results">
+                          {profile.catalog.related.map((r) => (
+                            <li key={`${r.id}:${r.kind}`}>
+                              <button
+                                className="quiet"
+                                disabled={busy || localOnly}
+                                onClick={() =>
+                                  showCatalog({
+                                    provider: "shikimori",
+                                    id: r.id,
+                                    title: r.title,
+                                    format: "",
+                                  })
+                                }
+                              >
+                                {r.title}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
                 )}
                 {tab === "notes" && (
                   <>
-                    <p>
-                      {profile.notes ||
-                        tr("No notes yet.", "Todavía no hay notas.")}
-                    </p>
+                    {profile.id ? (
+                      <form
+                        className="anime-notes"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          save({ ...profile, notes: quickNotes });
+                        }}
+                      >
+                        <label>
+                          {tr("Notes", "Notas")}
+                          <textarea
+                            value={quickNotes}
+                            disabled={busy || !!draft}
+                            onChange={(e) => {
+                              setQuickNotes(e.target.value);
+                              onDirty(e.target.value !== (profile.notes ?? ""));
+                            }}
+                          />
+                        </label>
+                        <button
+                          className="secondary"
+                          disabled={
+                            busy ||
+                            !!draft ||
+                            quickNotes === (profile.notes ?? "")
+                          }
+                        >
+                          {tr("Save notes", "Guardar notas")}
+                        </button>
+                      </form>
+                    ) : (
+                      <p>
+                        {tr(
+                          "No personal notes yet.",
+                          "Todavía no hay notas personales.",
+                        )}
+                      </p>
+                    )}
                     <div className="classification-terms">
                       {profile.tags?.map((tag) => (
                         <span key={tag} className="classification-chip">
@@ -409,6 +547,50 @@ export default function AnimeWorkspace({
                         ? `${profile.catalog.title} · ${profile.catalog.provider}`
                         : tr("No catalog link", "Sin vínculo de catálogo")}
                     </p>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        save({
+                          ...profile,
+                          watched:
+                            quickWatched === "" ? null : Number(quickWatched),
+                          rating:
+                            quickRating === "" ? null : Number(quickRating),
+                        });
+                      }}
+                    >
+                      <label className="anime-quick-number">
+                        {tr("Episodes watched", "Episodios vistos")}
+                        <input
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={quickWatched}
+                          onChange={(e) => setQuickWatched(e.target.value)}
+                        />
+                      </label>
+                      <label className="anime-quick-number">
+                        {labels.rating}
+                        <input
+                          type="number"
+                          min={1}
+                          max={10}
+                          step={0.25}
+                          value={quickRating}
+                          onChange={(e) => setQuickRating(e.target.value)}
+                        />
+                      </label>
+                      <button
+                        className="secondary"
+                        disabled={
+                          quickWatched ===
+                            (profile.watched?.toString() ?? "") &&
+                          quickRating === (profile.rating?.toString() ?? "")
+                        }
+                      >
+                        {tr("Save tracking", "Guardar seguimiento")}
+                      </button>
+                    </form>
                     {profile.malID && <p>MyAnimeList · {profile.malID}</p>}
                     {profile.id && !localOnly && !draft && (
                       <div className="catalog-actions">
@@ -706,48 +888,120 @@ export default function AnimeWorkspace({
               {tr("Add anime", "Añadir anime")}
             </button>
           </div>
-          <div className="search-root search-box" ref={root}>
-            <Icon name="search" size={17} />
-            <input
-              type="search"
-              aria-label={tr("Search Anime", "Buscar anime")}
-              placeholder={tr("Search Anime", "Buscar anime")}
-              value={query}
-              onFocus={() => setOpen(true)}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setOpen(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setOpen(false);
-                if (e.key === "Enter") all();
-              }}
-            />
-            {open && query.trim() && (
-              <div className="search-popover">
-                <ul>
-                  {localSuggestions.map((e) => (
-                    <li key={e.id}>
-                      <button className="quiet" onClick={() => show(e)}>
-                        <span>{e.title}</span>
-                      </button>
-                    </li>
-                  ))}
-                  {remote.slice(0, 5).map((c) => (
-                    <li key={`${c.provider}:${c.id}`}>
-                      <button className="quiet" onClick={() => showCatalog(c)}>
-                        <span>
-                          {c.title}
-                          <small>{c.provider}</small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <button className="search-all" onClick={all}>
-                  {tr("View all results", "Ver todos los resultados")} ›
-                </button>
-              </div>
+          <div className="anime-search-row">
+            <div className="search-root search-box" ref={root}>
+              <Icon name="search" size={17} />
+              <input
+                type="search"
+                aria-label={tr("Search Anime", "Buscar anime")}
+                placeholder={tr("Search Anime", "Buscar anime")}
+                value={query}
+                onFocus={() => setOpen(true)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setOpen(false);
+                  if (e.key === "Enter") all();
+                }}
+              />
+              {open && query.trim() && (
+                <div className="search-popover">
+                  <ul>
+                    {localSuggestions.map((e) => (
+                      <li key={e.id}>
+                        <button className="quiet" onClick={() => show(e)}>
+                          <span>{e.title}</span>
+                        </button>
+                      </li>
+                    ))}
+                    {remote.slice(0, 5).map((c) => (
+                      <li key={`${c.provider}:${c.id}`}>
+                        <button
+                          className="quiet"
+                          onClick={() => showCatalog(c)}
+                        >
+                          <span>
+                            {c.title}
+                            <small>{c.provider}</small>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <button className="search-all" onClick={all}>
+                    {tr("View all results", "Ver todos los resultados")} ›
+                  </button>
+                </div>
+              )}
+            </div>
+            {view === "list" && (
+              <details className="anime-filter-menu">
+                <summary className="secondary">
+                  {tr("Filters", "Filtros")}
+                </summary>
+                <div className="portal-card storygraph-toolbar anime-filters">
+                  <label>
+                    {labels.title}
+                    <input
+                      type="search"
+                      value={committed}
+                      onChange={(e) => setCommitted(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    {labels.format}
+                    <select
+                      value={format}
+                      onChange={(e) => setFormat(e.target.value)}
+                    >
+                      <option value="">{tr("All", "Todos")}</option>
+                      {[...new Set(entries.map(formatOf))]
+                        .filter(Boolean)
+                        .sort()
+                        .map((f) => (
+                          <option key={f} value={f}>
+                            {formatLabel(f)}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    {labels.watched}
+                    <select
+                      value={progress}
+                      onChange={(e) => setProgress(e.target.value)}
+                    >
+                      <option value="">{tr("All", "Todos")}</option>
+                      <option value="progress">
+                        {tr("Started", "Empezados")}
+                      </option>
+                      <option value="zero">0</option>
+                      <option value="unknown">
+                        {tr("Unknown", "Desconocido")}
+                      </option>
+                    </select>
+                  </label>
+                  <label>
+                    {labels.rating}
+                    <select
+                      value={rating}
+                      onChange={(e) => setRating(e.target.value)}
+                    >
+                      <option value="">{tr("All", "Todos")}</option>
+                      <option value="unrated">
+                        {tr("Unrated", "Sin puntaje")}
+                      </option>
+                      {[6, 7, 8, 9, 10].map((n) => (
+                        <option key={n} value={n}>
+                          {n}+
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </details>
             )}
           </div>
           {view === "portal" ? (
@@ -755,12 +1009,9 @@ export default function AnimeWorkspace({
               <section className="portal-card novel-library-summary">
                 <div className="card-heading">
                   <h2>{tr("Your library", "Tu biblioteca")}</h2>
-                  <button
-                    className="quiet novel-library-all"
-                    onClick={() => list("")}
-                  >
-                    {tr("View all", "Ver todos")} · {entries.length}
-                  </button>
+                  <strong className="novel-library-total">
+                    {entries.length}
+                  </strong>
                 </div>
                 <div className="novel-state-counts">
                   {statuses.map((s, index) => (
@@ -779,33 +1030,23 @@ export default function AnimeWorkspace({
                     </button>
                   ))}
                 </div>
+                <button
+                  className="quiet novel-library-all"
+                  onClick={() => list("")}
+                >
+                  {tr("View all anime", "Ver todos los animes")} ›
+                </button>
               </section>
               <section className="portal-card anime-stats">
                 <h2>
                   {tr("Viewing statistics", "Estadísticas de visualización")}
                 </h2>
-                <div>
-                  {[
-                    [entries.length, tr("Titles", "Títulos")],
-                    [
-                      entries.reduce((n, e) => n + (e.watched ?? 0), 0),
-                      tr("Episodes watched", "Episodios vistos"),
-                    ],
-                    [
-                      entries.filter((e) => e.status === "watched").length,
-                      tr("Completed titles", "Títulos completados"),
-                    ],
-                    [
-                      entries.filter((e) => e.rating != null).length,
-                      tr("Rated titles", "Títulos puntuados"),
-                    ],
-                  ].map(([n, label]) => (
-                    <p key={label}>
-                      <strong>{n}</strong>
-                      <span>{label}</span>
-                    </p>
-                  ))}
-                </div>
+                <p className="management-hint">
+                  {tr(
+                    "Statistics coming later.",
+                    "Estadísticas disponibles más adelante.",
+                  )}
+                </p>
               </section>
               <div className="anime-shelves">
                 {shelf(statusLabel("watching"), recent, "watching")}
@@ -822,66 +1063,6 @@ export default function AnimeWorkspace({
             </div>
           ) : (
             <>
-              <div className="storygraph-toolbar anime-filters">
-                <label>
-                  {labels.title}
-                  <input
-                    type="search"
-                    value={committed}
-                    onChange={(e) => setCommitted(e.target.value)}
-                  />
-                </label>
-                <label>
-                  {labels.format}
-                  <select
-                    value={format}
-                    onChange={(e) => setFormat(e.target.value)}
-                  >
-                    <option value="">{tr("All", "Todos")}</option>
-                    {[...new Set(entries.map(formatOf))]
-                      .filter(Boolean)
-                      .sort()
-                      .map((f) => (
-                        <option key={f} value={f}>
-                          {formatLabel(f)}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  {labels.watched}
-                  <select
-                    value={progress}
-                    onChange={(e) => setProgress(e.target.value)}
-                  >
-                    <option value="">{tr("All", "Todos")}</option>
-                    <option value="progress">
-                      {tr("Started", "Empezados")}
-                    </option>
-                    <option value="zero">0</option>
-                    <option value="unknown">
-                      {tr("Unknown", "Desconocido")}
-                    </option>
-                  </select>
-                </label>
-                <label>
-                  {labels.rating}
-                  <select
-                    value={rating}
-                    onChange={(e) => setRating(e.target.value)}
-                  >
-                    <option value="">{tr("All", "Todos")}</option>
-                    <option value="unrated">
-                      {tr("Unrated", "Sin puntaje")}
-                    </option>
-                    {[6, 7, 8, 9, 10].map((n) => (
-                      <option key={n} value={n}>
-                        {n}+
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
               {committed &&
                 query.trim() === committed &&
                 remote.length > 0 &&

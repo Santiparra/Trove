@@ -14,6 +14,14 @@ export class CatalogEntry {
     "total"?: number | null;
     "coverURL"?: string;
     "synopsis"?: string;
+    "status"?: string;
+    "year"?: number;
+    "studios"?: string[];
+    "genres"?: string[];
+    "themes"?: string[];
+    "aliases"?: string[];
+    "communityRating"?: string;
+    "related"?: Related[];
 
     /** Creates a new CatalogEntry instance. */
     constructor($$source: Partial<CatalogEntry> = {}) {
@@ -37,7 +45,27 @@ export class CatalogEntry {
      * Creates a new CatalogEntry instance from a string or object.
      */
     static createFrom($$source: any = {}): CatalogEntry {
+        const $$createField10_0 = $$createType0;
+        const $$createField11_0 = $$createType0;
+        const $$createField12_0 = $$createType0;
+        const $$createField13_0 = $$createType0;
+        const $$createField15_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("studios" in $$parsedSource) {
+            $$parsedSource["studios"] = $$createField10_0($$parsedSource["studios"]);
+        }
+        if ("genres" in $$parsedSource) {
+            $$parsedSource["genres"] = $$createField11_0($$parsedSource["genres"]);
+        }
+        if ("themes" in $$parsedSource) {
+            $$parsedSource["themes"] = $$createField12_0($$parsedSource["themes"]);
+        }
+        if ("aliases" in $$parsedSource) {
+            $$parsedSource["aliases"] = $$createField13_0($$parsedSource["aliases"]);
+        }
+        if ("related" in $$parsedSource) {
+            $$parsedSource["related"] = $$createField15_0($$parsedSource["related"]);
+        }
         return new CatalogEntry($$parsedSource as Partial<CatalogEntry>);
     }
 }
@@ -79,7 +107,7 @@ export class Entry {
      */
     static createFrom($$source: any = {}): Entry {
         const $$createField11_0 = $$createType0;
-        const $$createField14_0 = $$createType2;
+        const $$createField14_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tags" in $$parsedSource) {
             $$parsedSource["tags"] = $$createField11_0($$parsedSource["tags"]);
@@ -91,7 +119,38 @@ export class Entry {
     }
 }
 
+export class Related {
+    "id": string;
+    "title": string;
+    "kind": string;
+
+    /** Creates a new Related instance. */
+    constructor($$source: Partial<Related> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Related instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Related {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Related($$parsedSource as Partial<Related>);
+    }
+}
+
 // Private type creation functions
 const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = CatalogEntry.createFrom;
-const $$createType2 = $Create.Nullable($$createType1);
+const $$createType1 = Related.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = CatalogEntry.createFrom;
+const $$createType4 = $Create.Nullable($$createType3);

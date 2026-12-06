@@ -8,14 +8,28 @@ import (
 )
 
 type CatalogEntry struct {
-	Provider string `json:"provider"`
-	ID       string `json:"id"`
-	MALID    string `json:"malID,omitempty"`
-	Title    string `json:"title"`
-	Format   string `json:"format"`
-	Total    *int   `json:"total,omitempty"`
-	CoverURL string `json:"coverURL,omitempty"`
-	Synopsis string `json:"synopsis,omitempty"`
+	Provider        string    `json:"provider"`
+	ID              string    `json:"id"`
+	MALID           string    `json:"malID,omitempty"`
+	Title           string    `json:"title"`
+	Format          string    `json:"format"`
+	Total           *int      `json:"total,omitempty"`
+	CoverURL        string    `json:"coverURL,omitempty"`
+	Synopsis        string    `json:"synopsis,omitempty"`
+	Status          string    `json:"status,omitempty"`
+	Year            int       `json:"year,omitempty"`
+	Studios         []string  `json:"studios,omitempty"`
+	Genres          []string  `json:"genres,omitempty"`
+	Themes          []string  `json:"themes,omitempty"`
+	Aliases         []string  `json:"aliases,omitempty"`
+	CommunityRating string    `json:"communityRating,omitempty"`
+	Related         []Related `json:"related,omitempty"`
+}
+
+type Related struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Kind  string `json:"kind"`
 }
 
 func ValidID(id string) bool {

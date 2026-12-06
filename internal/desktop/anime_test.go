@@ -97,6 +97,34 @@ func (animeCatalogFixture) Resolve(_ context.Context, id string) (anime.CatalogE
 	return anime.CatalogEntry{Provider: "kitsu", ID: "17", MALID: id, Title: "Catalog title"}, nil
 }
 
+func TestAnimeMetadataRefreshLinksImportedEntryAndKeepsProgress(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	store, err := sqlite.Open(filepath.Join(dir, "library.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	progress := 7
+	local := anime.Entry{ID: "imported", MALID: "42", Title: "Local series", Status: "watching", Watched: &progress, Notes: "Keep this note"}
+	if _, err := store.AddAnimeBatch(ctx, []anime.Entry{local}); err != nil {
+		t.Fatal(err)
+	}
+	library := NewLibrary(books.NewService(store), "test", dir, "")
+	svc := NewAnime(store, library, animeCatalogFixture{}, nil)
+	if err := svc.refreshCatalog(ctx, local.ID, library.dataEpoch); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := svc.List()
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("library: %v", err)
+	}
+	got := rows[0]
+	if got.Catalog == nil || got.Catalog.MALID != local.MALID || got.Title != local.Title || got.Status != local.Status || got.Watched == nil || *got.Watched != progress || got.Notes != local.Notes {
+		t.Fatalf("refresh did not link the exact ID or changed personal tracking: %+v", got)
+	}
+}
+
 func TestAnimeImportReviewAppliesLinkedAndLocalRows(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "anime.xml")

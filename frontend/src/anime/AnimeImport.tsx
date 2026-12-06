@@ -97,53 +97,53 @@ export default function AnimeImport({
     page,
     Math.max(0, Math.ceil(visible.length / 25) - 1),
   );
-  const match = () =>
-    run(async () => {
-      if (!review) return;
-      let current = review;
-      let unresolved = 0;
-      stop.current = false;
-      setMatching(true);
-      try {
-        for (let i = 0; i < pending.length; i += 12) {
-          if (stop.current) break;
-          const batch = pending.slice(i, i + 12);
-          const end = i + batch.length;
-          setProgress(
-            tr(
-              `Matching ${i + 1}–${end} of ${pending.length} · ${unresolved} unresolved`,
-              `Buscando ${i + 1}–${end} de ${pending.length} · ${unresolved} sin confirmar`,
-            ),
+  async function match() {
+    if (!review) return;
+    let current = review;
+    let unresolved = 0;
+    stop.current = false;
+    setMatching(true);
+    try {
+      for (let i = 0; i < pending.length; i += 12) {
+        if (stop.current) break;
+        const batch = pending.slice(i, i + 12);
+        const end = i + batch.length;
+        setProgress(
+          tr(
+            `Matching ${i + 1}–${end} of ${pending.length} · ${unresolved} unresolved`,
+            `Buscando ${i + 1}–${end} de ${pending.length} · ${unresolved} sin confirmar`,
+          ),
+        );
+        try {
+          current = await API.MatchImportBatch(
+            current.token,
+            batch.map((row) => row.id),
           );
-          try {
-            current = await API.MatchImportBatch(
-              current.token,
-              batch.map((row) => row.id),
-            );
-            const batchIDs = new Set(batch.map((row) => row.id));
-            unresolved += current.rows.filter(
-              (row) => batchIDs.has(row.id) && !row.catalog,
-            ).length;
-            setReview(current);
-          } catch (e) {
-            const refreshed = await API.ReviewImport();
-            if (refreshed.token !== current.token) {
-              setReview(refreshed.token ? refreshed : undefined);
-              throw e;
-            }
-            unresolved += batch.length;
+          const batchIDs = new Set(batch.map((row) => row.id));
+          unresolved += current.rows.filter(
+            (row) => batchIDs.has(row.id) && !row.catalog,
+          ).length;
+          setReview(current);
+        } catch (e) {
+          const refreshed = await API.ReviewImport();
+          if (refreshed.token !== current.token) {
+            setReview(refreshed.token ? refreshed : undefined);
+            throw e;
           }
-          setProgress(
-            tr(
-              `${end} of ${pending.length} checked · ${unresolved} unresolved`,
-              `${end} de ${pending.length} consultados · ${unresolved} sin confirmar`,
-            ),
-          );
+          unresolved += batch.length;
         }
-      } finally {
-        setMatching(false);
+        setProgress(
+          tr(
+            `${end} of ${pending.length} checked · ${unresolved} unresolved`,
+            `${end} de ${pending.length} consultados · ${unresolved} sin confirmar`,
+          ),
+        );
       }
-    });
+    } finally {
+      setMatching(false);
+    }
+    return current;
+  }
   return (
     <section
       className="storygraph-review"
@@ -269,7 +269,11 @@ export default function AnimeImport({
             <button
               className="secondary"
               disabled={busy || localOnly || !pending.length}
-              onClick={() => void match()}
+              onClick={() =>
+                void run(async () => {
+                  await match();
+                })
+              }
             >
               {tr("Find matches by ID", "Buscar vínculos por ID")}
             </button>
@@ -291,8 +295,12 @@ export default function AnimeImport({
               onClick={() =>
                 void run(async () => {
                   try {
+                    stop.current = false;
+                    const reviewed =
+                      !localOnly && pending.length ? await match() : review;
+                    if (!reviewed || stop.current) return;
                     const applied = await API.ApplyReviewedImport(
-                      review.token,
+                      reviewed.token,
                       confirmed,
                     );
                     setResult(applied.count);
