@@ -152,7 +152,7 @@ export default function BookEditor({
                 required
                 value={draft.title}
                 onChange={(e) => change("title", e.target.value)}
-                placeholder={`Título del ${labels.item}`}
+                placeholder={translate("ui.books.bookeditor.title")}
               />
             </label>
             <label>
@@ -192,7 +192,7 @@ export default function BookEditor({
                   step="any"
                   value={draft.seriesPosition}
                   onChange={(e) => change("seriesPosition", e.target.value)}
-                  placeholder="Ej. 1"
+                  placeholder={language === "en" ? "e.g. 1" : "Ej. 1"}
                 />
               </label>
             </div>
@@ -358,7 +358,13 @@ export default function BookEditor({
             {translate("ui.books.bookeditor.cancel")}
           </button>
           <button type="submit" className="primary" disabled={busy}>
-            {busy ? "Guardando…" : `Guardar ${labels.item}`}
+            {busy
+              ? language === "en"
+                ? "Saving…"
+                : "Guardando…"
+              : language === "en"
+                ? `Save ${labels.item}`
+                : `Guardar ${labels.item}`}
           </button>
         </div>
       </form>

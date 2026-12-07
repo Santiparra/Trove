@@ -104,8 +104,18 @@ export default function NovelPortal({
                     background: novelColors[count.status],
                     flex: count.count,
                   }}
-                  title={`${label}: ${count.count} novelas (${percent.toFixed(1)}%)`}
-                  aria-label={`${label}: ${count.count} novelas, ${percent.toFixed(1)}%`}
+                  title={translate(
+                    "novel.statusDistribution",
+                    label,
+                    count.count,
+                    percent.toFixed(1),
+                  )}
+                  aria-label={translate(
+                    "novel.statusDistribution",
+                    label,
+                    count.count,
+                    percent.toFixed(1),
+                  )}
                   onClick={() => onList(count.status)}
                 />
               );
@@ -152,7 +162,11 @@ export default function NovelPortal({
                   "ui.novels.novelportal.open-novel",
                   n.title,
                 )}
-                title={n.number ? `${n.title} · Volumen ${n.label}` : n.title}
+                title={
+                  n.number
+                    ? `${n.title} · ${translate("novel.volumeNumber", n.label)}`
+                    : n.title
+                }
                 onClick={() => onNovel(n.id, n.number || undefined)}
               >
                 <NovelCover url={n.coverURL} label={n.title} />
@@ -177,8 +191,8 @@ export default function NovelPortal({
               <button
                 key={n.id}
                 disabled={busy}
-                title={`${n.title} · ${n.number ? `Volumen ${n.label}` : translate("ui.novels.novelportal.unknown-progress")}`}
-                aria-label={`Abrir siguiente ${n.title}`}
+                title={`${n.title} · ${n.number ? translate("novel.volumeNumber", n.label) : translate("ui.novels.novelportal.unknown-progress")}`}
+                aria-label={translate("novel.openNext", n.title)}
                 onClick={() => onNovel(n.id, n.number || undefined)}
               >
                 <NovelCover url={n.coverURL} label={n.title} />
@@ -210,8 +224,12 @@ export default function NovelPortal({
               <button
                 key={`${v.novelID}:${v.number}`}
                 disabled={busy}
-                title={`${v.novelTitle} · Volumen ${v.label} · ${v.finishedOn}`}
-                aria-label={`Abrir ${v.novelTitle}, volumen ${v.label}`}
+                title={`${v.novelTitle} · ${translate("novel.volumeNumber", v.label)} · ${v.finishedOn}`}
+                aria-label={translate(
+                  "novel.openRecentVolume",
+                  v.novelTitle,
+                  v.label,
+                )}
                 onClick={() => onNovel(v.novelID, v.number)}
               >
                 <NovelCover url={v.coverURL} label={v.label} />

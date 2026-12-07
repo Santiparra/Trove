@@ -11,6 +11,7 @@ import ClassificationFilters, {
   emptyTerms,
   type TermFilters,
 } from "../catalog/ClassificationFilters";
+import { useBackendText } from "../i18n/useBackendText";
 import { errorMessage } from "../books/presentation";
 import {
   statuses,
@@ -64,7 +65,9 @@ export default function AnimeWorkspace({
   onDirty: (v: boolean) => void;
   canLeave: () => boolean;
 }) {
-  const { tr, statusLabel, language } = useAnimeText();
+  const { tr, statusLabel, seasonLabel, relationLabel, language } =
+    useAnimeText();
+  const displayBackend = useBackendText();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [view, setView] = useState<"portal" | "list">("portal");
   const [status, setStatus] = useState("");
@@ -397,7 +400,7 @@ export default function AnimeWorkspace({
     <section className="anime-workspace manhwa-workspace" aria-label="Anime">
       {error && (
         <p role="alert" className="error-banner">
-          {error}
+          {displayBackend(error)}
         </p>
       )}
       {profile || draft ? (
@@ -516,7 +519,10 @@ export default function AnimeWorkspace({
                           tr("Age rating", "Clasificación por edad"),
                           profile.catalog.ageRating,
                         ],
-                        [tr("Season", "Temporada"), profile.catalog.season],
+                        [
+                          tr("Season", "Temporada"),
+                          seasonLabel(profile.catalog.season),
+                        ],
                         [
                           tr("Censored", "Censurado"),
                           profile.catalog.censored == null
@@ -622,7 +628,7 @@ export default function AnimeWorkspace({
                                 </span>
                                 <span>
                                   {r.title}
-                                  <small>{r.kind?.replaceAll("_", " ")}</small>
+                                  <small>{relationLabel(r.kind)}</small>
                                 </span>
                               </button>
                             </li>

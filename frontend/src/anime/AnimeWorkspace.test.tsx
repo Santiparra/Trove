@@ -103,8 +103,10 @@ it("combines multiple genres and tags with the same rules as other libraries", a
     await screen.findByRole("button", { name: /View all anime/ }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-  const genres = screen.getByRole("combobox", { name: /géneros/i });
-  const tags = screen.getByRole("combobox", { name: /etiquetas/i });
+  const genres = screen.getByRole("combobox", {
+    name: /add filter for genres/i,
+  });
+  const tags = screen.getByRole("combobox", { name: /add filter for tags/i });
   for (const value of ["Action", "Comedy"])
     fireEvent.change(genres, { target: { value } });
   for (const value of ["Space", "School"])
@@ -114,7 +116,7 @@ it("combines multiple genres and tags with the same rules as other libraries", a
     expect(table.getByRole("button", { name })).toBeTruthy();
   for (const name of ["Wrong Tag", "Wrong Genre"])
     expect(table.queryByRole("button", { name })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /Quitar filtro Action/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Remove filter Action/ }));
   expect(table.queryByRole("button", { name: "First Anime" })).toBeNull();
   expect(table.getByRole("button", { name: "Second Anime" })).toBeTruthy();
 });

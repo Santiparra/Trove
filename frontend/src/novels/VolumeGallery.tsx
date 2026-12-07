@@ -34,7 +34,10 @@ export default function VolumeGallery({
         const ref = n.catalog?.books.find((b) => b.number === number);
         const label = volumeLabel(n, number);
         const title =
-          v?.title || v?.catalog?.title || ref?.title || `Volumen ${label}`;
+          v?.title ||
+          v?.catalog?.title ||
+          ref?.title ||
+          translate("novel.volumeNumber", label);
         const state = v?.cycle.status || "unregistered";
         const run = n.readings?.find((r) => r.id === n.activeRunID);
         const pending =
@@ -46,7 +49,7 @@ export default function VolumeGallery({
             className={`volume-cover-item ${number === selected ? "is-current" : ""}`}
             aria-current={number === selected ? "true" : undefined}
             disabled={busy}
-            aria-label={`Abrir volumen ${label}`}
+            aria-label={translate("novel.openVolume", label)}
             title={`${title} · ${v ? state : translate("ui.novels.volumegallery.not-recorded")}`}
             onClick={() => onVolume(number)}
           >

@@ -1,15 +1,37 @@
 import english from "./backend-en.json";
+import spanish from "./backend-es.json";
 import type { Language } from "./LanguageProvider";
 
-const messages: Readonly<Record<string, string>> = english;
+const catalogs: Record<Language, Readonly<Record<string, string>>> = {
+  en: english,
+  es: spanish,
+};
 const prefixes = [
   ["CSV de StoryGraph inválido: ", "Invalid StoryGraph CSV: "],
 ] as const;
 
 // Translate at display time: persisted messages and provider data stay untouched.
 export function backendText(language: Language, value: string): string {
-  if (language !== "en" || !value) return value;
+  if (!value) return value;
+  const messages = catalogs[language];
   if (Object.hasOwn(messages, value)) return messages[value];
+  if (language === "es") {
+    const row = /^MyAnimeList row (\d+): (.+)$/.exec(value);
+    if (row)
+      return `Fila ${row[1]} de MyAnimeList: ${backendText(language, row[2])}`;
+    for (const [source, target] of [
+      ["episodes watched", "Episodios vistos"],
+      ["episode total", "Total de episodios"],
+      ["score", "Puntaje"],
+      ["chapters read", "Capítulos leídos"],
+      ["volumes read", "Volúmenes leídos"],
+      ["personal score", "Puntaje personal"],
+    ]) {
+      if (value.startsWith(`${source}: `))
+        return `${target}: ${backendText(language, value.slice(source.length + 2))}`;
+    }
+    return value;
+  }
   for (const [source, translated] of prefixes) {
     if (value.startsWith(source))
       return translated + backendText(language, value.slice(source.length));

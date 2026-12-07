@@ -117,7 +117,7 @@ export function ReleaseBadge({ entry }: { entry: ReadingEntry }) {
     <span
       className="manhwa-release-alert"
       aria-label={translate("ui.manhwa.manhwaportal.new-chapter")}
-      title={`Cap. ${entry.releaseCheck?.chapter} registrado`}
+      title={translate("manhwa.chapterRecorded", entry.releaseCheck?.chapter)}
     >
       !
     </span>
@@ -295,8 +295,11 @@ export function ManhwaPortal<T extends ReadingEntry & CoveredEntry>({
                           {translate(
                             "ui.manhwa.manhwaportal.you-ve-read-through",
                           )}{" "}
-                          {entry.chapter} · Cap. {entry.releaseCheck?.chapter}{" "}
-                          {translate("ui.manhwa.manhwaportal.recorded")}
+                          {entry.chapter} ·{" "}
+                          {translate(
+                            "manhwa.chapterRecorded",
+                            entry.releaseCheck?.chapter,
+                          )}{" "}
                         </small>
                         {entry.translationSource && (
                           <small>{entry.translationSource}</small>
@@ -613,7 +616,7 @@ export function ReadingChoices({
                           ? translate(
                               "ui.manhwa.manhwaportal.no-community-rating",
                             )
-                          : `★ ${ratingLabel(rating, language)} · ${entry.catalog?.votes ?? 0} votos`}
+                          : `★ ${ratingLabel(rating, language)} · ${entry.catalog?.votes ?? 0} ${translate(entry.catalog?.votes === 1 ? "rating.vote" : "rating.votes")}`}
                       </span>
                     </td>
                     <td>

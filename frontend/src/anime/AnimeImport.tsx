@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as API from "../../bindings/github.com/Santiparra/Trove/internal/desktop/anime";
 import type { AnimeImportPreview } from "../../bindings/github.com/Santiparra/Trove/internal/desktop/models";
+import { useBackendText } from "../i18n/useBackendText";
 import { errorMessage } from "../books/presentation";
 import { useAnimeText } from "./presentation";
 import "../storygraph/storygraph.css";
@@ -13,6 +14,7 @@ export default function AnimeImport({
   localOnly: boolean;
 }) {
   const { tr, statusLabel } = useAnimeText();
+  const displayBackend = useBackendText();
   const [review, setReview] = useState<AnimeImportPreview>();
   const [busy, setBusy] = useState(false);
   const [matching, setMatching] = useState(false);
@@ -181,7 +183,7 @@ export default function AnimeImport({
       >
         {tr("Open Anime XML export", "Abrir exportación XML de Anime")}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{displayBackend(error)}</p>}
       {result !== undefined && (
         <p role="status">
           {tr(`Entries applied: ${result}`, `Entradas aplicadas: ${result}`)}
