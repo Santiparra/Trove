@@ -7,14 +7,31 @@ import type {
 import { NovelCover } from "../novels/NovelPortal";
 import Icon from "../components/Icon";
 import RatingEditor from "../books/RatingEditor";
+import ClassificationFilters, {
+  emptyTerms,
+  type TermFilters,
+} from "../catalog/ClassificationFilters";
 import { errorMessage } from "../books/presentation";
-import { statuses, viewingStatus, useAnimeText } from "./presentation";
+import {
+  statuses,
+  viewingStatus,
+  useAnimeText,
+  communityScore,
+} from "./presentation";
 import "../books/reading-layout.css";
 import "../novels/novels.css";
 import "../manhwa/manhwa.css";
 import "../books/rating.css";
 import "../catalog/classification.css";
 import "./anime.css";
+
+const termKey = (term: string) =>
+  term.trim().replace(/\s+/g, " ").toLowerCase();
+const matchesTerms = (selected: string[], actual: string[]) =>
+  !selected.length ||
+  selected.some((term) =>
+    actual.some((value) => termKey(term) === termKey(value)),
+  );
 
 type Column = "title" | "format" | "status" | "watched" | "rating";
 const catalogDate = (date?: { year: number; month: number; day: number }) =>
@@ -47,13 +64,19 @@ export default function AnimeWorkspace({
   onDirty: (v: boolean) => void;
   canLeave: () => boolean;
 }) {
-  const { tr, statusLabel } = useAnimeText();
+  const { tr, statusLabel, language } = useAnimeText();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [view, setView] = useState<"portal" | "list">("portal");
   const [status, setStatus] = useState("");
   const [format, setFormat] = useState("");
-  const [genre, setGenre] = useState("");
-  const [tagFilter, setTagFilter] = useState("");
+  const [terms, setTerms] = useState<TermFilters>(emptyTerms);
+  const availableTerms = {
+    genres: entries.flatMap((e) => e.catalog?.genres ?? []),
+    tags: entries.flatMap((e) => [
+      ...(e.catalog?.themes ?? []),
+      ...(e.tags ?? []),
+    ]),
+  };
   const [progress, setProgress] = useState("");
   const [rating, setRating] = useState("");
   const [query, setQuery] = useState("");
@@ -170,8 +193,7 @@ export default function AnimeWorkspace({
     setCommitted(query.trim());
     setStatus("");
     setAiring("");
-    setGenre("");
-    setTagFilter("");
+    setTerms(emptyTerms);
     setFormat("");
     setProgress("");
     setRating("");
@@ -181,8 +203,7 @@ export default function AnimeWorkspace({
   const list = (s: string) => {
     setStatus(s);
     setAiring("");
-    setGenre("");
-    setTagFilter("");
+    setTerms(emptyTerms);
     setCommitted("");
     setQuery("");
     setFormat("");
@@ -236,11 +257,11 @@ export default function AnimeWorkspace({
         filterTitle(e, committed) &&
         (!status || viewingStatus(e.status) === status) &&
         (!airing || airingLabel(e.catalog?.status) === airing) &&
-        (!genre || e.catalog?.genres?.includes(genre)) &&
-        (!tagFilter ||
-          [...(e.catalog?.themes ?? []), ...(e.tags ?? [])].includes(
-            tagFilter,
-          )) &&
+        matchesTerms(terms.genres, e.catalog?.genres ?? []) &&
+        matchesTerms(terms.tags, [
+          ...(e.catalog?.themes ?? []),
+          ...(e.tags ?? []),
+        ]) &&
         (!format || formatOf(e) === format) &&
         (!progress ||
           (progress === "unknown"
@@ -401,13 +422,10 @@ export default function AnimeWorkspace({
                       )}
                     >
                       <strong>
-                        {profile.catalog.communityRating.includes(" / 100")
-                          ? (
-                              Number(
-                                profile.catalog.communityRating.split(" / ")[0],
-                              ) / 10
-                            ).toFixed(2)
-                          : profile.catalog.communityRating.split(" / ")[0]}
+                        {communityScore(
+                          profile.catalog.communityRating,
+                          language,
+                        )}
                       </strong>
                       <small>
                         {profile.catalog.communityRating.split(" / ")[1]
@@ -447,7 +465,7 @@ export default function AnimeWorkspace({
                   ))}
                 </nav>
                 {tab === "summary" && (
-                  <dl className="profile-facts">
+                  <dl className="profile-facts anime-facts">
                     <div>
                       <dt>{labels.format}</dt>
                       <dd>{formatLabel(formatOf(profile))}</dd>
@@ -458,21 +476,8 @@ export default function AnimeWorkspace({
                         <dd>{totalOf(profile) ?? "?"}</dd>
                       </div>
                     )}
-                  </dl>
-                )}
-                {tab === "summary" && profile.catalog && (
-                  <>
-                    <p className="anime-synopsis">
-                      {profile.catalog.synopsis &&
-                      !/\p{Script=Cyrillic}/u.test(profile.catalog.synopsis)
-                        ? profile.catalog.synopsis
-                        : tr(
-                            "No synopsis available.",
-                            "Sin sinopsis disponible.",
-                          )}
-                    </p>
-                    <dl className="profile-facts">
-                      {[
+                    {profile.catalog &&
+                      [
                         [
                           tr("Airing status", "Estado de emisión"),
                           (
@@ -534,13 +539,36 @@ export default function AnimeWorkspace({
                         ],
                       ].map(([label, value]) =>
                         value ? (
-                          <div key={label}>
+                          <div
+                            key={label}
+                            className={
+                              label ===
+                                tr(
+                                  "Alternative titles",
+                                  "Títulos alternativos",
+                                ) || label === tr("Studios", "Estudios")
+                                ? "anime-fact-wide"
+                                : undefined
+                            }
+                          >
                             <dt>{label}</dt>
                             <dd>{value}</dd>
                           </div>
                         ) : null,
                       )}
-                    </dl>
+                  </dl>
+                )}
+                {tab === "summary" && profile.catalog && (
+                  <>
+                    <p className="anime-synopsis">
+                      {profile.catalog.synopsis &&
+                      !/\p{Script=Cyrillic}/u.test(profile.catalog.synopsis)
+                        ? profile.catalog.synopsis
+                        : tr(
+                            "No synopsis available.",
+                            "Sin sinopsis disponible.",
+                          )}
+                    </p>
                     {[
                       [tr("Genres", "Géneros"), profile.catalog.genres],
                       [tr("Themes", "Temas"), profile.catalog.themes],
@@ -770,7 +798,7 @@ export default function AnimeWorkspace({
                       busy={busy}
                       onSave={(_, rating) => save({ ...profile, rating })}
                     />
-                    <div className="catalog-actions">
+                    <div className="catalog-actions anime-favorite-action">
                       <button
                         className="secondary"
                         onClick={() =>
@@ -981,7 +1009,7 @@ export default function AnimeWorkspace({
               {tr("Add anime", "Añadir anime")}
             </button>
           </div>
-          <div className="anime-search-row">
+          <div className="anime-search-row reading-list-toolbar">
             <div className="search-root search-box" ref={root}>
               <Icon name="search" size={17} />
               <input
@@ -1030,119 +1058,104 @@ export default function AnimeWorkspace({
               )}
             </div>
             {view === "list" && (
-              <details className="anime-filter-menu">
-                <summary className="secondary">
-                  {tr("Filters", "Filtros")}
-                </summary>
-                <div className="portal-card storygraph-toolbar anime-filters">
-                  {[
-                    [
-                      tr("Genres", "Géneros"),
-                      genre,
-                      setGenre,
-                      entries.flatMap((e) => e.catalog?.genres ?? []),
-                    ],
-                    [
-                      tr("Tags and themes", "Etiquetas y temas"),
-                      tagFilter,
-                      setTagFilter,
-                      entries.flatMap((e) => [
-                        ...(e.catalog?.themes ?? []),
-                        ...(e.tags ?? []),
-                      ]),
-                    ],
-                  ].map(([label, value, select, terms]) => (
-                    <label key={label as string}>
-                      {label as string}
+              <ClassificationFilters
+                value={terms}
+                onChange={setTerms}
+                available={availableTerms}
+                busy={busy}
+                scopeLabel={tr(
+                  "Any within each group; both groups together.",
+                  "Cualquiera dentro de cada grupo; ambos grupos juntos.",
+                )}
+                hasExtraFilters={
+                  !!(committed || format || airing || progress || rating)
+                }
+                onClear={() => {
+                  setTerms(emptyTerms);
+                  setCommitted("");
+                  setQuery("");
+                  setFormat("");
+                  setAiring("");
+                  setProgress("");
+                  setRating("");
+                }}
+                extraOptions={
+                  <>
+                    <label>
+                      {labels.title}
+                      <input
+                        type="search"
+                        value={committed}
+                        onChange={(e) => setCommitted(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {labels.format}
                       <select
-                        value={value as string}
-                        onChange={(e) =>
-                          (select as (v: string) => void)(e.target.value)
-                        }
+                        value={format}
+                        onChange={(e) => setFormat(e.target.value)}
                       >
                         <option value="">{tr("All", "Todos")}</option>
-                        {[...new Set(terms as string[])]
-                          .sort((a, b) => a.localeCompare(b))
-                          .map((term) => (
-                            <option key={term}>{term}</option>
+                        {[...new Set(entries.map(formatOf))]
+                          .filter(Boolean)
+                          .sort()
+                          .map((f) => (
+                            <option key={f} value={f}>
+                              {formatLabel(f)}
+                            </option>
                           ))}
                       </select>
                     </label>
-                  ))}
-                  <label>
-                    {labels.title}
-                    <input
-                      type="search"
-                      value={committed}
-                      onChange={(e) => setCommitted(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    {labels.format}
-                    <select
-                      value={format}
-                      onChange={(e) => setFormat(e.target.value)}
-                    >
-                      <option value="">{tr("All", "Todos")}</option>
-                      {[...new Set(entries.map(formatOf))]
-                        .filter(Boolean)
-                        .sort()
-                        .map((f) => (
-                          <option key={f} value={f}>
-                            {formatLabel(f)}
+                    <label>
+                      {labels.status}
+                      <select
+                        value={airing}
+                        onChange={(e) => setAiring(e.target.value)}
+                      >
+                        <option value="">{tr("All", "Todos")}</option>
+                        {["current", "finished", "upcoming", ""].map((s) => (
+                          <option key={s} value={airingLabel(s)}>
+                            {s ? airingLabel(s) : tr("Unknown", "Desconocido")}
                           </option>
                         ))}
-                    </select>
-                  </label>
-                  <label>
-                    {labels.status}
-                    <select
-                      value={airing}
-                      onChange={(e) => setAiring(e.target.value)}
-                    >
-                      <option value="">{tr("All", "Todos")}</option>
-                      {["current", "finished", "upcoming", ""].map((s) => (
-                        <option key={s} value={airingLabel(s)}>
-                          {s ? airingLabel(s) : tr("Unknown", "Desconocido")}
+                      </select>
+                    </label>
+                    <label>
+                      {labels.watched}
+                      <select
+                        value={progress}
+                        onChange={(e) => setProgress(e.target.value)}
+                      >
+                        <option value="">{tr("All", "Todos")}</option>
+                        <option value="progress">
+                          {tr("Started", "Empezados")}
                         </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    {labels.watched}
-                    <select
-                      value={progress}
-                      onChange={(e) => setProgress(e.target.value)}
-                    >
-                      <option value="">{tr("All", "Todos")}</option>
-                      <option value="progress">
-                        {tr("Started", "Empezados")}
-                      </option>
-                      <option value="zero">0</option>
-                      <option value="unknown">
-                        {tr("Unknown", "Desconocido")}
-                      </option>
-                    </select>
-                  </label>
-                  <label>
-                    {labels.rating}
-                    <select
-                      value={rating}
-                      onChange={(e) => setRating(e.target.value)}
-                    >
-                      <option value="">{tr("All", "Todos")}</option>
-                      <option value="unrated">
-                        {tr("Unrated", "Sin puntaje")}
-                      </option>
-                      {[6, 7, 8, 9, 10].map((n) => (
-                        <option key={n} value={n}>
-                          {n}+
+                        <option value="zero">0</option>
+                        <option value="unknown">
+                          {tr("Unknown", "Desconocido")}
                         </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              </details>
+                      </select>
+                    </label>
+                    <label>
+                      {labels.rating}
+                      <select
+                        value={rating}
+                        onChange={(e) => setRating(e.target.value)}
+                      >
+                        <option value="">{tr("All", "Todos")}</option>
+                        <option value="unrated">
+                          {tr("Unrated", "Sin puntaje")}
+                        </option>
+                        {[6, 7, 8, 9, 10].map((n) => (
+                          <option key={n} value={n}>
+                            {n}+
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                }
+              />
             )}
           </div>
           {view === "portal" ? (

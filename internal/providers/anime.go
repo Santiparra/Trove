@@ -129,7 +129,7 @@ func (k kitsuAnime) entry(malID string) anime.CatalogEntry {
 		e.ReleasedOn = anime.CatalogDate{Year: d.Year(), Month: int(d.Month()), Day: d.Day()}
 	}
 	if score, err := strconv.ParseFloat(a.AverageRating, 64); err == nil && score > 0 && score <= 100 {
-		e.CommunityRating = strconv.FormatFloat(score/10, 'f', -1, 64) + " / 10 · Kitsu"
+		e.CommunityRating = strconv.FormatFloat(score/10, 'f', 2, 64) + " / 10 · Kitsu"
 		for _, count := range a.RatingFrequencies {
 			if n, err := strconv.Atoi(count.String()); err == nil && n > 0 {
 				e.CommunityVotes += n

@@ -42,6 +42,7 @@ it("shows the English library and opens a remote profile without adding it", asy
   api.CatalogDetail.mockResolvedValue({
     ...listing,
     synopsis: "Details before adding",
+    communityRating: "7.351000000000001 / 10 · Kitsu",
   });
   render(
     <LanguageProvider>
@@ -67,6 +68,53 @@ it("shows the English library and opens a remote profile without adding it", asy
   expect(screen.getByRole("button", { name: /View all results/ })).toBeTruthy();
   fireEvent.click(await screen.findByRole("button", { name: /Remote Anime/ }));
   expect(await screen.findByText("Details before adding")).toBeTruthy();
+  expect(
+    within(screen.getByLabelText("Community rating")).getByText("7.35"),
+  ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Add anime" })).toBeTruthy();
   expect(api.LinkCatalog).not.toHaveBeenCalled();
+});
+
+it("combines multiple genres and tags with the same rules as other libraries", async () => {
+  const entry = (title: string, genre: string, tag: string) => ({
+    id: title,
+    title,
+    status: "to-watch",
+    tags: [tag],
+    catalog: { id: title, provider: "kitsu", title, genres: [genre] },
+  });
+  api.List.mockResolvedValue([
+    entry("First Anime", "Action", "Space"),
+    entry("Second Anime", "Comedy", "School"),
+    entry("Wrong Tag", "Comedy", "Historical"),
+    entry("Wrong Genre", "Drama", "School"),
+  ]);
+  render(
+    <LanguageProvider>
+      <AnimeWorkspace
+        localOnly
+        onBusy={vi.fn()}
+        onDirty={vi.fn()}
+        canLeave={() => true}
+      />
+    </LanguageProvider>,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: /View all anime/ }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+  const genres = screen.getByRole("combobox", { name: /géneros/i });
+  const tags = screen.getByRole("combobox", { name: /etiquetas/i });
+  for (const value of ["Action", "Comedy"])
+    fireEvent.change(genres, { target: { value } });
+  for (const value of ["Space", "School"])
+    fireEvent.change(tags, { target: { value } });
+  const table = within(screen.getByRole("table"));
+  for (const name of ["First Anime", "Second Anime"])
+    expect(table.getByRole("button", { name })).toBeTruthy();
+  for (const name of ["Wrong Tag", "Wrong Genre"])
+    expect(table.queryByRole("button", { name })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Quitar filtro Action/ }));
+  expect(table.queryByRole("button", { name: "First Anime" })).toBeNull();
+  expect(table.getByRole("button", { name: "Second Anime" })).toBeTruthy();
 });

@@ -50,20 +50,8 @@
   text-align: left;
   justify-content: flex-start;
 }
-.anime-filter-menu {
-  position: relative;
-}
-.anime-filter-menu summary {
-  cursor: pointer;
-  padding: 0.55rem 0.85rem;
-}
-.anime-filter-menu .anime-filters {
-  position: absolute;
+.anime-workspace .anime-search-row .reading-filter-options {
   z-index: 15;
-  right: 0;
-  top: 100%;
-  width: min(28rem, 75vw);
-  margin: 0.5rem 0 0;
 }
 .anime-portal .novel-library-all {
   margin-top: 0.75rem;
@@ -102,8 +90,25 @@
 }
 .anime-quick-number {
   display: grid;
+  justify-items: center;
   gap: 0.35rem;
   margin-block: 0.65rem;
+}
+.anime-episode-input,
+.anime-favorite-action {
+  justify-content: center;
+}
+.anime-profile .anime-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 0.5rem;
+}
+.anime-facts > div {
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-inline-start: 1px solid var(--border, #334039);
+}
+.anime-facts .anime-fact-wide {
+  grid-column: 1 / -1;
 }
 .anime-episode-input,
 .anime-related-link {
