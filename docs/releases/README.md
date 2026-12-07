@@ -4,7 +4,8 @@
 
 | Release | User-facing changes |
 | --- | --- |
-| Next release; version assigned by Actions | [Import your MyAnimeList reading list](myanimelist-import.md) |
+| Next release; version assigned by Actions | [Anime comes to Trove](anime-library.md) |
+| [v0.1.34](https://github.com/Santiparra/Trove/releases/tag/v0.1.34) | [Import your MyAnimeList reading list](myanimelist-import.md) |
 | [v0.1.31](https://github.com/Santiparra/Trove/releases/tag/v0.1.31) | [Up to date for Light Novels](light-novel-up-to-date.md) |
 | [v0.1.28](https://github.com/Santiparra/Trove/releases/tag/v0.1.28) | [Light Novel tracking fixes](light-novel-tracking-fixes.md) |
 | [v0.1.25](https://github.com/Santiparra/Trove/releases/tag/v0.1.25) | [Manga comes to Trove](manga-library.md) |

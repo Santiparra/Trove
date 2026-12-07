@@ -249,8 +249,8 @@ function MangaDexAvailability({
             const chapter = await Manhwa.MangaDexAvailability(id, language);
             setStatus(
               chapter == null
-                ? `Sin capítulos numerados en MangaDex (${language}).`
-                : `MangaDex (${language}) · hasta el cap. ${chapter} registrado.`,
+                ? translate("manhwa.noNumberedChapters", language)
+                : translate("manhwa.latestNumberedChapter", language, chapter),
             );
           } catch (err) {
             setStatus(errorMessage(err));

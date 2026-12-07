@@ -123,7 +123,7 @@ func TestMangaMigrationAndRestoreFromSchema11(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = db.Exec("DROP TABLE myanimelist_review; DROP TABLE myanimelist_receipts; DROP TABLE manga; PRAGMA user_version=11")
+		_, err = db.Exec("DROP TABLE anime; DROP TABLE myanimelist_review; DROP TABLE myanimelist_receipts; DROP TABLE manga; PRAGMA user_version=11")
 		if err == nil && file == nativePath {
 			_, err = db.Exec("UPDATE trove_backup SET version=11")
 		}

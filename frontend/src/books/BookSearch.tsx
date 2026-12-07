@@ -207,7 +207,7 @@ export default function BookSearch({
                         setOpen(false);
                         onBook(book);
                       }}
-                      aria-label={`Abrir resultado ${book.title}`}
+                      aria-label={translate("catalog.openResult", book.title)}
                     >
                       <Icon name="books" size={18} />
                       <span>

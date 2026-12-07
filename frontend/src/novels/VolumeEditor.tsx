@@ -67,7 +67,16 @@ export default function VolumeEditor({
       <div className="page-heading">
         <h1>
           {volume
-            ? `Editar volumen ${volume.label || volume.catalog?.label || printedLabel(volume.catalog?.title || volume.title, volume.catalog?.originalTitle || "") || volume.number}`
+            ? translate(
+                "novel.editVolume",
+                volume.label ||
+                  volume.catalog?.label ||
+                  printedLabel(
+                    volume.catalog?.title || volume.title,
+                    volume.catalog?.originalTitle || "",
+                  ) ||
+                  volume.number,
+              )
             : translate("ui.novels.volumeeditor.record-volume")}
         </h1>
       </div>

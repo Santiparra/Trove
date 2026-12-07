@@ -78,7 +78,6 @@ func main() {
 	health.IncludeMangaDex(mangaDex)
 	health.IncludeMangaUpdates(mangaUpdates)
 	defer health.Close()
-	health.Check()
 	bookCatalog := catalog.New(hardcover, openlibrary)
 	novelCatalog := novelcatalog.New(ranobe, hardcover)
 	novelService := novels.NewService(store)
@@ -113,6 +112,17 @@ func main() {
 	malDone := desktop.StartMyAnimeListWorker(workerContext, mal)
 	defer func() { stopWorker(); <-malDone }()
 	app.RegisterService(application.NewService(mal))
+	animeCatalog := providers.NewAnimeCatalog(network)
+	health.IncludeAnime(animeCatalog)
+	health.Check()
+	if err := animeCatalog.LoadAnimeIndex(filepath.Join(cfg.DataDir, "anime-index.jsonl")); err != nil && !os.IsNotExist(err) {
+		log.Print("Anime index unavailable; using live catalog mappings")
+	}
+	animeDesktop := desktop.NewAnime(store, library, animeCatalog, func() (string, error) {
+		return app.Dialog.OpenFile().SetTitle("MyAnimeList · Anime").CanChooseFiles(true).CanChooseDirectories(false).AddFilter("MyAnimeList XML", "*.xml;*.xml.gz").PromptForSingleSelection()
+	})
+	desktop.IncludeAnimeMetadata(metadataRefresh, animeDesktop)
+	app.RegisterService(application.NewService(animeDesktop))
 	app.RegisterService(application.NewService(desktop.NewBackups(backups, library,
 		func() (string, error) {
 			return app.Dialog.OpenFile().SetTitle(desktop.NativeDialogLabels(language).BackupFolder).CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).PromptForSingleSelection()

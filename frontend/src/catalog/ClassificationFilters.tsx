@@ -8,7 +8,6 @@ export const emptyTerms: TermFilters = { genres: [], tags: [] };
 export const hasTerms = (value: TermFilters) =>
   !!(value.genres.length || value.tags.length);
 const kinds = ["genres", "tags"] as const;
-const labels = { genres: "Géneros", tags: "Etiquetas" };
 const key = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 const collator = new Intl.Collator("es", { numeric: true });
 
@@ -34,6 +33,10 @@ export default function ClassificationFilters({
   onClear?: () => void;
 }) {
   const { t: translate } = useInterfaceLocale();
+  const labels = {
+    genres: translate("ui.catalog.classificationeditor.genres"),
+    tags: translate("ui.catalog.classificationeditor.tags"),
+  };
   const scopeLabel =
     scopeLabelOverride ??
     translate("ui.catalog.classificationfilters.to-read-up-next-paused-read");
@@ -65,7 +68,11 @@ export default function ClassificationFilters({
             className="quiet filter-term"
             key={`${kind}:${name}`}
             disabled={busy}
-            aria-label={`Quitar filtro ${name} (${labels[kind]})`}
+            aria-label={translate(
+              "classification.removeFilter",
+              name,
+              labels[kind],
+            )}
             onClick={() =>
               onChange({
                 ...value,
@@ -104,7 +111,10 @@ export default function ClassificationFilters({
               <label key={kind}>
                 {labels[kind]}
                 <select
-                  aria-label={`Agregar filtro de ${labels[kind].toLowerCase()}`}
+                  aria-label={translate(
+                    "classification.addFilter",
+                    labels[kind].toLowerCase(),
+                  )}
                   value=""
                   disabled={busy}
                   onChange={(e) => {

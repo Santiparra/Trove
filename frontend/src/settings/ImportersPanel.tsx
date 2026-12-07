@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { useLanguage } from "../i18n/LanguageProvider";
 import StoryGraphReview from "../storygraph/StoryGraphReview";
+import AnimeImport from "../anime/AnimeImport";
 
 const sources = [
   ["storygraph", "settings.storygraph"],
   ["myanimelist", "settings.myanimelist"],
+  ["mal-anime", "settings.malAnime"],
 ] as const;
 
 export default function ImportersPanel({
   busy,
   onBusy,
+  localOnly,
 }: {
   busy: boolean;
   onBusy: (busy: boolean) => void;
+  localOnly: boolean;
 }) {
   const { t } = useLanguage();
   const [source, selectSource] =
@@ -33,7 +37,11 @@ export default function ImportersPanel({
           </button>
         ))}
       </nav>
-      <StoryGraphReview source={source} onBusy={onBusy} />
+      {source === "mal-anime" ? (
+        <AnimeImport onBusy={onBusy} localOnly={localOnly} />
+      ) : (
+        <StoryGraphReview source={source} onBusy={onBusy} />
+      )}
     </>
   );
 }

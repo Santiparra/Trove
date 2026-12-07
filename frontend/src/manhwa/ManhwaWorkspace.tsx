@@ -98,7 +98,8 @@ function CommunityRating({
         <strong>{ratingLabel(snapshot.rating, language)}</strong>
       )}
       <small>
-        {snapshot.votes} {snapshot.votes === 1 ? "voto" : "votos"}
+        {snapshot.votes}{" "}
+        {translate(snapshot.votes === 1 ? "rating.vote" : "rating.votes")}
       </small>
       {canExpand && (
         <div
@@ -1173,12 +1174,14 @@ export default function ManhwaWorkspace({
                     ),
                     content: (
                       <dl className="profile-facts">
-                        <dt>ID local</dt>
+                        <dt>{translate("manhwa.localID")}</dt>
                         <dd>
                           {selected.id ||
                             translate("ui.manhwa.manhwaworkspace.not-added")}
                         </dd>
-                        <dt>ID de MangaUpdates</dt>
+                        <dt>
+                          {translate("manhwa.providerID", "MangaUpdates")}
+                        </dt>
                         <dd>
                           {catalog && !catalog.id.startsWith("mangadex:")
                             ? catalog.id
@@ -1186,7 +1189,9 @@ export default function ManhwaWorkspace({
                         </dd>
                         {catalog?.mangaDexId && (
                           <>
-                            <dt>ID de MangaDex</dt>
+                            <dt>
+                              {translate("manhwa.providerID", "MangaDex")}
+                            </dt>
                             <dd>{catalog.mangaDexId}</dd>
                           </>
                         )}

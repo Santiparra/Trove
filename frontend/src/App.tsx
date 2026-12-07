@@ -52,6 +52,7 @@ import EditionPicker from "./catalog/EditionPicker";
 const NovelWorkspace = lazy(() => import("./novels/NovelWorkspace"));
 const ManhwaWorkspace = lazy(() => import("./manhwa/ManhwaWorkspace"));
 const MangaWorkspace = lazy(() => import("./manga/MangaWorkspace"));
+const AnimeWorkspace = lazy(() => import("./anime/AnimeWorkspace"));
 const ImportersPanel = lazy(() => import("./settings/ImportersPanel"));
 
 type View =
@@ -744,13 +745,26 @@ function AppContent() {
                 <ProviderHealth health={providerHealth} disabled={busy} />
               )}
               {settingsSection === "importers" && (
-                <ImportersPanel key={revision} busy={busy} onBusy={setBusy} />
+                <ImportersPanel
+                  key={revision}
+                  busy={busy}
+                  onBusy={setBusy}
+                  localOnly={localOnly}
+                />
               )}
               {settingsSection === "metadata" && (
                 <MetadataRefreshPanel localOnly={localOnly} />
               )}
               {settingsSection === "language" && <LanguagePanel />}
             </SettingsPage>
+          ) : section === "anime" ? (
+            <AnimeWorkspace
+              key={revision}
+              localOnly={localOnly}
+              onBusy={setBusy}
+              onDirty={setDirty}
+              canLeave={canLeave}
+            />
           ) : section === "manga" ? (
             <MangaWorkspace
               localOnly={localOnly}

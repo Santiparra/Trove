@@ -103,7 +103,11 @@ export default function ClassificationEditor({
                       type="button"
                       className="classification-filter-link"
                       disabled={busy}
-                      title={`Filtrar ${group.label.toLowerCase()}: ${term.name}`}
+                      title={translate(
+                        "classification.filterTerm",
+                        group.label.toLowerCase(),
+                        term.name,
+                      )}
                       onClick={() =>
                         onFilter(
                           group.key === "genre" ? "genres" : "tags",
@@ -121,7 +125,16 @@ export default function ClassificationEditor({
                       type="button"
                       className="quiet"
                       disabled={busy}
-                      aria-label={`Quitar ${group.key === "genre" ? translate("ui.catalog.classificationeditor.genre") : "etiqueta"} ${term.name} de ${title}`}
+                      aria-label={translate(
+                        "classification.removeTerm",
+                        translate(
+                          group.key === "genre"
+                            ? "ui.catalog.classificationeditor.genre"
+                            : "ui.catalog.classificationeditor.tag",
+                        ).toLowerCase(),
+                        term.name,
+                        title,
+                      )}
                       onClick={() => void remove(term, group.key)}
                     >
                       ×
@@ -162,7 +175,7 @@ export default function ClassificationEditor({
             ref={trigger}
             className="classification-add"
             type="button"
-            aria-label={`Editar clasificación: ${title}`}
+            aria-label={translate("classification.edit", title)}
             title={translate(
               "ui.catalog.classificationeditor.add-or-edit-genres-and-tags",
             )}
@@ -195,7 +208,7 @@ export default function ClassificationEditor({
         <dialog
           ref={dialogRef}
           className="classification-dialog"
-          aria-label={`Editar clasificación: ${title}`}
+          aria-label={translate("classification.edit", title)}
           onCancel={(event) => {
             event.preventDefault();
             close();
@@ -228,7 +241,7 @@ export default function ClassificationEditor({
               }}
             >
               <select
-                aria-label={`Categoría para ${title}`}
+                aria-label={translate("classification.category", title)}
                 disabled={busy}
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
@@ -241,7 +254,7 @@ export default function ClassificationEditor({
                 </option>
               </select>
               <input
-                aria-label={`Nuevo término para ${title}`}
+                aria-label={translate("classification.newTerm", title)}
                 disabled={busy}
                 maxLength={80}
                 required

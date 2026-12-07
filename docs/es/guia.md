@@ -55,9 +55,15 @@ El trabajo cotidiano se integra en `dev`. Los PR a `main` ejecutan verificacione
 
 Entrá a **Ajustes** desde la barra lateral para abrir **Respaldos**, **Claves**, **Salud de proveedores** o **Importadores**. Los indicadores del encabezado abren su sección directamente.
 
-En **Metadatos**, marcá **Libros**, **Novelas ligeras**, **Manga** o **Manhwa** y elegí **Refrescar todo**. El lote actualiza las obras vinculadas en segundo plano; en Novelas ligeras incluye cada serie y sus volúmenes ya vinculados. Podés volver a ver el avance o cancelar lo pendiente cuando termine la obra en curso. Los fallos conservan los metadatos guardados y el modo solo local impide iniciar el lote.
+En **Metadatos**, marcá **Libros**, **Novelas ligeras**, **Anime**, **Manga** o **Manhwa** y elegí **Refrescar todo**. El lote actualiza las obras vinculadas en segundo plano; en Novelas ligeras incluye cada serie y sus volúmenes ya vinculados. Podés volver a ver el avance o cancelar lo pendiente cuando termine la obra en curso. Los fallos conservan los metadatos guardados y el modo solo local impide iniciar el lote.
 
-### Importar desde MyAnimeList
+### Anime
+
+Buscá en tu biblioteca y en los catálogos de Kitsu y Shikimori. Podés abrir una ficha antes de agregarla. El panel de seguimiento guarda episodios vistos, estado y puntaje personal; la ficha muestra por separado los datos del catálogo.
+
+Para importar, entrá a **Ajustes → Importadores → MyAnimeList · Anime** y abrí tu lista de Anime en `.xml` o `.xml.gz`. Revisá el impacto y elegí si querés conservar, actualizar coincidencias o reconstruir la biblioteca de Anime. La búsqueda por ID se hace por tandas. Las entradas sin coincidencia pueden guardarse con su progreso y su ID de MyAnimeList. Si reconstruís la biblioteca, Trove pide confirmación y crea una copia SQLite previa.
+
+### Importar desde MyAnimeList: Manga y Novelas ligeras
 
 1. En **Ajustes → Importadores → MyAnimeList · Manga y Novelas ligeras**, elegí **Abrir exportación XML** y seleccioná tu archivo `.xml` o `.xml.gz`. Esta opción no importa listas de Anime.
 2. Asigná las filas a **Manga**, **Novelas ligeras**, **Ambos** o **Desestimar**. Elegí la política para cada biblioteca.
@@ -126,4 +132,4 @@ Los éxitos aparecen como avisos flotantes; los errores quedan junto a la operac
 
 ### Alcance actual
 
-Se admiten CSV de StoryGraph para Libros y Novelas ligeras, y exportaciones de lectura de MyAnimeList para Manga y Novelas ligeras. La gestión avanzada de ejemplares aún no está disponible. La documentación de [metadata de catálogo](../metadata.md) explica las fuentes y cómo se guardan sus datos.
+Se admiten CSV de StoryGraph para Libros y Novelas ligeras, y exportaciones de MyAnimeList para Anime, Manga y Novelas ligeras. La gestión avanzada de ejemplares aún no está disponible. La documentación de [metadata de catálogo](../metadata.md) explica las fuentes y cómo se guardan sus datos.

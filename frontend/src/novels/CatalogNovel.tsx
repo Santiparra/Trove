@@ -318,7 +318,7 @@ export default function CatalogNovel({
       }
       book={book}
       ariaLabel={translate("ui.novels.catalognovel.catalog-novel-details")}
-      subtitle={`${loadingSeries ? translate("ui.novels.catalognovel.looking-up-novel") : translate("ui.novels.catalognovel.light-novel")} · Volumen ${label}${p.title ? ` · ${p.title}` : ""}`}
+      subtitle={`${loadingSeries ? translate("ui.novels.catalognovel.looking-up-novel") : translate("ui.novels.catalognovel.light-novel")} · ${translate("novel.volumeNumber", label)}${p.title ? ` · ${p.title}` : ""}`}
       description={ready ? p.description || series.description : undefined}
       coverURL={p.coverURL}
       editionInfo={ready ? p : undefined}
@@ -586,7 +586,7 @@ export default function CatalogNovel({
           <h2>{translate("ui.novels.catalognovel.volumes")}</h2>
           <span className="management-hint">
             {series.books.length
-              ? `${series.books.length} disponibles en catálogo`
+              ? translate("novel.catalogAvailable", series.books.length)
               : translate("ui.novels.catalognovel.looking-up-volumes")}
           </span>
         </div>

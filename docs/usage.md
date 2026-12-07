@@ -21,7 +21,7 @@ Light Novels displays one entry per novel, with its volumes inside the detail pa
 
 Open **Settings** at the bottom of the sidebar to manage **Backups**, **Keys**, **Provider health**, and **Importers**. The backup, key, and provider indicators in the header take you directly to their respective sections.
 
-In **Settings → Metadata**, choose **Books**, **Light Novels**, **Manga**, **Manhwa**, or any combination, then select **Refresh all**. Trove refreshes linked entries in the background, including each linked Light Novel series and its already-linked volumes. You can leave the screen and return to see progress and results. **Cancel pending items** lets the current entry finish before stopping. Failed refreshes leave saved metadata in place; provider pauses can skip entries, and local-only mode prevents starting a batch.
+In **Settings → Metadata**, choose **Books**, **Light Novels**, **Anime**, **Manga**, **Manhwa**, or any combination, then select **Refresh all**. Trove refreshes linked entries in the background, including each linked Light Novel series and its already-linked volumes. You can leave the screen and return to see progress and results. **Cancel pending items** lets the current entry finish before stopping. Failed refreshes leave saved metadata in place; provider pauses can skip entries, and local-only mode prevents starting a batch.
 
 ## Optional Books catalog
 
@@ -75,12 +75,24 @@ For updates, empty CSV values keep existing data. StoryGraph reviews are kept in
 
 ## MyAnimeList import
 
-1. Export your reading list from MyAnimeList. In **Settings → Importers → MyAnimeList · Manga and Light Novels**, choose **Open XML export** and select the `.xml` or `.xml.gz` file. No account connection is required. Anime exports are not supported.
+1. Export your reading list from MyAnimeList. In **Settings → Importers → MyAnimeList · Manga and Light Novels**, choose **Open XML export** and select the `.xml` or `.xml.gz` file. No account connection is required. For Anime exports, use the [separate Anime importer](#myanimelist-anime-import).
 2. Assign each row to **Manga**, **Light Novels**, **Both**, or **Skip**. The export does not identify the correct Trove destination. Assign rows individually, in a selection, or in a filtered batch. Choose a policy per destination: keep and add, keep and update matches, or rebuild.
 3. Under **Matching**, select **Find matches**. The queue checks prior imports and searches the local library and relevant catalogs. Review uncertain candidates, search manually, or add an entry without a catalog link. You can pause the queue, resume it after restarting, or retry unresolved matches.
 4. Under **Apply import**, review the impact for each destination. Keep policies can apply resolved rows while leaving others pending. Rebuilding requires resolving or discarding all pending rows for the destination and creates a SQLite safety copy. If another import changes the library and invalidates the plan, review the updated impact before applying.
 
 Manga imports chapters and volumes read as separate counters. Light Novels use the volume count to mark the first recorded positions as read without inventing dates or editions. **Up to date** and **Up next** are manual statuses. MyAnimeList and StoryGraph keep separate drafts and reimport records.
+
+## Anime library
+
+Open **Anime** to browse your library or search Kitsu and Shikimori. Open a catalog result to inspect its profile before adding it. **Tracking** keeps your viewing status, episodes watched, and personal rating separate from airing status and community ratings. Use **Notes** for personal notes and **Filters** for genres, tags, and other list criteria.
+
+### MyAnimeList Anime import
+
+1. In **Settings → Importers → MyAnimeList · Anime**, choose **Open Anime XML export** and select your `.xml` or `.xml.gz` Anime list. You do not need to connect a MyAnimeList account.
+2. Review the rows and choose **Keep and add**, **Keep and update matches**, or **Rebuild Anime library**. The default keeps existing records with the same MyAnimeList Anime ID. Rebuilding replaces the Anime library after confirmation and creates a SQLite safety copy first.
+3. Use **Find matches by ID** to preview links. When online, **Apply import** also looks up unresolved entries in batches before writing. You can discard an entry or choose to keep it without a link. Unmatched entries can be added locally without losing their progress, ratings, or known dates. **Cancel import** closes the review without applying it.
+
+Both providers appear in **Settings → Provider health**. Select **Anime** under **Settings → Metadata** to refresh saved catalog data or try linking previously imported entries by their MyAnimeList ID. In local-only mode, importing still works without remote matching.
 
 ## Manga library
 
@@ -99,7 +111,7 @@ In **Tracking**, record the last whole chapter read and, optionally, volumes rea
 
 ### Local-only mode
 
-In **Providers**, **Local-only mode** disables Hardcover, Open Library, and RanobeDB requests, health checks, and cover downloads. Go enforces the policy, cancels in-flight requests, and saves the preference per profile so it is respected on restart. It neither removes keys nor treats the intentional block as a provider outage.
+In **Providers**, **Local-only mode** disables remote catalog requests, health checks, and cover downloads. Go enforces the policy, cancels in-flight requests, and saves the preference per profile so it is respected on restart. It neither removes keys nor treats the intentional block as a provider outage.
 
 The library, saved snapshots, cached covers, and personal management remain available. Undownloaded covers display a placeholder; remote metadata refresh and edition search are disabled. Re-enabling the network allows requests again, subject to the circuit-breaker rules.
 
@@ -107,7 +119,7 @@ To test restoration offline, enable the mode, restore the selected generation, a
 
 ### Indicator and diagnostics
 
-The **Providers** indicator, beside keys and backups, shows the last known state of the Hardcover, Open Library, and RanobeDB APIs. Open it for availability, last request duration/time, and temporary pauses. Missing or rejected credentials are distinguished from service failures. It does not check cover hosts or guarantee that every provider operation works.
+The **Providers** indicator, beside keys and backups, shows the last known state of each supported catalog API. Open it for availability, last request duration/time, and temporary pauses. Missing or rejected credentials are distinguished from service failures. It does not check cover hosts or guarantee that every provider operation works.
 
 - Startup runs a brief background check per API with an 8-second budget, without blocking the library. Hardcover is skipped without a key. Normal requests update the same state.
 - **Check now** repeats diagnostics at most once every 15 seconds and respects each provider's pause. There is no periodic remote polling. While the window is visible, the indicator refreshes local state every 3 seconds.
@@ -217,4 +229,4 @@ If a damaged database prevents startup, open a new data root and restore there w
 
 Supported formats, limits, and relationships are documented in the [backup format](backup-format.md).
 
-The current SQLite schema is version 13 and the logical backup format is version 14. Backups preserve reading history, novel reread journeys, Manga and Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and StoryGraph and MyAnimeList review and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.
+The current SQLite schema is version 14 and the logical backup format is version 15. Backups preserve reading history, novel reread journeys, Anime viewing progress and catalog links, Manga and Manhwa progress and manually attached covers, ratings, personal classification, catalog snapshots, and saved StoryGraph and MyAnimeList reading-list reviews and reimport records. Existing standalone-volume records are not converted. Restoration replaces the entire profile library; requests started against the previous library cannot write over the recovered snapshot.

@@ -225,7 +225,15 @@ export default function BackupPanel({
               >
                 {choices.map((choice) => (
                   <option key={choice.generation} value={choice.generation}>
-                    {choice.label} · {timestamp(choice.createdAt, language)}
+                    {language === "en"
+                      ? ((
+                          { Actual: "Current", Anterior: "Previous" } as Record<
+                            string,
+                            string
+                          >
+                        )[choice.label] ?? choice.label)
+                      : choice.label}{" "}
+                    · {timestamp(choice.createdAt, language)}
                   </option>
                 ))}
                 {!choices.length && (

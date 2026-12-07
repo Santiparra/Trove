@@ -285,6 +285,12 @@ func exportCatalog(ctx context.Context, db *sql.DB, doc backup.Document) (backup
 			return doc, err
 		}
 	}
+	if version >= 14 {
+		doc.Catalog.Anime, err = readAnime(ctx, db)
+		if err != nil {
+			return doc, err
+		}
+	}
 	return doc, doc.Validate()
 }
 
@@ -388,6 +394,11 @@ func (s *Store) Prepare(ctx context.Context, doc backup.Document, path string) e
 	}
 	for _, n := range doc.Catalog.Novels {
 		if err = writeNovel(ctx, tx, n); err != nil {
+			return err
+		}
+	}
+	for _, entry := range doc.Catalog.Anime {
+		if _, err = writeAnime(ctx, tx, entry, false); err != nil {
 			return err
 		}
 	}

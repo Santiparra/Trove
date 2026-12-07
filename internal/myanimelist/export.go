@@ -48,6 +48,10 @@ type exportRow struct {
 // Parse accepts the reading-list XML or its gzip representation. Account data
 // and descriptive totals are deliberately not retained.
 func Parse(input io.Reader) ([]Row, error) {
+	return parseExport(input, "manga", func(r exportRow, n int) (Row, error) { return r.normalize(n) }, func(r Row) string { return r.MALID })
+}
+
+func parseExport[Raw, Row any](input io.Reader, element string, normalize func(Raw, int) (Row, error), identity func(Row) string) ([]Row, error) {
 	wire := &io.LimitedReader{R: input, N: storygraph.MaxFileBytes + 1}
 	buffer := bufio.NewReader(wire)
 	var source io.Reader = buffer
@@ -95,22 +99,23 @@ func Parse(input io.Reader) ([]Row, error) {
 				if dec.Skip() != nil {
 					return nil, errors.New("invalid MyAnimeList export header")
 				}
-			case xml.Name{Local: "manga"}:
+			case xml.Name{Local: element}:
 				if len(rows) >= storygraph.MaxRows {
 					return nil, errors.New("MyAnimeList export exceeds the row limit")
 				}
-				var raw exportRow
+				var raw Raw
 				if dec.DecodeElement(&raw, &v) != nil {
 					return nil, errors.New("invalid MyAnimeList reading-list row")
 				}
-				r, err := raw.normalize(len(rows) + 1)
+				r, err := normalize(raw, len(rows)+1)
 				if err != nil {
 					return nil, fmt.Errorf("MyAnimeList row %d: %w", len(rows)+1, err)
 				}
-				if seen[r.MALID] {
-					return nil, fmt.Errorf("MyAnimeList row %d: duplicate catalog ID", r.Number)
+				if id := identity(r); seen[id] {
+					return nil, fmt.Errorf("MyAnimeList row %d: duplicate catalog ID", len(rows)+1)
+				} else {
+					seen[id] = true
 				}
-				seen[r.MALID] = true
 				rows = append(rows, r)
 			default:
 				return nil, errors.New("expected a MyAnimeList reading-list export")

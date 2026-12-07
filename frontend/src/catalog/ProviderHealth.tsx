@@ -241,7 +241,7 @@ export default function ProviderHealth({
         onClick={() => void check()}
       >
         {report?.checking || checking
-          ? "Comprobando…"
+          ? translate("health.checking")
           : translate("ui.catalog.providerhealth.check-now")}
       </button>
       {waiting && (

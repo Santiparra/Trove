@@ -88,8 +88,10 @@ func ValidCoverURL(value string) bool {
 		return false
 	}
 	switch strings.ToLower(u.Hostname()) {
-	case "assets.hardcover.app", "images.hardcover.app", "covers.openlibrary.org", "images.ranobedb.org", "cdn.mangaupdates.com", "uploads.mangadex.org":
+	case "assets.hardcover.app", "images.hardcover.app", "covers.openlibrary.org", "images.ranobedb.org", "cdn.mangaupdates.com", "uploads.mangadex.org", "media.kitsu.app":
 		return true
+	case "shikimori.io":
+		return strings.HasPrefix(u.EscapedPath(), "/uploads/poster/animes/")
 	}
 	return false
 }

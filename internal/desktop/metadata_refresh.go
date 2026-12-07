@@ -32,6 +32,7 @@ type MetadataRefresh struct {
 	novels  *Novels
 	manhwa  *Manhwa
 	manga   *Manga
+	anime   *Anime
 	network *providers.NetworkPolicy
 	mu      sync.Mutex
 	state   MetadataRefreshStatus
@@ -39,6 +40,9 @@ type MetadataRefresh struct {
 	cancel  context.CancelFunc
 	wg      sync.WaitGroup
 }
+
+// IncludeAnimeMetadata registers Anime during application initialization.
+func IncludeAnimeMetadata(r *MetadataRefresh, anime *Anime) { r.anime = anime }
 
 func NewMetadataRefresh(library *Library, catalog *Catalog, novels *Novels, manhwa *Manhwa, network *providers.NetworkPolicy, manga ...*Manga) *MetadataRefresh {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -90,6 +94,11 @@ func (r *MetadataRefresh) Start(media []string) (MetadataRefreshStatus, error) {
 			selected[medium] = true
 		case "manga":
 			if r.manga == nil {
+				return r.state, errors.New("medio no válido para refrescar")
+			}
+			selected[medium] = true
+		case "anime":
+			if r.anime == nil {
 				return r.state, errors.New("medio no válido para refrescar")
 			}
 			selected[medium] = true
@@ -174,6 +183,19 @@ func (r *MetadataRefresh) collect(selected map[string]bool) ([]refreshWork, uint
 			job := refreshWork{title: item.Title}
 			if item.Catalog != nil {
 				job.refresh = func(ctx context.Context) error { _, err := r.manga.refresh(ctx, item.ID, &epoch); return err }
+			}
+			work = append(work, job)
+		}
+	}
+	if selected["anime"] {
+		items, err := r.anime.store.ListAnime(r.ctx)
+		if err != nil {
+			return nil, epoch, err
+		}
+		for _, item := range items {
+			job := refreshWork{title: item.Title}
+			if item.Catalog != nil || item.MALID != "" {
+				job.refresh = func(ctx context.Context) error { return r.anime.refreshCatalog(ctx, item.ID, epoch) }
 			}
 			work = append(work, job)
 		}
