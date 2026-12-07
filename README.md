@@ -4,11 +4,11 @@ A local multimedia library and personal activity journal for **Windows x64**. Yo
 
 **Español:** [Cómo empezar y usar Trove](docs/es/guia.md).
 
-**This release: Import your MyAnimeList reading list.** Bring Manga and Light Novel progress into Trove from an XML export and review matches before applying changes. See the [release notes](docs/releases/myanimelist-import.md).
+**This release: Anime comes to Trove.** Track what you watch and bring your existing MyAnimeList Anime list into your local library. See the [release notes](docs/releases/anime-library.md).
 
 Trove is a personal project, publicly available for anyone who finds it useful or wants to contribute. English is the default interface language; choose Español under **Settings → Language**. The choice is saved per profile.
 
-Trove tracks **Books, Light Novels, Manga, and Manhwa** in separate libraries. See the [user guide](docs/usage.md) for reading progress, catalog setup, imports, and local-only use.
+Trove tracks **Books, Light Novels, Anime, Manga, and Manhwa** in separate libraries. See the [user guide](docs/usage.md) for tracking progress, catalog setup, imports, and local-only use.
 
 ## Download and run
 
@@ -64,7 +64,7 @@ English documentation is the day-to-day source of truth. Update the short [Spani
 
 ## Acknowledgments
 
-Thank you to the teams and communities behind [Hardcover](https://hardcover.app/), [RanobeDB](https://ranobedb.org/), [Open Library](https://openlibrary.org/), [MangaUpdates](https://www.mangaupdates.com/), and [MangaDex](https://mangadex.org/) for building and maintaining the catalogs Trove can draw from. If you find their work useful and can support it, visit their sites to learn how to contribute or help sustain their projects.
+Thank you to the teams and communities behind [Hardcover](https://hardcover.app/), [RanobeDB](https://ranobedb.org/), [Open Library](https://openlibrary.org/), [MangaUpdates](https://www.mangaupdates.com/), [MangaDex](https://mangadex.org/), [Kitsu](https://kitsu.app/), and [Shikimori](https://shikimori.io/) for building and maintaining the catalogs Trove can draw from. If you find their work useful and can support it, visit their sites to learn how to contribute or help sustain their projects.
 
 ## License
 
