@@ -29,6 +29,10 @@ export function CatalogDetail(provider: string, id: string): $CancellablePromise
     });
 }
 
+export function CloseImport(token: string): $CancellablePromise<void> {
+    return $Call.ByID(2621222620, token);
+}
+
 export function ConfigureImport(token: string, policy: string, id: string, decision: string): $CancellablePromise<$models.AnimeImportPreview> {
     return $Call.ByID(596267328, token, policy, id, decision).then(($result: any) => {
         return $$createType2($result);

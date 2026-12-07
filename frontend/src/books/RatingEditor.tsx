@@ -91,18 +91,32 @@ export default function RatingEditor({
     Number(selected) < 10
       ? Math.round((value - Math.floor(value)) * 4) / 4
       : 0;
-  const descriptions = [
-    "Pésimo",
-    "Horrible",
-    "Muy malo",
-    "Malo",
-    "Regular",
-    "Aceptable",
-    "Bueno",
-    "Muy bueno",
-    "Excelente",
-    "Obra maestra",
-  ];
+  const descriptions =
+    language === "en"
+      ? [
+          "Appalling",
+          "Horrible",
+          "Very bad",
+          "Bad",
+          "Average",
+          "Fine",
+          "Good",
+          "Very good",
+          "Great",
+          "Masterpiece",
+        ]
+      : [
+          "Pésimo",
+          "Horrible",
+          "Muy malo",
+          "Malo",
+          "Regular",
+          "Aceptable",
+          "Bueno",
+          "Muy bueno",
+          "Excelente",
+          "Obra maestra",
+        ];
   return (
     <div className="rating-select" title={title}>
       {label && <span className="rating-select-label">{label}</span>}
@@ -135,7 +149,11 @@ export default function RatingEditor({
       {selected === "auto" ? (
         <output
           className="rating-auto-value"
-          aria-label={`Resultado automático: ${title}`}
+          aria-label={
+            language === "en"
+              ? `Automatic result: ${title}`
+              : `Resultado automático: ${title}`
+          }
           aria-live="polite"
           title={ratingLabel(value, language)}
         >
@@ -144,7 +162,11 @@ export default function RatingEditor({
       ) : (
         <select
           className="rating-decimal"
-          aria-label={`Decimales de ${title.toLowerCase()}`}
+          aria-label={
+            language === "en"
+              ? `${title} decimals`
+              : `Decimales de ${title.toLowerCase()}`
+          }
           disabled={
             busy || selected === "" || selected === "auto" || selected === "10"
           }
@@ -155,7 +177,8 @@ export default function RatingEditor({
         >
           {[0, 0.25, 0.5, 0.75].map((part) => (
             <option key={part} value={String(part)}>
-              ,{String(Math.round(part * 100)).padStart(2, "0")}
+              {language === "en" ? "." : ","}
+              {String(Math.round(part * 100)).padStart(2, "0")}
             </option>
           ))}
         </select>

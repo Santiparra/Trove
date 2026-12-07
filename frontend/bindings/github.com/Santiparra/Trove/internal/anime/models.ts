@@ -5,6 +5,35 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+export class CatalogDate {
+    "year": number;
+    "month": number;
+    "day": number;
+
+    /** Creates a new CatalogDate instance. */
+    constructor($$source: Partial<CatalogDate> = {}) {
+        if (!("year" in $$source)) {
+            this["year"] = 0;
+        }
+        if (!("month" in $$source)) {
+            this["month"] = 0;
+        }
+        if (!("day" in $$source)) {
+            this["day"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CatalogDate instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CatalogDate {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CatalogDate($$parsedSource as Partial<CatalogDate>);
+    }
+}
+
 export class CatalogEntry {
     "provider": string;
     "id": string;
@@ -23,6 +52,14 @@ export class CatalogEntry {
     "communityRating"?: string;
     "communityVotes"?: number;
     "related"?: Related[];
+    "airedOn"?: CatalogDate;
+    "releasedOn"?: CatalogDate;
+    "duration"?: number;
+    "episodesAired"?: number;
+    "ageRating"?: string;
+    "season"?: string;
+    "updatedAt"?: string;
+    "censored"?: boolean | null;
 
     /** Creates a new CatalogEntry instance. */
     constructor($$source: Partial<CatalogEntry> = {}) {
@@ -51,6 +88,8 @@ export class CatalogEntry {
         const $$createField12_0 = $$createType0;
         const $$createField13_0 = $$createType0;
         const $$createField16_0 = $$createType2;
+        const $$createField17_0 = $$createType3;
+        const $$createField18_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("studios" in $$parsedSource) {
             $$parsedSource["studios"] = $$createField10_0($$parsedSource["studios"]);
@@ -66,6 +105,12 @@ export class CatalogEntry {
         }
         if ("related" in $$parsedSource) {
             $$parsedSource["related"] = $$createField16_0($$parsedSource["related"]);
+        }
+        if ("airedOn" in $$parsedSource) {
+            $$parsedSource["airedOn"] = $$createField17_0($$parsedSource["airedOn"]);
+        }
+        if ("releasedOn" in $$parsedSource) {
+            $$parsedSource["releasedOn"] = $$createField18_0($$parsedSource["releasedOn"]);
         }
         return new CatalogEntry($$parsedSource as Partial<CatalogEntry>);
     }
@@ -108,7 +153,7 @@ export class Entry {
      */
     static createFrom($$source: any = {}): Entry {
         const $$createField11_0 = $$createType0;
-        const $$createField14_0 = $$createType4;
+        const $$createField14_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tags" in $$parsedSource) {
             $$parsedSource["tags"] = $$createField11_0($$parsedSource["tags"]);
@@ -124,6 +169,7 @@ export class Related {
     "id": string;
     "title": string;
     "kind": string;
+    "coverURL"?: string;
 
     /** Creates a new Related instance. */
     constructor($$source: Partial<Related> = {}) {
@@ -153,5 +199,6 @@ export class Related {
 const $$createType0 = $Create.Array($Create.Any);
 const $$createType1 = Related.createFrom;
 const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = CatalogEntry.createFrom;
-const $$createType4 = $Create.Nullable($$createType3);
+const $$createType3 = CatalogDate.createFrom;
+const $$createType4 = CatalogEntry.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);

@@ -123,6 +123,24 @@ func TestAnimeMetadataRefreshLinksImportedEntryAndKeepsProgress(t *testing.T) {
 	if got.Catalog == nil || got.Catalog.MALID != local.MALID || got.Title != local.Title || got.Status != local.Status || got.Watched == nil || *got.Watched != progress || got.Notes != local.Notes {
 		t.Fatalf("refresh did not link the exact ID or changed personal tracking: %+v", got)
 	}
+	total := 12
+	got.Total = &total
+	got.Catalog.Related = []anime.Related{{ID: "18", Title: "Sequel"}}
+	if err := store.SaveAnime(ctx, got, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.LinkCatalog(got.ID, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	got, err = svc.find(got.ID)
+	if err != nil || len(got.Catalog.Related) != 1 {
+		t.Fatalf("relink lost related Anime: %v", err)
+	}
+	excess := 13
+	got.Watched = &excess
+	if err := svc.Save(got); err == nil {
+		t.Fatal("saved progress above the known total")
+	}
 }
 
 func TestAnimeImportReviewAppliesLinkedAndLocalRows(t *testing.T) {

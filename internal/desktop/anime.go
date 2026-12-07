@@ -136,6 +136,7 @@ func (a *Anime) Save(e anime.Entry) error {
 		return errors.New("library is closing")
 	}
 	create := e.ID == ""
+	var previousWatched, previousTotal *int
 	e.Title = strings.TrimSpace(e.Title)
 	e.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
 	if create {
@@ -148,8 +149,27 @@ func (a *Anime) Save(e anime.Entry) error {
 			return err
 		}
 		e.MALID, e.Catalog = old.MALID, old.Catalog
+		previousWatched, previousTotal = old.Watched, old.Total
+	}
+	total := e.Total
+	if total == nil && e.Catalog != nil {
+		total = e.Catalog.Total
+	}
+	if total != nil && e.Watched != nil && *e.Watched > *total {
+		// An old import can exceed an estimate from the catalog. Allow editing
+		// unrelated fields without silently changing historical progress.
+		if previousWatched == nil || *previousWatched != *e.Watched || !sameEpisodeCount(previousTotal, e.Total) {
+			return errors.New("episodes watched cannot exceed the total")
+		}
 	}
 	return a.store.SaveAnime(context.Background(), e, create)
+}
+
+func sameEpisodeCount(a, b *int) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }
 
 func (a *Anime) find(id string) (anime.Entry, error) {
@@ -213,6 +233,9 @@ func (a *Anime) refreshCatalog(ctx context.Context, id string, epoch uint64) err
 	if current.MALID != old.MALID || storygraph.Digest(current.Catalog) != storygraph.Digest(old.Catalog) {
 		return errRefreshInterrupted
 	}
+	if current.Catalog != nil {
+		match = match.WithSupplement(*current.Catalog)
+	}
 	current.MALID, current.Catalog = match.MALID, &match
 	return a.store.SaveAnime(ctx, current, false)
 }
@@ -268,6 +291,9 @@ func (a *Anime) LinkCatalog(localID, provider, id string) error {
 			return errors.New("anime catalog entry is already linked")
 		}
 	}
+	if old.Catalog != nil {
+		match = match.WithSupplement(*old.Catalog)
+	}
 	old.MALID, old.Catalog = match.MALID, &match
 	return a.store.SaveAnime(ctx, old, create)
 }
@@ -310,6 +336,20 @@ func (a *Anime) ReviewImport() (AnimeImportPreview, error) {
 	a.library.gate.RLock()
 	defer a.library.gate.RUnlock()
 	return a.preview()
+}
+
+func (a *Anime) CloseImport(token string) error {
+	a.library.gate.Lock()
+	defer a.library.gate.Unlock()
+	p, err := a.preview()
+	if err != nil {
+		return err
+	}
+	if token == "" || p.Token != token {
+		return errors.New("review the import again")
+	}
+	a.draft, a.decisions, a.file, a.policy = nil, nil, "", ""
+	return nil
 }
 
 func (a *Anime) preview() (AnimeImportPreview, error) {
@@ -552,8 +592,12 @@ func (a *Anime) applyImport(token string, confirmRebuild bool) (int, string, err
 				if row.Format != "" {
 					old.Format = row.Format
 				}
-				if old.Catalog == nil {
-					old.Catalog = row.Catalog
+				if row.Catalog != nil {
+					catalog := *row.Catalog
+					if old.Catalog != nil {
+						catalog = catalog.WithSupplement(*old.Catalog)
+					}
+					old.Catalog = &catalog
 				}
 				if old.Notes == "" {
 					old.Notes = row.Notes

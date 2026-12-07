@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   OpenImport: vi.fn(),
   ApplyReviewedImport: vi.fn(),
   MatchImportBatch: vi.fn(),
+  CloseImport: vi.fn(),
 }));
 vi.mock(
   "../../bindings/github.com/Santiparra/Trove/internal/desktop/anime",
@@ -15,6 +16,32 @@ vi.mock(
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+});
+
+it("discards the server-side review without applying it", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    api.ReviewImport.mockResolvedValue({
+      token: "draft",
+      rows: [{ id: "new", title: "Draft film", status: "to-watch" }],
+      kept: [],
+    });
+    api.CloseImport.mockResolvedValue(undefined);
+    render(<AnimeImport localOnly onBusy={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Cancelar importación" }),
+    );
+    expect(api.CloseImport).toHaveBeenCalledExactlyOnceWith("draft");
+    expect(
+      await screen.findByRole("button", {
+        name: "Abrir exportación XML de Anime",
+      }),
+    ).toHaveProperty("disabled", false);
+    expect(screen.queryByText("Draft film")).toBeNull();
+    expect(api.ApplyReviewedImport).not.toHaveBeenCalled();
+  } finally {
+    confirm.mockRestore();
+  }
 });
 
 it("reviews and imports local Anime records without calling a catalog", async () => {

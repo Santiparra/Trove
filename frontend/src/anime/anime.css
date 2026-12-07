@@ -105,6 +105,22 @@
   gap: 0.35rem;
   margin-block: 0.65rem;
 }
+.anime-episode-input,
+.anime-related-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.anime-episode-input input {
+  width: 5rem;
+}
+.anime-related-link {
+  text-align: left;
+}
+.anime-related-link small {
+  display: block;
+  color: var(--muted);
+}
 .anime-notes textarea {
   width: 100%;
   min-height: 7rem;

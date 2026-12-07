@@ -6,6 +6,7 @@ import type {
 } from "../../bindings/github.com/Santiparra/Trove/internal/anime/models";
 import { NovelCover } from "../novels/NovelPortal";
 import Icon from "../components/Icon";
+import RatingEditor from "../books/RatingEditor";
 import { errorMessage } from "../books/presentation";
 import { statuses, viewingStatus, useAnimeText } from "./presentation";
 import "../books/reading-layout.css";
@@ -16,6 +17,13 @@ import "../catalog/classification.css";
 import "./anime.css";
 
 type Column = "title" | "format" | "status" | "watched" | "rating";
+const catalogDate = (date?: { year: number; month: number; day: number }) =>
+  date?.year
+    ? [date.year, date.month || null, (date.month && date.day) || null]
+        .filter(Boolean)
+        .map((v, i) => (i === 0 ? String(v) : String(v).padStart(2, "0")))
+        .join("-")
+    : "";
 const formatOf = (e: Entry) =>
   (e.format || e.catalog?.format || "").toLowerCase().replaceAll(" ", "_");
 const totalOf = (e: Entry) => e.total ?? e.catalog?.total;
@@ -44,6 +52,8 @@ export default function AnimeWorkspace({
   const [view, setView] = useState<"portal" | "list">("portal");
   const [status, setStatus] = useState("");
   const [format, setFormat] = useState("");
+  const [genre, setGenre] = useState("");
+  const [tagFilter, setTagFilter] = useState("");
   const [progress, setProgress] = useState("");
   const [rating, setRating] = useState("");
   const [query, setQuery] = useState("");
@@ -58,11 +68,9 @@ export default function AnimeWorkspace({
   const [draft, setDraft] = useState<Entry>();
   const [tab, setTab] = useState("summary");
   const [quickWatched, setQuickWatched] = useState("");
-  const [quickRating, setQuickRating] = useState("");
   const [quickNotes, setQuickNotes] = useState("");
   useEffect(() => {
     setQuickWatched(profile?.watched?.toString() ?? "");
-    setQuickRating(profile?.rating?.toString() ?? "");
     setQuickNotes(profile?.notes ?? "");
   }, [profile]);
   const [linkQuery, setLinkQuery] = useState("");
@@ -107,8 +115,10 @@ export default function AnimeWorkspace({
     setError("");
     try {
       await fn();
+      return true;
     } catch (e) {
       setError(errorMessage(e));
+      return false;
     } finally {
       setBusy(false);
       onBusy(false);
@@ -160,6 +170,8 @@ export default function AnimeWorkspace({
     setCommitted(query.trim());
     setStatus("");
     setAiring("");
+    setGenre("");
+    setTagFilter("");
     setFormat("");
     setProgress("");
     setRating("");
@@ -169,6 +181,8 @@ export default function AnimeWorkspace({
   const list = (s: string) => {
     setStatus(s);
     setAiring("");
+    setGenre("");
+    setTagFilter("");
     setCommitted("");
     setQuery("");
     setFormat("");
@@ -222,6 +236,11 @@ export default function AnimeWorkspace({
         filterTitle(e, committed) &&
         (!status || viewingStatus(e.status) === status) &&
         (!airing || airingLabel(e.catalog?.status) === airing) &&
+        (!genre || e.catalog?.genres?.includes(genre)) &&
+        (!tagFilter ||
+          [...(e.catalog?.themes ?? []), ...(e.tags ?? [])].includes(
+            tagFilter,
+          )) &&
         (!format || formatOf(e) === format) &&
         (!progress ||
           (progress === "unknown"
@@ -321,7 +340,7 @@ export default function AnimeWorkspace({
     onDirty(true);
   }
   function save(e: Entry) {
-    void run(async () => {
+    return run(async () => {
       await API.Save(e);
       const rows = await load();
       onDirty(false);
@@ -382,11 +401,17 @@ export default function AnimeWorkspace({
                       )}
                     >
                       <strong>
-                        {profile.catalog.communityRating.split(" / ")[0]}
+                        {profile.catalog.communityRating.includes(" / 100")
+                          ? (
+                              Number(
+                                profile.catalog.communityRating.split(" / ")[0],
+                              ) / 10
+                            ).toFixed(2)
+                          : profile.catalog.communityRating.split(" / ")[0]}
                       </strong>
                       <small>
                         {profile.catalog.communityRating.split(" / ")[1]
-                          ? `/ ${profile.catalog.communityRating.split(" / ")[1]}`
+                          ? `/ ${profile.catalog.communityRating.split(" / ")[1].replace(/^100\b/, "10")}`
                           : ""}
                       </small>
                       {!!profile.catalog.communityVotes && (
@@ -427,18 +452,10 @@ export default function AnimeWorkspace({
                       <dt>{labels.format}</dt>
                       <dd>{formatLabel(formatOf(profile))}</dd>
                     </div>
-                    <div>
-                      <dt>{labels.watched}</dt>
-                      <dd>
-                        {profile.id
-                          ? watchProgress(profile)
-                          : (totalOf(profile) ?? "?")}
-                      </dd>
-                    </div>
-                    {profile.id && (
+                    {!profile.id && (
                       <div>
-                        <dt>{labels.rating}</dt>
-                        <dd>{profile.rating ?? "—"}</dd>
+                        <dt>{tr("Total episodes", "Total de episodios")}</dt>
+                        <dd>{totalOf(profile) ?? "?"}</dd>
                       </div>
                     )}
                   </dl>
@@ -472,6 +489,41 @@ export default function AnimeWorkspace({
                             profile.catalog.status,
                         ],
                         [tr("Year", "Año"), profile.catalog.year],
+                        [
+                          tr("First aired", "Primera emisión"),
+                          catalogDate(profile.catalog.airedOn),
+                        ],
+                        [
+                          tr("Last aired", "Última emisión"),
+                          catalogDate(profile.catalog.releasedOn),
+                        ],
+                        [
+                          tr("Duration", "Duración"),
+                          profile.catalog.duration
+                            ? `${profile.catalog.duration} min`
+                            : "",
+                        ],
+                        [
+                          tr("Episodes aired", "Episodios emitidos"),
+                          profile.catalog.episodesAired,
+                        ],
+                        [
+                          tr("Age rating", "Clasificación por edad"),
+                          profile.catalog.ageRating,
+                        ],
+                        [tr("Season", "Temporada"), profile.catalog.season],
+                        [
+                          tr("Censored", "Censurado"),
+                          profile.catalog.censored == null
+                            ? ""
+                            : profile.catalog.censored
+                              ? tr("Yes", "Sí")
+                              : tr("No", "No"),
+                        ],
+                        [
+                          tr("Catalog updated", "Actualización del catálogo"),
+                          profile.catalog.updatedAt?.slice(0, 10),
+                        ],
                         [
                           tr("Studios", "Estudios"),
                           profile.catalog.studios?.join(", "),
@@ -521,7 +573,7 @@ export default function AnimeWorkspace({
                           {profile.catalog.related.map((r) => (
                             <li key={`${r.id}:${r.kind}`}>
                               <button
-                                className="quiet"
+                                className="quiet anime-related-link"
                                 disabled={busy || localOnly}
                                 onClick={() =>
                                   showCatalog({
@@ -529,10 +581,21 @@ export default function AnimeWorkspace({
                                     id: r.id,
                                     title: r.title,
                                     format: "",
+                                    coverURL: r.coverURL,
                                   })
                                 }
                               >
-                                {r.title}
+                                <span className="novel-list-cover">
+                                  <NovelCover
+                                    url={r.coverURL ?? ""}
+                                    label={r.title}
+                                    lazy
+                                  />
+                                </span>
+                                <span>
+                                  {r.title}
+                                  <small>{r.kind?.replaceAll("_", " ")}</small>
+                                </span>
                               </button>
                             </li>
                           ))}
@@ -672,78 +735,42 @@ export default function AnimeWorkspace({
                         ))}
                       </select>
                     </label>
-                    <p>
-                      {tr("Episodes watched", "Episodios vistos")} ·{" "}
-                      {watchProgress(profile)}
-                    </p>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        save({
-                          ...profile,
-                          watched:
-                            quickWatched === "" ? null : Number(quickWatched),
-                          rating:
-                            quickRating === "" ? null : Number(quickRating),
-                        });
-                      }}
-                    >
-                      <label className="anime-quick-number">
-                        {tr("Episodes watched", "Episodios vistos")}
+                    <label className="anime-quick-number">
+                      {tr("Episodes watched", "Episodios vistos")}
+                      <span className="anime-episode-input">
                         <input
                           type="number"
                           min={0}
+                          max={totalOf(profile) ?? undefined}
                           step={1}
                           value={quickWatched}
                           onChange={(e) => setQuickWatched(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                          }}
+                          onBlur={(e) => {
+                            const field = e.currentTarget;
+                            if (!field.validity.valid) {
+                              setQuickWatched(
+                                profile.watched?.toString() ?? "",
+                              );
+                              return;
+                            }
+                            const watched =
+                              field.value === "" ? null : field.valueAsNumber;
+                            if (watched !== (profile.watched ?? null))
+                              save({ ...profile, watched });
+                          }}
                         />
-                      </label>
-                      <label className="anime-quick-number">
-                        {labels.rating}
-                        <input
-                          type="number"
-                          min={1}
-                          max={10}
-                          step={0.25}
-                          value={quickRating}
-                          onChange={(e) => setQuickRating(e.target.value)}
-                        />
-                      </label>
-                      <button
-                        className="secondary"
-                        disabled={
-                          quickWatched ===
-                            (profile.watched?.toString() ?? "") &&
-                          quickRating === (profile.rating?.toString() ?? "")
-                        }
-                      >
-                        {tr("Save tracking", "Guardar seguimiento")}
-                      </button>
-                    </form>
+                        <span>/ {totalOf(profile) ?? "?"}</span>
+                      </span>
+                    </label>
+                    <RatingEditor
+                      value={profile.rating ?? null}
+                      busy={busy}
+                      onSave={(_, rating) => save({ ...profile, rating })}
+                    />
                     <div className="catalog-actions">
-                      <button
-                        className="secondary"
-                        disabled={!profile.watched}
-                        onClick={() =>
-                          save({
-                            ...profile,
-                            watched: Math.max(0, (profile.watched ?? 0) - 1),
-                          })
-                        }
-                      >
-                        −1
-                      </button>
-                      <button
-                        className="secondary"
-                        onClick={() =>
-                          save({
-                            ...profile,
-                            watched: (profile.watched ?? 0) + 1,
-                          })
-                        }
-                      >
-                        +1
-                      </button>
                       <button
                         className="secondary"
                         onClick={() =>
@@ -805,7 +832,7 @@ export default function AnimeWorkspace({
                   />
                 </label>
                 <label>
-                  {labels.status}
+                  {tr("Viewing status", "Estado de seguimiento")}
                   <select
                     value={draft.status}
                     onChange={(e) => change({ status: e.target.value })}
@@ -821,7 +848,6 @@ export default function AnimeWorkspace({
                   [
                     ["watched", tr("Episodes watched", "Episodios vistos"), 0],
                     ["total", tr("Total episodes", "Total de episodios"), 1],
-                    ["rating", labels.rating, 1],
                   ] as const
                 ).map(([key, label, min]) => (
                   <label key={key}>
@@ -829,8 +855,12 @@ export default function AnimeWorkspace({
                     <input
                       type="number"
                       min={min}
-                      max={key === "rating" ? 10 : undefined}
-                      step={key === "rating" ? 0.25 : 1}
+                      max={
+                        key === "watched"
+                          ? (totalOf(draft) ?? undefined)
+                          : undefined
+                      }
+                      step={1}
                       value={draft[key] ?? ""}
                       onChange={(e) =>
                         change({
@@ -843,6 +873,14 @@ export default function AnimeWorkspace({
                     />
                   </label>
                 ))}
+                <RatingEditor
+                  value={draft.rating}
+                  busy={busy}
+                  onSave={async (_, rating) => {
+                    change({ rating });
+                    return true;
+                  }}
+                />
                 <label>
                   {tr("Start date", "Fecha de inicio")}
                   <input
@@ -997,6 +1035,40 @@ export default function AnimeWorkspace({
                   {tr("Filters", "Filtros")}
                 </summary>
                 <div className="portal-card storygraph-toolbar anime-filters">
+                  {[
+                    [
+                      tr("Genres", "Géneros"),
+                      genre,
+                      setGenre,
+                      entries.flatMap((e) => e.catalog?.genres ?? []),
+                    ],
+                    [
+                      tr("Tags and themes", "Etiquetas y temas"),
+                      tagFilter,
+                      setTagFilter,
+                      entries.flatMap((e) => [
+                        ...(e.catalog?.themes ?? []),
+                        ...(e.tags ?? []),
+                      ]),
+                    ],
+                  ].map(([label, value, select, terms]) => (
+                    <label key={label as string}>
+                      {label as string}
+                      <select
+                        value={value as string}
+                        onChange={(e) =>
+                          (select as (v: string) => void)(e.target.value)
+                        }
+                      >
+                        <option value="">{tr("All", "Todos")}</option>
+                        {[...new Set(terms as string[])]
+                          .sort((a, b) => a.localeCompare(b))
+                          .map((term) => (
+                            <option key={term}>{term}</option>
+                          ))}
+                      </select>
+                    </label>
+                  ))}
                   <label>
                     {labels.title}
                     <input

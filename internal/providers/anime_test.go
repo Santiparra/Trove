@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestAnimeResolveBatchUsesIncludedItemsAndFallsBackOnlyForUnresolvedIDs(t *testing.T) {
+func TestAnimeResolveBatchUsesIncludedItemsAndVerifiesSupplementalIDs(t *testing.T) {
 	primaryCalls, secondaryCalls := 0, 0
 	primary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		primaryCalls++
@@ -23,7 +23,7 @@ func TestAnimeResolveBatchUsesIncludedItemsAndFallsBackOnlyForUnresolvedIDs(t *t
 			{"attributes":{"externalSite":"myanimelist/anime","externalId":"42"},"relationships":{"item":{"data":{"id":"7","type":"anime"}}}},
 			{"attributes":{"externalSite":"myanimelist/anime","externalId":"43"},"relationships":{"item":{"data":{"id":"8","type":"anime"}}}},
 			{"attributes":{"externalSite":"myanimelist/anime","externalId":"43"},"relationships":{"item":{"data":{"id":"9","type":"anime"}}}}
-		],"included":[{"id":"7","type":"anime","attributes":{"canonicalTitle":"Exact anime"}},
+		],"included":[{"id":"7","type":"anime","attributes":{"canonicalTitle":"Exact anime","description":"English synopsis","averageRating":"82.5","ratingFrequencies":{"20":"4"}}},
 		{"id":"8","type":"anime","attributes":{"canonicalTitle":"Ambiguous anime"}},
 		{"id":"9","type":"anime","attributes":{"canonicalTitle":"Another anime"}}]}`))
 	}))
@@ -31,10 +31,10 @@ func TestAnimeResolveBatchUsesIncludedItemsAndFallsBackOnlyForUnresolvedIDs(t *t
 	secondary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		secondaryCalls++
 		var request struct{ Variables map[string]string }
-		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.Variables["value"] != "43,44" {
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.Variables["value"] != "42,43,44" {
 			t.Errorf("unexpected fallback: %+v, %v", request, err)
 		}
-		_, _ = w.Write([]byte(`{"data":{"animes":[{"id":"17","malId":"43","name":"Verified fallback"},{"id":"18","malId":"99","name":"Unrelated"}]}}`))
+		_, _ = w.Write([]byte(`{"data":{"animes":[{"id":"16","malId":"42","name":"Same anime","related":[{"relationKind":"sequel","anime":{"id":"88","name":"Sequel","poster":{"originalUrl":"https://shikimori.io/uploads/poster/animes/88/cover.jpg"}}}]},{"id":"17","malId":"43","name":"Verified fallback"},{"id":"18","malId":"99","name":"Unrelated"}]}}`))
 	}))
 	defer secondary.Close()
 	c := NewAnimeCatalog(nil)
@@ -42,6 +42,10 @@ func TestAnimeResolveBatchUsesIncludedItemsAndFallsBackOnlyForUnresolvedIDs(t *t
 	matches, err := c.ResolveBatch(context.Background(), []string{"42", "43", "44"})
 	if err != nil || len(matches) != 2 || matches["42"].Provider != "kitsu" || matches["43"].Provider != "shikimori" || primaryCalls != 1 || secondaryCalls != 1 {
 		t.Fatalf("unexpected matches: %+v, %v (requests: %d/%d)", matches, err, primaryCalls, secondaryCalls)
+	}
+	e := matches["42"]
+	if e.Synopsis != "English synopsis" || e.CommunityRating != "8.25 / 10 · Kitsu" || e.CommunityVotes != 4 || len(e.Related) != 1 || e.Related[0].CoverURL == "" {
+		t.Fatalf("incomplete merged metadata: %+v", e)
 	}
 }
 

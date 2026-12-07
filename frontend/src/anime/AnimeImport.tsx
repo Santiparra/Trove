@@ -267,6 +267,30 @@ export default function AnimeImport({
           )}
           <div className="storygraph-toolbar">
             <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    tr(
+                      "Discard this import review?",
+                      "¿Descartar esta revisión de importación?",
+                    ),
+                  )
+                )
+                  return;
+                void run(async () => {
+                  await API.CloseImport(review.token);
+                  setReview(undefined);
+                  setProgress("");
+                  setMatchingRow("");
+                });
+              }}
+            >
+              {tr("Cancel import", "Cancelar importación")}
+            </button>
+            <button
               className="secondary"
               disabled={busy || localOnly || !pending.length}
               onClick={() =>
